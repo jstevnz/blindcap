@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
 import BottleEntryForm, { type BottleInput } from "./BottleEntryForm";
 type Welcome = {
+  scoringVersion?: number;
   eventType: string;
   id: string;
   title: string;
@@ -67,28 +68,17 @@ export default function EventWelcome({ id }: { id: string }) {
             <h2>Bring a bottle. Keep the mystery.</h2>
             <p>
               Each participant brings one bottle and judges every flight.
-              Everyone ranks the pours from favorite to least favorite,
-              including their own anonymous bottle. Your bottle details stay
+              You judge every round, including your own anonymous bottle. Your bottle details stay
               hidden from the other tasters.
             </p>
             {data.eventType === "bourbon-tasting" && (
               <details>
                 <summary>Bourbon Tasting rules</summary>
-                <p>
-                  Preference ranking contributes 80%; aroma, flavor, smoothness
-                  and overall enjoyment each contribute 5%. Rank every cup once
-                  and score each attribute from 1 to 10. Your host opens and
-                  closes each flight, resolves blind ties, and controls the
-                  reveal. After a flight closes, the host may share cup scores
-                  and each taster’s ranks and scores. Bottle names and owners
-                  stay hidden until the final reveal.
-                </p>
-                <p>
-                  Depending on the size of the field, bottles advance through
-                  opening flights and semifinals to the final. Finalists rank
-                  ahead of bottles eliminated earlier. The winner earns{" "}
-                  {data.winnerAward}; last place earns {data.swillAward}.
-                </p>
+                {data.scoringVersion === 2 ? <>
+                  <p>Everyone tastes every bottle in Round 1. Rate aroma, flavor, smoothness and enjoyment from 1–5, contributing up to 20 points. Choose Another Round for 80 points or Pass for zero. Any number of pours can receive either decision.</p>
+                  <p>Qualifying bottles advance to a ranking round and the championship. Rank each remaining pour once. Preference ranking contributes up to 80 points, and your original profile ratings carry forward for 20. Smaller fields go directly to a two-bottle championship.</p>
+                  <p>Each advancement earns 101 overall points. The championship winner earns {data.winnerAward}, and last across the full field earns {data.swillAward}. Blind recaps show scores and each taster’s decisions or ranks between rounds. Bottle identities and owners appear at the final reveal.</p>
+                </> : <p>Rank every pour once and rate each attribute from 1 to 10. Preference contributes 80%, with 20% for the four tasting attributes. Your host controls round advancement and the final reveal.</p>}
                 {data.accepted && (
                   <a href={`/event/${id}/rules`}>
                     Read the complete event rules →

@@ -7,7 +7,7 @@ import { prepareSeriesLogo, uploadSeriesLogo } from "./SeriesLogo";
 export type EventSeries = { id:string; title:string; logoUrl?:string|null; canManage:boolean };
 export default function CreateEvent({series}:{series:EventSeries[]}) {
   const [kind,setKind]=useState("once"),[title,setTitle]=useState(""),[seriesId,setSeriesId]=useState(""),[year,setYear]=useState(new Date().getFullYear()),[count,setCount]=useState(12),[winner,setWinner]=useState("Yorktown Tumbler"),[swill,setSwill]=useState("Swill Award"),[logo,setLogo]=useState<File|null>(null),[created,setCreated]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  const plan=tournamentPlan(count);
+  const plan=tournamentPlan(count, 2);
   return <section className="panel"><a href="/events">← Events</a><h1>Create an Event.</h1><p>Name your event and choose whether it stands alone or belongs to a recurring series. You’ll select participants next.</p>
     <form onSubmit={async e=>{e.preventDefault();const eventType=new FormData(e.currentTarget).get("eventType");setBusy(true);setError("");try{
       let id=seriesId;
@@ -24,7 +24,7 @@ export default function CreateEvent({series}:{series:EventSeries[]}) {
       <EventTypePicker />
       {kind!=="once"&&<label>Year<input type="number" required min={1900} max={2200} value={year} onChange={e=>setYear(Number(e.target.value))}/></label>}
       <label>Number of tasters / bottles<select value={count} onChange={e=>setCount(Number(e.target.value))}>{Array.from({length:15},(_,i)=><option value={i+2} key={i}>{i+2} tasters · {i+2} bottles</option>)}</select></label>
-      <p className="fine">{count<=4?`One final of ${count}${count===2?" · Head-to-head":""}`:`Opening: ${plan.opening.join(" + ")}${plan.semifinal.length?` → Semifinals: ${plan.semifinal.join(" + ")}`:""} → Final four`}</p>
+      <p className="fine">Round 1: {count} pours{plan.semifinal.length ? ` → Round 2: ${plan.semifinal[0]}` : ""} → Championship: {plan.final}. Original 1–5 profile ratings carry forward. Each advancement earns 101 points.</p>
       {kind==="new"&&<><label>Winner’s award<input required maxLength={80} value={winner} onChange={e=>setWinner(e.target.value)}/></label><label>Last place award<input required maxLength={80} value={swill} onChange={e=>setSwill(e.target.value)}/></label><label>Series logo (optional)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setLogo(e.target.files?.[0]??null)}/></label><p className="fine">All years, results and leaderboards stay together in this series. You can change its logo later.</p></>}
       {created&&<p className="notice">Your series is saved. Retry to finish this year’s event, or <a href={`/events?series=${created}`}>open the series</a>.</p>}
       {error&&<p role="alert" className="error">{error}</p>}<button disabled={busy}>{busy?"Creating…":"Create event & select participants"}</button>

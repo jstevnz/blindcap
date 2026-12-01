@@ -10,6 +10,7 @@ import EventTeam from "@/app/components/EventTeam";
 import FlightRecap from "@/app/components/FlightRecap";
 import ResultPerson from "@/app/components/ResultPerson";
 import Awards from "@/app/components/Awards";
+import { championshipLabel, advancementBonus } from "@/lib/tournament";
 import { request } from "@/lib/browser";
 type Row = {
   distillery?: string;
@@ -296,12 +297,12 @@ export default function EventPage({
           <section className="panel">
             <p className="eyebrow">THE ROAD TO THE TUMBLER</p>
             <p className="fine">
-              {e.plan.opening.length
+              {e.scoringVersion === 2 ? <>Profile ratings carry forward for 20% of each round. Decisions or ranks contribute 80%. Each advancement adds 101 overall points.</> : <>{e.plan.opening.length
                 ? `Opening ${(e.plan.weights.opening * 100).toFixed(2)}% · `
                 : ""}
               {e.plan.semifinal.length ? "Semifinal 30% · " : ""}Final{" "}
               {(e.plan.weights.final * 100).toFixed(2)}%. Preference contributes
-              80% of each round.
+              80% of each round.</>}
             </p>
             <div className="stage-strip">
               {[
@@ -313,9 +314,9 @@ export default function EventPage({
                   <span>0{i + 1}</span>
                   <h3>
                     {s === "opening"
-                      ? "Opening flights"
+                      ? (e.scoringVersion === 2 ? "All pours" : "Opening flights")
                       : s === "semifinal"
-                        ? "Semifinals"
+                        ? (e.scoringVersion === 2 ? "Rank the field" : "Semifinals")
                         : e.plan.final === 2
                           ? "Head-to-head"
                           : `Final ${e.plan.final}`}
@@ -324,7 +325,7 @@ export default function EventPage({
                     {s === "opening"
                       ? `${e.tasterCount} bottles → ${e.plan.opening.length * e.plan.openingQualifiers}`
                       : s === "semifinal"
-                        ? `${e.plan.semifinal.reduce((a, b) => a + b, 0)} bottles → 4`
+                        ? `${e.plan.semifinal.reduce((a, b) => a + b, 0)} bottles → ${e.plan.final}`
                         : "One champion"}
                   </p>
                 </div>
@@ -542,7 +543,7 @@ export default function EventPage({
                       disabled={busy}
                       onClick={() => send({ type: "finish" })}
                     >
-                      Finalize results & check award ties
+                      Finalize results & check ties
                     </button>
                   )}
                   {e.phase === "complete" && !e.revealed && (
@@ -640,8 +641,9 @@ export default function EventPage({
                           <tr>
                             <th>Bottle</th>
                             <th>Round score</th>
-                            <th>Preference</th>
-                            <th>Enjoyment</th>
+                            <th>{e.scoringVersion === 2 ? "Decision / rank points" : "Preference"}</th>
+                            <th>{e.scoringVersion === 2 ? "Profile / 20" : "Enjoyment"}</th>
+                            {e.scoringVersion === 2 && <><th>Advancement</th><th>Overall points</th></>}
                           </tr>
                         </thead>
                         <tbody>
@@ -651,8 +653,9 @@ export default function EventPage({
                               <tr key={s.bottleId}>
                                 <td>{label(s.bottleId)}</td>
                                 <td>{s.score.toFixed(2)}</td>
-                                <td>{s.preference.toFixed(2)}</td>
-                                <td>{s.enjoyment.toFixed(2)}</td>
+                                <td>{(e.scoringVersion === 2 ? s.score - (g.runoff ? 0 : s.profileScore) : s.preference).toFixed(2)}</td>
+                                <td>{(e.scoringVersion === 2 ? (g.runoff ? 0 : s.profileScore) : s.enjoyment).toFixed(2)}</td>
+                                {e.scoringVersion === 2 && <><td>+{g.runoff ? 0 : advancementBonus(g.stage, e.plan.semifinal.length > 0)}</td><td>{(s.score + (g.runoff ? 0 : advancementBonus(g.stage, e.plan.semifinal.length > 0))).toFixed(2)}</td></>}
                               </tr>
                             ))}
                         </tbody>
@@ -873,7 +876,7 @@ export default function EventPage({
         </>
       )}
       {tab === "results" && (
-        <>
+        <div className="results-dashboard">
           {!e.results ? (
             <section className="panel">
               <p className="eyebrow">THE MYSTERY CONTINUES</p>
@@ -920,7 +923,7 @@ export default function EventPage({
                   <h2>{label(myBottle.id)}</h2>
                   <p>
                     Place {ownResult.place} · {ownResult.score.toFixed(2)}{" "}
-                    points · Reached {ownResult.tier}
+                    points · Reached {ownResult.tier === "opening" ? "Round 1" : ownResult.tier === "semifinal" ? "Round 2" : "the championship"}
                   </p>
                 </section>
               )}
@@ -928,9 +931,9 @@ export default function EventPage({
                 <p className="eyebrow">THE FULL FIELD</p>
                 <h2>From first sip to final place.</h2>
                 <p>
-                  Stage reached determines the placement tier. Scores compare
-                  bottles within that tier. Shared places are shown where ties
-                  remain.
+                  {e.scoringVersion === 2
+                    ? "Overall points equal the last round score plus 101 points per advancement. Finalists finish above earlier eliminations. Blind runoffs settle remaining ties."
+                    : "Stage reached determines placement. Scores compare bottles within each tier, with shared places where ties remain."}
                 </p>
                 <div className="table-scroll">
                   <table>
@@ -938,10 +941,11 @@ export default function EventPage({
                       <tr>
                         <th>Place</th>
                         <th>Bourbon / owner</th>
-                        <th>Opening</th>
-                        <th>Semifinal</th>
-                        <th>Final</th>
-                        <th>Weighted score</th>
+                        <th>{e.scoringVersion === 2 ? "Overall points" : "Weighted score"}</th>
+                        <th>{e.scoringVersion === 2 ? "Round 1" : "Opening"}</th>
+                        <th>{e.scoringVersion === 2 ? "Round 2" : "Semifinal"}</th>
+                        <th>Championship</th>
+                        {e.scoringVersion === 2 && <><th>Last round</th><th>Advancement</th></>}
                       </tr>
                     </thead>
                     <tbody>
@@ -958,6 +962,7 @@ export default function EventPage({
                                 return owner && <ResultPerson {...owner} />;
                               })()}
                             </td>
+                            <td><strong>{r.score.toFixed(2)}</strong></td>
                             {(["opening", "semifinal", "final"] as const).map(
                               (s) => (
                                 <td key={s}>
@@ -965,9 +970,7 @@ export default function EventPage({
                                 </td>
                               ),
                             )}
-                            <td>
-                              <strong>{r.score.toFixed(2)}</strong>
-                            </td>
+                            {e.scoringVersion === 2 && <><td>{r.roundScore?.toFixed(2)}</td><td>+{r.advancementPoints}</td></>}
                           </tr>
                         );
                       })}
@@ -992,7 +995,7 @@ export default function EventPage({
                         <table>
                           <thead>
                             <tr>
-                              <th>Rank</th>
+                              <th>Decision / rank</th>
                               <th>Bourbon</th>
                               {!g.runoff && (
                                 <>
@@ -1009,7 +1012,7 @@ export default function EventPage({
                               .sort((a, b) => a.rank - b.rank)
                               .map((x) => (
                                 <tr key={x.bottleId}>
-                                  <td>{x.rank}</td>
+                                  <td>{x.anotherRound === undefined ? x.rank : x.anotherRound ? "Another Round" : "Pass"}</td>
                                   <td>{label(x.bottleId)}</td>
                                   {!g.runoff && (
                                     <>
@@ -1035,7 +1038,7 @@ export default function EventPage({
               {recaps.map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} />)}
             </section>
           )}
-        </>
+        </div>
       )}
       {confirm && (
         <div className="modal-backdrop">
@@ -1058,7 +1061,7 @@ export default function EventPage({
               {confirm.type === "start"
                 ? "Taster count, participant emails, bottle ownership and the tournament draw will be locked. Check setup before continuing."
                 : confirm.type === "share-flight"
-                  ? "Tasters will see cup scores and each person’s ranks and scores. Bottle names and owners stay hidden until the final reveal."
+                  ? "Tasters will see pour scores and each person’s decisions or ranks and scores. Bottle names and owners stay hidden until the final reveal."
                   : confirm.type === "reveal"
                   ? "Every taster will be able to see bottle identities, owners, standings and awards. This reveal is permanent."
                   : `All ${e.tasterCount} ballots are in. Closing prevents further edits to this flight.`}
@@ -1092,6 +1095,10 @@ function Ballot({
   send: (c: Command) => Promise<void>;
   bottleNumber: (id: string) => number;
 }) {
+  const modern = g.scoringVersion === 2;
+  const decisionRound = modern && g.stage === "opening" && !g.runoff;
+  const ratingRound = !g.runoff && (!modern || decisionRound);
+  const ratingMax = modern ? 5 : 10;
   const [entries, setEntries] = useState<Entry[]>(
     () =>
       g.myBallot?.entries ??
@@ -1105,7 +1112,7 @@ function Ballot({
       })),
   );
   const [ready, setReady] = useState(false);
-  const storageKey = `ybn:${eventId}:${participantId}:${g.id}`;
+  const storageKey = `ybn:${eventId}:${participantId}:${g.id}${modern ? ":v2" : ""}`;
   useEffect(() => {
     try {
       const draft = localStorage.getItem(storageKey);
@@ -1130,7 +1137,7 @@ function Ballot({
   function change(
     id: string,
     key: keyof Omit<Entry, "bottleId">,
-    value: number,
+    value: number | boolean,
   ) {
     setEntries((xs) =>
       xs.map((x) => (x.bottleId === id ? { ...x, [key]: value } : x)),
@@ -1139,16 +1146,14 @@ function Ballot({
   const valid =
     entries.every(
       (x) =>
-        x.rank > 0 &&
-        (g.runoff ||
-          [x.aroma, x.flavor, x.smoothness, x.enjoyment].every(
-            (n) => n >= 1 && n <= 10,
-          )),
-    ) && new Set(entries.map((x) => x.rank)).size === entries.length;
+        (decisionRound ? typeof x.anotherRound === "boolean" : Number.isInteger(x.rank) && x.rank >= 1 && x.rank <= entries.length) &&
+        (!ratingRound || [x.aroma, x.flavor, x.smoothness, x.enjoyment].every(n => Number.isInteger(n) && n >= 1 && n <= ratingMax)),
+    ) && (decisionRound || new Set(entries.map(x => x.rank)).size === entries.length);
   return (
     <form
       onSubmit={(ev) => {
         ev.preventDefault();
+        if (!valid) return;
         send({
           type: "ballot",
           groupId: g.id,
@@ -1167,7 +1172,11 @@ function Ballot({
       <p>
         {g.runoff
           ? "Rank these tied pours. This runoff uses preference only."
-          : "Rate each pour from 1–10, then give every bottle a unique preference rank."}
+          : decisionRound
+            ? "Taste every pour. Rate each profile from 1–5, then choose Another Round or Pass. You can choose either option for as many pours as you like."
+            : modern
+              ? "Rank every pour once, favorite first. Your original profile ratings carry forward automatically."
+              : "Rate each pour from 1–10, then give every bottle a unique preference rank."}
       </p>
       {[...entries]
         .sort((a, b) => bottleNumber(a.bottleId) - bottleNumber(b.bottleId))
@@ -1179,7 +1188,7 @@ function Ballot({
               </span>{" "}
               THE MYSTERY POUR
             </legend>
-            {!g.runoff && (
+            {ratingRound && (
               <div className="attribute-grid">
                 {(["aroma", "flavor", "smoothness", "enjoyment"] as const).map(
                   (k) => (
@@ -1195,13 +1204,13 @@ function Ballot({
                         }
                         required
                       >
-                        <option value={0}>Select 1–10</option>
-                        {Array.from({ length: 10 }, (_, i) => (
+                        <option value={0}>Select 1–{ratingMax}</option>
+                        {Array.from({ length: ratingMax }, (_, i) => (
                           <option key={i + 1} value={i + 1}>
                             {i + 1}
                             {i === 0
                               ? " · Lowest"
-                              : i === 9
+                              : i === ratingMax - 1
                                 ? " · Highest"
                                 : ""}
                           </option>
@@ -1212,8 +1221,19 @@ function Ballot({
                 )}
               </div>
             )}
-            <label className="rank-label">
-              Your preference{" "}
+            {decisionRound ? (
+              <label className="rank-label">
+                Would you have another round? <span>80% OF ROUND SCORE</span>
+                <select aria-label={`Pour ${bottleNumber(x.bottleId)} decision`} required
+                  value={x.anotherRound === undefined ? "" : String(x.anotherRound)}
+                  onChange={event => setEntries(rows => rows.map(row => row.bottleId === x.bottleId ? { ...row, anotherRound: event.target.value === "" ? undefined : event.target.value === "true" } : row))}>
+                  <option value="">Choose Another Round or Pass</option>
+                  <option value="true">Another Round</option>
+                  <option value="false">Pass</option>
+                </select>
+              </label>
+            ) : <label className="rank-label">
+              {modern && g.stage === "final" && !g.runoff ? "Why are you breaking this bourbon out?" : "Your preference"}{" "}
               <span>{g.runoff ? "RUNOFF RANKING" : "80% OF ROUND SCORE"}</span>
               <select
                 aria-label={`Bottle ${bottleNumber(x.bottleId)} rank`}
@@ -1225,9 +1245,9 @@ function Ballot({
               >
                 <option value={0}>Choose a rank</option>
                 {entries.map((_, i) => (
-                  <option key={i + 1} value={i + 1}>
+                  <option key={i + 1} value={i + 1} disabled={entries.some(other => other.bottleId !== x.bottleId && other.rank === i + 1)}>
                     {i + 1}
-                    {i === 0
+                    {modern && g.stage === "final" && !g.runoff ? ` · ${championshipLabel(i + 1, entries.length)}` : i === 0
                       ? " · Favorite"
                       : i === entries.length - 1
                         ? " · Least favorite"
@@ -1235,14 +1255,14 @@ function Ballot({
                   </option>
                 ))}
               </select>
-            </label>
+            </label>}
           </fieldset>
         ))}
       <div className="submit-bar">
         <p>
           {valid
             ? "Every pour has its place. Ready when you are."
-            : "Complete every score and use each rank once."}
+            : decisionRound ? "Complete all four ratings and choose Another Round or Pass for every pour." : "Complete every score and use each rank once."}
           <small>Your draft stays on this device until you submit.</small>
         </p>
         <button disabled={busy || !valid}>

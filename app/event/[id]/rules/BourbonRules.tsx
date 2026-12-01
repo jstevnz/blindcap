@@ -1,134 +1,33 @@
-export default function BourbonRules({
-  eventId,
-  title,
-  winnerAward,
-  swillAward,
-}: {
-  eventId: string;
-  title: string;
-  winnerAward: string;
-  swillAward: string;
-}) {
-  return (
-    <main className="narrow">
-      <p className="eyebrow">BOURBON TASTING RULES</p>
-      <h1>A fair pour.</h1>
-      <p>{title}</p>
-      <section className="panel">
-        <h2>Your event, your field</h2>
-        <p>
-          Choose 2–16 tasters when creating an event. Everyone brings one bottle
-          and judges every flight, including their own anonymous bottle. The
-          count locks when the event is created; the host previews the format
-          before making the draw.
-        </p>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Tasters</th>
-                <th>Opening</th>
-                <th>Semifinals</th>
-                <th>Final</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>2–4</td>
-                <td>None</td>
-                <td>None</td>
-                <td>All bottles</td>
-              </tr>
-              <tr>
-                <td>5</td>
-                <td>One group of 5; top 4 advance</td>
-                <td>None</td>
-                <td>4</td>
-              </tr>
-              <tr>
-                <td>6–8</td>
-                <td>Two balanced groups; top 2 each</td>
-                <td>None</td>
-                <td>4</td>
-              </tr>
-              <tr>
-                <td>9–11</td>
-                <td>Three balanced groups; top 2 each</td>
-                <td>Two groups of 3; top 2 each</td>
-                <td>4</td>
-              </tr>
-              <tr>
-                <td>12–16</td>
-                <td>Four balanced groups; top 2 each</td>
-                <td>Two groups of 4; top 2 each</td>
-                <td>4</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          Groups differ in size by at most one bottle and are assigned randomly.
-          Each semifinal receives one qualifier from each opening group. Larger
-          opening groups make qualification harder; normalization cannot remove
-          differences in opponents.
-        </p>
-        <h2>Your ballot</h2>
-        <p>
-          Give every bottle a unique preference rank, favorite first. Preference
-          contributes 80% of the round score. Aroma, flavor, smoothness and
-          overall enjoyment each contribute 5%. Attributes use whole numbers
-          from 1 (lowest) to 10 (highest), mapped linearly to 0–100.
-        </p>
-        <p>
-          Preference maps linearly from 100 for first to 0 for last: 100/0 for
-          head-to-head, 100/50/0 for three bottles, 100/66⅔/33⅓/0 for four, and
-          100/75/50/25/0 for five. Every registered taster’s ballot has equal
-          weight. Revise until the host closes the flight; all tasters must
-          submit before closing.
-        </p>
-        <h2>Between flights</h2>
-        <p>
-          After closing a flight, the host can share a blind recap. Tasters can
-          compare cup scores, see each person’s ranks and scores, and discuss
-          which cups split opinions. The host opens the next flight when it is
-          ready. Bottle names and owners stay hidden until the final reveal.
-        </p>
-        <h2>Moving on</h2>
-        <p>
-          Current-round scores decide advancement. Ties break by preference
-          score, then overall enjoyment. An unresolved tie at the qualification
-          cutoff requires a blind preference-only runoff. Repeat if still tied.
-        </p>
-        <h2>Final placement</h2>
-        <p>
-          Finalists rank first, followed by semifinal eliminations, then opening
-          eliminations. Within each tier, use weighted scores from the stages
-          those bottles actually tasted. Missing rounds never receive artificial
-          zeros.
-        </p>
-        <p>
-          Three-stage finalists use 20% opening, 30% semifinal and 50% final.
-          Without semifinals, finalists use 2/7 opening (28.57%) and 5/7 final
-          (71.43%). Final-only events use 100% final. Semifinal eliminations use
-          40% opening and 60% semifinal; opening eliminations use opening scores
-          only. Full precision decides results; displayed scores are rounded.
-        </p>
-        <p>
-          Weighted preference, then weighted enjoyment break placement ties.
-          Remaining ties share a place, except first and last, which require
-          blind runoffs. In a fully tied head-to-head, one runoff settles both
-          awards.
-        </p>
-        <h2>The reveal</h2>
-        <p>
-          Your host controls the reveal of bottle identities, owners, standings
-          and awards. First earns {winnerAward}. Last earns {swillAward}.
-          After the reveal, every flight recap includes the bottle names and
-          owners. Individual ratings for aroma, flavor, smoothness and
-          enjoyment remain private.
-        </p>
-      </section>
-      <a href={`/event/${eventId}`}>← Back to your event</a>
-    </main>
-  );
+import { championshipLabel, tournamentPlan } from "@/lib/tournament";
+import LegacyBourbonRules from "./LegacyBourbonRules";
+
+type Props = { eventId: string; title: string; winnerAward: string; swillAward: string; scoringVersion?: number; tasterCount: number };
+export default function BourbonRules(props: Props) {
+  if (props.scoringVersion !== 2) return <LegacyBourbonRules {...props} />;
+  const plan = tournamentPlan(props.tasterCount, 2);
+  return <main className="narrow">
+    <p className="eyebrow">BOURBON TASTING RULES</p><h1>Every pour gets a chance.</h1><p>{props.title}</p>
+    <section className="panel">
+      <h2>The field</h2>
+      <p>Each of the {props.tasterCount} tasters brings one bottle. Everyone tastes every bottle in Round 1, including their own anonymous entry. Each taster has equal influence. The host randomly assigns fresh pour numbers each round and controls the private pour guide.</p>
+      <p>Round 1 has {props.tasterCount} bottles{plan.semifinal.length ? ` → Round 2 has ${plan.semifinal[0]} bottles` : ""} → the championship has {plan.final} bottles. Fields of 2–4 go directly from the opening round to a two-bottle championship. A two-bottle field keeps both bottles for the championship.</p>
+      <h2>Round 1 · Another Round or Pass</h2>
+      <p>Rate aroma, flavor, smoothness and overall enjoyment from 1 to 5. Each rating contributes its number of points, up to five each and 20 in total. Choose Another Round for 80 points or Pass for zero. You may choose Another Round for every bottle, Pass for every bottle, or any combination. Decisions are votes that contribute to the score; total scores determine which bottles advance.</p>
+      <h2>Round 2 · Rank your favorites</h2>
+      <p>Give every remaining pour a unique rank, favorite first. Used ranks are disabled. First earns 80 preference points, last earns zero, and intermediate ranks are evenly spaced. The original profile ratings carry forward for the remaining 20 points. Enter rankings only.</p>
+      <h2>Championship · Why break it out?</h2>
+      <p>Rank the finalists once each. The scoring remains 80 preference points plus the original 20 profile points.</p>
+      <ol>{Array.from({ length: plan.final }, (_, i) => <li key={i}>{championshipLabel(i + 1, plan.final)}</li>)}</ol>
+      <h2>Sharing the suspense</h2>
+      <p>All tasters must submit before a round can close. You may edit your ballot until then. The host can share blind round standings, decision counts, profile averages, and each taster’s decisions or ranks and scores. Only pour numbers identify bottles. The next round begins when the host opens it.</p>
+      <h2>Overall standings and awards</h2>
+      <p>Round scores are averaged across all tasters, out of 100. Overall points equal a bottle’s last round score plus 101 points for each advancement. Opening eliminations get zero advancement points, Round 2 eliminations get 101, and three-round championship finalists get 202. Two-round finalists get 101.</p>
+      <p>The championship winner is always first overall. All finalists finish above earlier eliminations. The final table lists every bottle from first to last, with round scores, advancement points and overall points. First earns {props.winnerAward}; last across the entire field earns {props.swillAward}.</p>
+      <h2>Ties</h2>
+      <p>Equal round scores are compared by preference contribution, then original enjoyment rating. An unresolved qualification tie requires a blind ranking-only runoff. Unresolved finishing ties also use blind runoffs to assign every finishing place. Runoffs resolve order without changing earned round or advancement points.</p>
+      <h2>The final reveal</h2>
+      <p>The host reveals bottle names and owners only after the championship and tie-breaks are complete. Every round recap then shows which bottle and participant were behind each pour. Your individual attribute ratings remain in your private tasting journal; shared recaps show their combined profile contribution and group averages.</p>
+    </section>
+    <a href={`/event/${props.eventId}`}>← Back to your event</a>
+  </main>;
 }

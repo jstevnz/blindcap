@@ -1,6 +1,6 @@
 import {isBlindLocked} from "./blind-access.ts";
 import {requireEventType,eventTypeFor,type EventType} from "./event-types.ts";
-import { tournamentPlan, validCount } from "./tournament.ts";
+import { tournamentPlan, validCount, advancementBonus } from "./tournament.ts";
 import { randomInt, randomUUID } from "node:crypto";
 export type Stage = "opening" | "semifinal" | "final";
 export type Participant = {
@@ -23,6 +23,7 @@ export type Bottle = {
   ownerId: string;
 };
 export type Entry = {
+  anotherRound?: boolean;
   bottleId: string;
   rank: number;
   aroma: number;
@@ -32,6 +33,7 @@ export type Entry = {
 };
 export type Ballot = { participantId: string; entries: Entry[] };
 export type Group = {
+  scoringVersion?: 2;
   recapSharedAt?: number;
   cupNumbers?: Record<string,number>;
   publicIds?: Record<string,string>;
@@ -44,6 +46,7 @@ export type Group = {
   runoffKey?: string;
 };
 export type Event = {
+  scoringVersion?: 2;
   workflowVersion?: 2;
   rosterInvited?: boolean;
   blindParticipantIds?: string[];
@@ -65,6 +68,9 @@ export type Event = {
 };
 export type Actor = { id: string; email: string; guestParticipantId?: string };
 export type Result = {
+  roundScore?: number;
+  advancementPoints?: number;
+  profileScore?: number;
   bottleId: string;
   place: number;
   tier: Stage;
@@ -128,20 +134,25 @@ export function shuffle<T>(input: T[]): T[] {
   }
   return a;
 }
-function group(stage: Stage, index: number, ids: string[]): Group {
+function group(stage: Stage, index: number, ids: string[], scoringVersion?: 2): Group {
   const order=shuffle(ids);
   return {
+    scoringVersion,
     cupNumbers:Object.fromEntries(order.map((id,i)=>[id,i+1])),
     publicIds:Object.fromEntries(ids.map(id=>[id,randomUUID()])),
     id: randomUUID(),
-    name: `${stage === "opening" ? "Opening" : stage === "semifinal" ? "Semifinal" : "Final"} ${index + 1}`,
+    name: scoringVersion === 2 ? (stage === "opening" ? "Round 1 · All pours" : stage === "semifinal" ? "Round 2 · Rank your favorites" : "Championship") : `${stage === "opening" ? "Opening" : stage === "semifinal" ? "Semifinal" : "Final"} ${index + 1}`,
     stage,
     status: "waiting",
     bottleIds: ids,
     ballots: [],
   };
 }
-function entryScore(entry: Entry, count: number, runoff: boolean) {
+function entryScore(entry: Entry, count: number, runoff: boolean, modern = false, opening = false) {
+  if (modern && !runoff) {
+    const preference = opening ? (entry.anotherRound ? 1 : 0) : (count - entry.rank) / (count - 1);
+    return 80 * preference + entry.aroma + entry.flavor + entry.smoothness + entry.enjoyment;
+  }
   const preference = (count - entry.rank) / (count - 1);
   return runoff
     ? 100 * preference
@@ -159,12 +170,18 @@ export function metrics(g: Group, id: string) {
     entries.reduce((s, x) => s + f(x), 0) / entries.length;
   return {
     bottleId: id,
-    score: mean((entry) => entryScore(entry, n, !!g.runoffKey)),
-    preference: mean((x) => (100 * (n - x.rank)) / (n - 1)),
-    enjoyment: mean((x) => (100 * (x.enjoyment - 1)) / 9),
+    score: mean((entry) => entryScore(entry, n, !!g.runoffKey, g.scoringVersion === 2, g.stage === "opening")),
+    preference: mean((x) => g.scoringVersion === 2 && g.stage === "opening" && !g.runoffKey
+      ? (x.anotherRound ? 100 : 0) : (100 * (n - x.rank)) / (n - 1)),
+    profileScore: mean((x) => g.scoringVersion === 2
+      ? x.aroma + x.flavor + x.smoothness + x.enjoyment
+      : (5 * (x.aroma + x.flavor + x.smoothness + x.enjoyment - 4)) / 9),
+    ratings: Object.fromEntries((["aroma", "flavor", "smoothness", "enjoyment"] as const).map(k => [k, mean(x => x[k])])),
+    enjoyment: mean((x) => (100 * (x.enjoyment - 1)) / (g.scoringVersion === 2 ? 4 : 9)),
   };
 }
 type Metric = {
+  profileScore?: number;
   bottleId: string;
   score: number;
   preference: number;
@@ -190,7 +207,7 @@ function resolutionCompare(e: Event, key: string, a: string, b: string) {
 }
 function ensureRunoff(e: Event, key: string, ids: string[], stage: Stage) {
   if (!e.groups.some((g) => g.runoffKey === key && g.status !== "closed")) {
-    const g = group(stage, 0, ids);
+    const g = group(stage, 0, ids, e.scoringVersion);
     g.name = "Blind tie-break";
     g.runoffKey = key;
     e.groups.push(g);
@@ -205,11 +222,12 @@ export function eventSize(e: Event) {
 function placementTie(e: Event, a: string, b: string) {
   return (
     resolutionCompare(e, "award:top", a, b) ||
-    resolutionCompare(e, "award:bottom", a, b)
+    resolutionCompare(e, "award:bottom", a, b) ||
+    Object.keys(e.resolutions).filter(key => key.startsWith("placement:")).reduce((order, key) => order || resolutionCompare(e, key, a, b), 0)
   );
 }
 function advance(e: Event) {
-  const plan = tournamentPlan(eventSize(e));
+  const plan = tournamentPlan(eventSize(e), e.scoringVersion);
   const stage = e.phase;
   assert(
     stage === "opening" || stage === "semifinal",
@@ -231,9 +249,9 @@ function advance(e: Event) {
       key,
       g.bottleIds.map((id) => metrics(g, id)),
     );
-    const quota = stage === "opening" ? plan.openingQualifiers : 2;
+    const quota = stage === "opening" ? plan.openingQualifiers : e.scoringVersion === 2 ? plan.final : 2;
     if (
-      compare(m[quota - 1], m[quota]) === 0 &&
+      quota < m.length && compare(m[quota - 1], m[quota]) === 0 &&
       !resolutionCompare(e, key, m[quota - 1].bottleId, m[quota].bottleId)
     ) {
       const tied = m
@@ -244,7 +262,11 @@ function advance(e: Event) {
     } else winners.push(m.slice(0, quota).map((x) => x.bottleId));
   }
   if (pending) return;
-  if (stage === "opening" && plan.semifinal.length) {
+  if (e.scoringVersion === 2) {
+    const next = stage === "opening" && plan.semifinal.length ? "semifinal" : "final";
+    e.groups.push(group(next, 0, shuffle(winners.flat()), 2));
+    e.phase = next;
+  } else if (stage === "opening" && plan.semifinal.length) {
     // Each semifinal receives one qualifier from each opening group.
     const pairs = winners.map(shuffle);
     e.groups.push(
@@ -291,6 +313,18 @@ export function results(e: Event): Result[] {
             (g) => g.bottleIds.includes(id) && g.status === "closed",
           );
           if (g) stageMetrics[s] = metrics(g, id);
+        }
+        if (e.scoringVersion === 2) {
+          const current = stageMetrics[tier];
+          assert(current, "Close all rounds before calculating final standings.");
+          const advancementPoints = advancementBonus(tier, semis.size > 0);
+          return {
+            bottleId: id, tier, score: advancementPoints + current.score,
+            roundScore: current.score, advancementPoints,
+            profileScore: current.profileScore,
+            preference: current.preference, enjoyment: current.enjoyment,
+            stages: Object.fromEntries(Object.entries(stageMetrics).map(([stage, metric]) => [stage, metric.score])),
+          };
         }
         const rawWeights = { opening: 0.2, semifinal: 0.3, final: 0.5 };
         const denominator = tiers.reduce(
@@ -342,6 +376,19 @@ function finish(e: Event) {
   );
   const r = results(e);
   let pending = false;
+  if (e.scoringVersion === 2) {
+    for (let i = 0; i < r.length;) {
+      const tied = r.filter(x => x.tier === r[i].tier && compare(x, r[i]) === 0);
+      if (tied.length > 1 && tied.some((x, j) => j > 0 && !placementTie(e, tied[j - 1].bottleId, x.bottleId))) {
+        const ids = tied.map(x => x.bottleId);
+        ensureRunoff(e, `placement:${[...ids].sort().join(":")}`, ids, r[i].tier);
+        pending = true;
+      }
+      i += tied.length;
+    }
+    if (!pending) e.phase = "complete";
+    return;
+  }
   for (const [key, index] of [
     ["award:top", 0],
     ["award:bottom", r.length - 1],
@@ -405,25 +452,38 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
       Array.isArray(c.entries) && c.entries.length === g.bottleIds.length,
       "Rank and score every bottle.",
     );
-    const entries = c.entries as Entry[];
+    const entries = (c.entries as Entry[]).map(entry => ({ ...entry }));
+    const modern = e.scoringVersion === 2;
+    const decisionRound = modern && g.stage === "opening" && !g.runoffKey;
+    if (modern && (!decisionRound || g.runoffKey)) {
+      const opening = normalGroups(e, "opening")[0];
+      const original = opening?.ballots.find(b => b.participantId === p.id);
+      assert(original, "Your opening-round profile scores are required.");
+      for (const entry of entries) {
+        const profile = original.entries.find(x => x.bottleId === entry.bottleId);
+        assert(profile, "This pour has no opening-round profile scores.");
+        for (const key of ["aroma", "flavor", "smoothness", "enjoyment"] as const) entry[key] = profile[key];
+      }
+    }
     assert(
       new Set(entries.map((x) => x.bottleId)).size === g.bottleIds.length &&
         entries.every((x) => g.bottleIds.includes(x.bottleId)),
       "Ballot bottles do not match this group.",
     );
     assert(
-      new Set(entries.map((x) => x.rank)).size === entries.length,
+      decisionRound || new Set(entries.map((x) => x.rank)).size === entries.length,
       "Every preference rank must be unique.",
     );
     for (const x of entries) {
-      assert(
+      if (decisionRound) assert(typeof x.anotherRound === "boolean", "Choose Another Round or Pass for every pour.");
+      else assert(
         Number.isInteger(x.rank) && x.rank >= 1 && x.rank <= entries.length,
         "Invalid preference rank.",
       );
       for (const k of ["aroma", "flavor", "smoothness", "enjoyment"] as const)
         assert(
-          Number.isInteger(x[k]) && x[k] >= 1 && x[k] <= 10,
-          "Each attribute must be a whole number from 1 to 10.",
+          Number.isInteger(x[k]) && x[k] >= 1 && x[k] <= (modern ? 5 : 10),
+          modern ? "Each attribute must be a whole number from 1 to 5." : "Each attribute must be a whole number from 1 to 10.",
         );
     }
     g.ballots = g.ballots.filter((b) => b.participantId !== p.id);
@@ -431,7 +491,8 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
       participantId: p.id,
       entries: entries.map((x) => ({
         bottleId: x.bottleId,
-        rank: x.rank,
+        rank: decisionRound ? 0 : x.rank,
+        ...(decisionRound ? { anotherRound: x.anotherRound } : {}),
         aroma: x.aroma,
         flavor: x.flavor,
         smoothness: x.smoothness,
@@ -541,12 +602,12 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           `Save all ${count} tasters and bottles first.`,
         );
         if(e.workflowVersion===2)assert(e.rosterInvited&&e.participants.length===count&&e.participants.every(p=>p.accountId)&&e.bottles.every(b=>b.name&&b.distillery&&b.proof),"Every participant must join and complete their bottle before preparation.");
-        const plan = tournamentPlan(count),
+        const plan = tournamentPlan(count, e.scoringVersion),
           ids = shuffle(e.bottles.map((b) => b.id));
         let offset = 0;
         e.groups = plan.opening.length
           ? plan.opening.map((size, i) => {
-              const g = group("opening", i, ids.slice(offset, offset + size));
+              const g = group("opening", i, ids.slice(offset, offset + size), e.scoringVersion);
               offset += size;
               return g;
             })
@@ -634,6 +695,13 @@ function flightRecap(event: Event, flight: Group) {
     const bottle = event.revealed ? event.bottles.find((entry) => entry.id === bottleId) : undefined;
     return {
       cup, score, place,
+      profileScore: standing.profileScore,
+      preferencePoints: score - (flight.runoffKey ? 0 : standing.profileScore),
+      ratings: standing.ratings,
+      advancementPoints: event.scoringVersion === 2 && !flight.runoffKey
+        ? advancementBonus(flight.stage, normalGroups(event, "semifinal").length > 0) : 0,
+      anotherRounds: flight.ballots.filter(b => b.entries.find(x => x.bottleId === bottleId)?.anotherRound === true).length,
+      passes: flight.ballots.filter(b => b.entries.find(x => x.bottleId === bottleId)?.anotherRound === false).length,
       first: ranks.filter((rank) => rank === 1).length,
       last: ranks.filter((rank) => rank === standings.length).length,
       ...(bottle ? {
@@ -648,7 +716,7 @@ function flightRecap(event: Event, flight: Group) {
     taster: event.participants.find((participant) => participant.id === ballot.participantId)?.name ?? "Taster",
     entries: Object.fromEntries(ballot.entries.map((entry) => [
       cupFor(entry.bottleId),
-      { rank: entry.rank, score: entryScore(entry, flight.bottleIds.length, !!flight.runoffKey) },
+      { rank: entry.rank, anotherRound: entry.anotherRound, profileScore: entry.aroma + entry.flavor + entry.smoothness + entry.enjoyment, score: entryScore(entry, flight.bottleIds.length, !!flight.runoffKey, flight.scoringVersion === 2, flight.stage === "opening") },
     ])),
   }));
   return { cups, rankings, sharedAt: flight.recapSharedAt ?? 0 };
@@ -665,6 +733,7 @@ export function snapshot(e: Event, a: Actor) {
   return {
     id: e.id,
     workflowVersion:e.workflowVersion,
+    scoringVersion:e.scoringVersion,
     rosterInvited:!!e.rosterInvited,
     resultPeople: {} as Record<string, { name: string; avatarUrl: string | null }>,
     ownBottle:e.workflowVersion===2&&ownBottle?{name:ownBottle.name,distillery:ownBottle.distillery??"",proof:ownBottle.proof??null}:null,
@@ -672,7 +741,7 @@ export function snapshot(e: Event, a: Actor) {
     title: e.title,
     eventType:eventTypeFor(e),
     tasterCount: eventSize(e),
-    plan: tournamentPlan(eventSize(e)),
+    plan: tournamentPlan(eventSize(e), e.scoringVersion),
     revision: e.revision,
     phase: e.phase,
     revealed: e.revealed,
@@ -688,6 +757,7 @@ export function snapshot(e: Event, a: Actor) {
     )) as (Bottle | Pick<Bottle,"id"|"number">)[],
     groups: e.groups.map((g) => ({
       id: g.id,
+      scoringVersion:g.scoringVersion,
       name: g.name,
       stage: g.stage,
       status: g.status,

@@ -1500,3 +1500,40 @@ body:has(.member-portal) > footer {
   margin: 0;
   font-size: 15px;
 }
+
+/* High-contrast scoreboards for shared recaps and the final reveal. */
+.flight-recap,
+.results-dashboard .panel {
+  background: #ffffff;
+  color: #16232f;
+  border: 1px solid #d7e1e9;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px #1428380a;
+}
+.results-dashboard h2, .results-dashboard h3, .flight-recap h3 { color: #16232f; }
+.flight-recap .eyebrow, .results-dashboard .panel .eyebrow { color: #355b7a; }
+.flight-recap table, .results-dashboard table { color: #16232f; font-variant-numeric: tabular-nums; }
+.flight-recap th, .results-dashboard th { background: #eaf2fa; color: #152f46; }
+.flight-recap tbody tr:nth-child(even), .results-dashboard tbody tr:nth-child(even) { background: #f5f8fc; }
+.flight-recap tbody tr:first-child, .results-dashboard tbody tr:first-child { background: #edf8f0; }
+.flight-recap td, .flight-recap th, .results-dashboard td, .results-dashboard th { border-color: #d7e1e9; }
+.flight-recap .fine, .flight-recap .flight-recap-identity { color: #435769; }
+.flight-recap .notice { background: #fff3dc; color: #62440a; border-color: #edcf8b; }
+.recap-highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 18px 0; }
+.recap-highlights > div { padding: 16px; border-radius: 12px; background: #eaf2fa; }
+.recap-highlights > div:first-child { background: #e2f3e9; }
+.recap-highlights > div:last-child { background: #fff1d5; }
+.recap-highlights span { display: block; font-size: 13px; color: #344b5c; }
+.recap-highlights strong { display: block; margin-top: 6px; font-size: 24px; line-height: 1.2; }
+.recap-highlights small { font-size: 14px; font-weight: 400; }
+.results-dashboard .award.winner { background: #e2f3e9; color: #143f2b; border: 1px solid #b6d9c5; }
+.results-dashboard .award.swill { background: #fff1d5; color: #573a12; border: 1px solid #e5c98d; }
+.results-dashboard .award .eyebrow, .results-dashboard .award h2 { color: inherit; }
+
+.phone-ballot-preview { padding: 12px; height: 100%; overflow: hidden; color: #182f28; font-size: clamp(10px, 1.1vw, 14px); }
+.phone-ballot-preview > strong { font-family: Georgia, serif; font-size: 1.8em; }
+.phone-ballot-preview p { margin: 10px 0; font-size: inherit; }
+.preview-pour { padding: 14px 10px; margin-top: 14px; background: #fff; border: 1px solid #d8dfda; border-radius: 10px; }
+.preview-rating { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #e4e9e5; }
+.preview-decision { background: #d9eee0; padding: 10px; margin: 8px 0; border-radius: 6px; font-weight: 700; }
+.phone-ballot-preview small { font-size: .8em; }

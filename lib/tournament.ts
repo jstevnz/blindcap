@@ -2,9 +2,20 @@ export type Stage = "opening" | "semifinal" | "final";
 export function validCount(n: number) {
   return Number.isInteger(n) && n >= 2 && n <= 16;
 }
-export function tournamentPlan(n: number) {
+export function tournamentPlan(n: number, scoringVersion?: number) {
   if (!validCount(n))
     throw new Error("Choose a whole number of tasters from 2 to 16.");
+  if (scoringVersion === 2) {
+    const qualifiers = Math.max(2, Math.ceil(n / 2));
+    const semifinal = n > 4 ? [qualifiers] : [];
+    return {
+      opening: [n],
+      semifinal,
+      final: semifinal.length ? Math.max(2, Math.ceil(qualifiers / 2)) : 2,
+      openingQualifiers: qualifiers,
+      weights: { opening: 0, semifinal: 0, final: 1 },
+    };
+  }
   const groupCount = n <= 4 ? 0 : n === 5 ? 1 : n <= 8 ? 2 : n <= 11 ? 3 : 4;
   const opening = Array.from(
     { length: groupCount },
@@ -24,4 +35,14 @@ export function tournamentPlan(n: number) {
     openingQualifiers: n === 5 ? 4 : 2,
     weights,
   };
+}
+
+export function championshipLabel(rank: number, count: number) {
+  if (rank === 1) return "Promoted and Laid";
+  if (rank === count) return "Long Day Solid Pour";
+  return ["Pre-Vacation Cheers", "Friday Night Favorite", "Good Company Pour"][rank - 2] ?? "Worth Breaking Out";
+}
+
+export function advancementBonus(stage: Stage, hasRankingRound: boolean) {
+  return stage === "opening" ? 0 : stage === "semifinal" ? 101 : hasRankingRound ? 202 : 101;
 }

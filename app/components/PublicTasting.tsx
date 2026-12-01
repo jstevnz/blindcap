@@ -1,9 +1,9 @@
 import Image from "next/image";
 
 const sampleResults = [
-  { bottle: "Maple Ridge Reserve", pour: "2", rank: "1.33", score: "83.89", ratings: [9, 9, 8, 9] },
-  { bottle: "Stillwater Small Batch", pour: "1", rank: "1.67", score: "69.44", ratings: [8, 8, 9, 8] },
-  { bottle: "Red Oak Single Barrel", pour: "3", rank: "3.00", score: "13.89", ratings: [9, 7, 6, 7] },
+  { bottle: "Maple Ridge Reserve", pour: "2", rank: "1.33", score: "286.67", round: "84.67", ratings: [5, 5, 4, 4] },
+  { bottle: "Stillwater Small Batch", pour: "1", rank: "1.67", score: "272.33", round: "70.33", ratings: [4, 4, 5, 4] },
+  { bottle: "Red Oak Single Barrel", pour: "3", rank: "3.00", score: "216.00", round: "14.00", ratings: [4, 4, 3, 3] },
 ];
 
 const tastingCriteria = ["Aroma", "Flavor", "Smoothness", "Overall enjoyment"];
@@ -13,9 +13,9 @@ export function SampleScorecard() {
     <aside className="sample-scorecard" aria-label="Sample final results">
       <p className="eyebrow">Sample reveal</p>
       <h2>Friday bourbon flight</h2>
-      <p className="scorecard-note">Three tasters · Three pours · One final</p>
+      <p className="scorecard-note">12 bottles · Championship top three</p>
       <ol className="sample-results">
-        {sampleResults.map(({ bottle, pour, rank, score, ratings }, index) => (
+        {sampleResults.map(({ bottle, pour, rank, score, round, ratings }, index) => (
           <li key={pour} className="sample-result">
             <div className="sample-result-heading">
               <div>
@@ -23,13 +23,14 @@ export function SampleScorecard() {
                 <h3>{bottle}</h3>
                 <p className="scorecard-note">Pour {pour} · Avg. rank {rank}</p>
               </div>
-              <p className="sample-total"><strong>{score}</strong><span>out of 100</span></p>
+              <p className="sample-total"><strong>{score}</strong><span>overall points</span></p>
             </div>
+            <p className="scorecard-note">Round {round} / 100 + 202 advancement points</p>
             <dl className="sample-ratings">
               {tastingCriteria.map((criterion, ratingIndex) => (
                 <div key={criterion}>
                   <dt>{criterion}</dt>
-                  <dd>{ratings[ratingIndex]}<span>/10</span></dd>
+                  <dd>{ratings[ratingIndex]}<span>/5</span></dd>
                 </div>
               ))}
             </dl>
@@ -37,7 +38,7 @@ export function SampleScorecard() {
         ))}
       </ol>
       <p className="scorecard-note">
-        Example results. Ratings are taster averages. Preference rank counts for 80% of the score, and each tasting criterion counts for 5%.
+        Sample championship results. Original profile ratings contribute up to 20 points, ranking contributes up to 80, and each advancement adds 101 overall points.
       </p>
     </aside>
   );
@@ -49,13 +50,13 @@ export function PublicTasting() {
       <section className="public-section round-walkthrough" id="play-a-round" aria-labelledby="round-heading">
         <div>
           <h2 id="round-heading">How a round is played</h2>
-          <p>Here’s what a three-pour bourbon flight looks like from your seat.</p>
+          <p>From the first mystery pour to the championship, everyone gets a say.</p>
           <ol className="round-steps">
-            <li><h3>Taste the numbered pours.</h3><p>Your host opens the flight and serves the numbered pours. Everyone tastes the same pours while the bottle names stay hidden.</p></li>
-            <li><h3>Score and rank on your phone.</h3><p>Rate aroma, flavor, smoothness and overall enjoyment from 1 to 10. Then give each pour a unique preference rank. For example, Pour 2 might be your favorite, Pour 1 second and Pour 3 third.</p></li>
-            <li><h3>Submit your ballot.</h3><p>You can revise it until the host closes the flight. Preference is 80% of the bourbon round score. Each of the four tasting ratings contributes 5%.</p></li>
-            <li><h3>Compare notes between flights.</h3><p>After closing a flight, the host can share the winning pour, pour scores, and each taster’s ranks and scores. Bottle names and owners stay hidden.</p></li>
-            <li><h3>See what you picked.</h3><p>In a tournament, the top pours advance. When the event ends and the host reveals the results, each flight recap adds the bottle names and owners alongside the final standings and awards.</p></li>
+            <li><h3>Taste every bottle.</h3><p>Everyone samples the full field in Round 1. Your host serves randomly numbered pours while bottle names and owners stay hidden.</p></li>
+            <li><h3>Another Round or Pass?</h3><p>Rate aroma, flavor, smoothness and enjoyment from 1 to 5. Those ratings contribute up to 20 points. Another Round adds 80 points; Pass adds zero. Choose either for as many pours as you like.</p></li>
+            <li><h3>Rank the contenders.</h3><p>The highest opening scores advance. Rank the remaining pours once each, favorite first. Ranking contributes up to 80 points; your original profile ratings carry forward for 20.</p></li>
+            <li><h3>Compare notes between rounds.</h3><p>Your host can share blind scores, decision counts and everyone’s decisions or rankings. Discuss the surprises while the host prepares the next round.</p></li>
+            <li><h3>Crown a champion. Reveal the field.</h3><p>Rank the finalists with choices from “Promoted and Laid” to “Long Day Solid Pour.” Each advancement earns 101 points, keeping finalists above earlier eliminations. The reveal connects every pour to its bottle and owner, with complete standings and awards.</p></li>
           </ol>
         </div>
         <div className="phone-previews" aria-label="BlindCap mobile screenshots using sample data">
@@ -67,7 +68,14 @@ export function PublicTasting() {
           </figure>
           <figure>
             <div className="phone-frame">
-              <Image src="/preview/mobile-ballot.jpg" width={320} height={812} alt="BlindCap mobile ballot with four tasting ratings and a favorite rank for the first mystery pour" />
+              <div className="phone-ballot-preview" role="img" aria-label="BlindCap opening ballot with 1–5 profile ratings and an Another Round or Pass decision">
+                <p className="eyebrow">BLINDCAP</p><strong>Round 1</strong><p>Everyone tastes every pour.</p>
+                <div className="preview-pour"><strong>01 Mystery Pour</strong>
+                  {[['Aroma', 4], ['Flavor', 5], ['Smoothness', 4], ['Enjoyment', 5]].map(([label, value]) => <div className="preview-rating" key={label}><span>{label}</span><b>{value} / 5</b></div>)}
+                  <p>Would you have another round?</p><div className="preview-decision">Another Round ✓</div><small>Profile 18 / 20 · Decision 80 / 80</small>
+                </div>
+                <div className="preview-pour"><strong>02 Mystery Pour</strong><p>Rate each profile, then decide.</p></div>
+              </div>
             </div>
             <figcaption>Score Mystery Pours</figcaption>
           </figure>
@@ -76,7 +84,7 @@ export function PublicTasting() {
       <section className="public-section public-questions" id="questions" aria-labelledby="questions-heading">
         <h2 id="questions-heading">Common questions</h2>
         <div>
-          <details><summary>How many tasters can join?</summary><p>Bourbon events support 2 to 16 tasters. Small groups can go straight to a final, while larger groups use qualifying flights.</p></details>
+          <details><summary>How many tasters can join?</summary><p>Bourbon events support 2 to 16 tasters. Everyone starts with the full field. Groups of 2–4 then have a two-bottle championship; larger fields narrow through a ranking round first.</p></details>
           <details><summary>Do guests need to install anything?</summary><p>BlindCap runs in a browser. Open your invitation on your phone to join.</p></details>
           <details><summary>How do I host?</summary><p>Create a profile. Once an administrator approves it, you can create an event and invite your group.</p></details>
         </div>
