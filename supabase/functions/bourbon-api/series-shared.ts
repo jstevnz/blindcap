@@ -1,5 +1,7 @@
 import { results, type Event } from "./engine.ts";
 export type HistoryEntry = {
+  cupNumber?: number;
+  cups?: Partial<Record<"opening" | "semifinal" | "final", number>>;
   personId: string;
   name: string;
   profileId?: string;
@@ -107,6 +109,8 @@ export function revealedEntries(e: Event): HistoryEntry[] | null {
       name: p.name,
       ...(p.accountId ? { profileId: p.accountId } : {}),
       bottle: b.name,
+      cupNumber: r.cupNumber,
+      cups: r.cups,
       ...bottleDetails(b),
       place: r.place,
       ...(i === 0

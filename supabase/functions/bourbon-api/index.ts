@@ -295,6 +295,7 @@ Deno.serve(async (req: Request) => {
       const event = createEvent(a.id, input.title, input.tasterCount ?? 12,input.eventType);
       event.workflowVersion=2;
       event.scoringVersion=2;
+      event.cupNumbering="fixed";
       const { error } = await db.from("bourbon_events").insert({
         id: event.id,
         owner_id: a.id,
@@ -315,7 +316,7 @@ Deno.serve(async (req: Request) => {
     if (error) throw new Error("The database could not be reached.");
     if (!data) return json({ error: "Event not found." }, 404);
     const event = data.state as Event;
-    if (event.phase === "setup") event.scoringVersion = 2;
+    if (event.phase === "setup") { event.scoringVersion = 2; event.cupNumbering = "fixed"; }
     if(input.action === "enrollment") {
       const result=await enrollmentAction(input,db,event,a,(to,subject,text,key)=>send(db,req,to,subject,text,key));
       if(input.operation==="welcome"){

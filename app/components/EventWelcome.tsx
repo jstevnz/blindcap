@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
 import BottleEntryForm, { type BottleInput } from "./BottleEntryForm";
 type Welcome = {
+  cupNumbering?: "fixed";
   scoringVersion?: number;
   eventType: string;
   id: string;
@@ -67,7 +68,7 @@ export default function EventWelcome({ id }: { id: string }) {
           <section className="panel">
             <h2>Bring a bottle. Keep the mystery.</h2>
             <p>
-              Each participant brings one bottle and judges every flight.
+              Each participant brings one bottle and judges every flight. {data.cupNumbering === "fixed" && "Each bottle keeps the same Cup # throughout this tasting."}
               You judge every round, including your own anonymous bottle. Your bottle details stay
               hidden from the other tasters.
             </p>

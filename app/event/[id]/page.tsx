@@ -124,7 +124,7 @@ export default function EventPage({
     const b = bottle(bid);
     return b && "name" in b
       ? b.name
-      : `Bottle ${String(b?.number ?? "?").padStart(2, "0")}`;
+      : `Cup ${String(b?.number ?? "?").padStart(2, "0")}`;
   };
   const openFlightId = e?.groups.find((flight) => flight.status === "open")?.id;
   const isTaster = !!e?.participantId && !e.admin;
@@ -284,7 +284,7 @@ export default function EventPage({
               participantId={e.participantId}
               busy={busy}
               send={send}
-              bottleNumber={(bid) =>
+              cupNumber={(bid) =>
                 current.cupNumbers?.[bid] ?? bottle(bid)?.number ?? 0
               }
             />
@@ -372,7 +372,7 @@ export default function EventPage({
                   Each row pairs a taster with the bottle they brought. Search
                   for a community profile, or enter a guest. Guest emails are
                   optional. If you are tasting, select your own community
-                  profile on your row. Bottle numbers follow row order; wrap and
+                  profile on your row. Follow the private cup assignment sheet; wrap and
                   label each bottle before tasting.
                 </p>
                 <form
@@ -397,7 +397,7 @@ export default function EventPage({
                   <div className="setup-grid">
                     {rows.map((r, i) => (
                       <fieldset key={i}>
-                        <legend>BOTTLE {String(i + 1).padStart(2, "0")}</legend>
+                        <legend>PARTICIPANT {String(i + 1).padStart(2, "0")}</legend>
                         <MemberPicker
                           unavailableIds={rows.flatMap((row, index) =>
                             index !== i && row.accountId ? [row.accountId] : [],
@@ -590,22 +590,21 @@ export default function EventPage({
                       <h3>Private pour sheet</h3>
                       <p>
                         Keep bottles and this sheet out of sight. Wrap and label
-                        each bottle with its bottle number. Use identical cups
+                        each bottle with its assigned cup number from this sheet. Use identical cups
                         and equal pours. Give every taster the same numbered
                         cups for this flight and judge every cup.
                       </p>
                       <ol>
                         {g.pourGuide.map((row) => (
                           <li key={row.cup}>
-                            <strong>Cup {row.cup}</strong> ← covered bottle{" "}
-                            {row.bottleNumber}: {row.name} · {row.owner}
+                            <strong>Cup {row.cup}</strong> ← {row.name} · {row.owner}
                           </li>
                         ))}
                       </ol>
                       <p className="fine">
-                        Cup numbers are freshly randomized for each flight,
-                        including later rounds. Do not reuse an earlier pour
-                        sheet.
+                        {e.cupNumbering === "fixed"
+                          ? "Keep each bottle’s Cup # throughout the tasting. Use this sheet to check which cups are served this round; advancing cups keep their original numbers."
+                          : "Use this round’s cup assignments. This tasting began with separate cup assignments for each round; the reveal will show the recorded Cup # for each round."}
                       </p>
                     </section>
                   )}
@@ -639,7 +638,7 @@ export default function EventPage({
                       <table>
                         <thead>
                           <tr>
-                            <th>Bottle</th>
+                            <th>Cup / bourbon</th>
                             <th>Round score</th>
                             <th>{e.scoringVersion === 2 ? "Decision / rank points" : "Preference"}</th>
                             <th>{e.scoringVersion === 2 ? "Profile / 20" : "Enjoyment"}</th>
@@ -651,7 +650,7 @@ export default function EventPage({
                             .sort((a, b) => b.score - a.score)
                             .map((s) => (
                               <tr key={s.bottleId}>
-                                <td>{label(s.bottleId)}</td>
+                                <td>Cup {g.cupNumbers?.[s.bottleId] ?? bottle(s.bottleId)?.number}<small>{label(s.bottleId)}</small></td>
                                 <td>{s.score.toFixed(2)}</td>
                                 <td>{(e.scoringVersion === 2 ? s.score - (g.runoff ? 0 : s.profileScore) : s.preference).toFixed(2)}</td>
                                 <td>{(e.scoringVersion === 2 ? (g.runoff ? 0 : s.profileScore) : s.enjoyment).toFixed(2)}</td>
@@ -898,17 +897,20 @@ export default function EventPage({
               <Awards
                 results={e.results}
                 owner={ownerForBottle}
-                label={label}
+                label={bid => {
+                  const result = e.results?.find(row => row.bottleId === bid);
+                  return result?.cupNumber !== undefined ? `Cup ${result.cupNumber} · ${label(bid)}` : label(bid);
+                }}
                 winnerAward={e.series?.winnerAward}
                 swillAward={e.series?.swillAward}
               />
               <section className="panel">
-                <h2>The bottles</h2>
-                {e.bottles.map(
+                <h2>{e.cupNumbering === "fixed" ? "The cup reveal" : "The bottles"}</h2>
+                {[...e.bottles].sort((a, b) => a.number - b.number).map(
                   (b) =>
                     "name" in b && (
                       <p key={b.id}>
-                        <strong>{b.name}</strong>
+                        <strong>{e.cupNumbering === "fixed" ? `Cup ${b.number} · ` : ""}{b.name}</strong>
                         {b.distillery ? ` · ${b.distillery}` : ""}
                         {b.proof
                           ? ` · ${b.proof} proof · ${b.proof / 2}% ABV`
@@ -920,7 +922,7 @@ export default function EventPage({
               {myBottle && ownResult && (
                 <section className="panel">
                   <p className="eyebrow">YOUR BOTTLE’S NIGHT</p>
-                  <h2>{label(myBottle.id)}</h2>
+                  <h2>{e.cupNumbering === "fixed" ? `Cup ${myBottle.number} · ` : ""}{label(myBottle.id)}</h2>
                   <p>
                     Place {ownResult.place} · {ownResult.score.toFixed(2)}{" "}
                     points · Reached {ownResult.tier === "opening" ? "Round 1" : ownResult.tier === "semifinal" ? "Round 2" : "the championship"}
@@ -950,13 +952,12 @@ export default function EventPage({
                     </thead>
                     <tbody>
                       {e.results.map((r) => {
-                        const b = bottle(r.bottleId);
                         return (
                           <tr key={r.bottleId}>
                             <td className="place">{r.place}</td>
                             <td>
                               <strong>{label(r.bottleId)}</strong>
-                              <small>Bottle {b?.number}</small>
+                              <small>{r.cupNumber !== undefined ? `Cup ${r.cupNumber}` : "Cup # shown by round"}</small>
                               {(() => {
                                 const owner = ownerForBottle(r.bottleId);
                                 return owner && <ResultPerson {...owner} />;
@@ -967,6 +968,7 @@ export default function EventPage({
                               (s) => (
                                 <td key={s}>
                                   {r.stages[s]?.toFixed(2) ?? "—"}
+                                  {r.cups?.[s] !== undefined && <small>Cup {r.cups[s]}</small>}
                                 </td>
                               ),
                             )}
@@ -996,7 +998,7 @@ export default function EventPage({
                           <thead>
                             <tr>
                               <th>Decision / rank</th>
-                              <th>Bourbon</th>
+                              <th>Cup / bourbon</th>
                               {!g.runoff && (
                                 <>
                                   <th>Aroma</th>
@@ -1013,7 +1015,7 @@ export default function EventPage({
                               .map((x) => (
                                 <tr key={x.bottleId}>
                                   <td>{x.anotherRound === undefined ? x.rank : x.anotherRound ? "Another Round" : "Pass"}</td>
-                                  <td>{label(x.bottleId)}</td>
+                                  <td>Cup {g.cupNumbers?.[x.bottleId] ?? bottle(x.bottleId)?.number}<small>{label(x.bottleId)}</small></td>
                                   {!g.runoff && (
                                     <>
                                       <td>{x.aroma}</td>
@@ -1086,14 +1088,14 @@ function Ballot({
   participantId,
   busy,
   send,
-  bottleNumber,
+  cupNumber,
 }: {
   group: Snapshot["groups"][number];
   eventId: string;
   participantId: string;
   busy: boolean;
   send: (c: Command) => Promise<void>;
-  bottleNumber: (id: string) => number;
+  cupNumber: (id: string) => number;
 }) {
   const modern = g.scoringVersion === 2;
   const decisionRound = modern && g.stage === "opening" && !g.runoff;
@@ -1145,7 +1147,7 @@ function Ballot({
   }
   const rankUsage = Array.from({ length: entries.length }, (_, index) => ({
     rank: index + 1,
-    pours: entries.filter(entry => entry.rank === index + 1).map(entry => bottleNumber(entry.bottleId)).sort((a, b) => a - b),
+    pours: entries.filter(entry => entry.rank === index + 1).map(entry => cupNumber(entry.bottleId)).sort((a, b) => a - b),
   }));
   const duplicates = rankUsage.filter(choice => choice.pours.length > 1);
   const availableRanks = rankUsage.filter(choice => !choice.pours.length).map(choice => choice.rank);
@@ -1189,24 +1191,24 @@ function Ballot({
       {!decisionRound && (
         <div id={rankFeedbackId} className="notice" role="status" aria-live="polite">
           <strong>Ranks already used</strong>
-          <p>{rankUsage.filter(choice => choice.pours.length).map(choice => `${choice.rank} (Pour ${choice.pours.join(", Pour ")})`).join(" · ") || "None yet."}</p>
+          <p>{rankUsage.filter(choice => choice.pours.length).map(choice => `${choice.rank} (Cup ${choice.pours.join(", Cup ")})`).join(" · ") || "None yet."}</p>
           <p>Available ranks: {availableRanks.join(", ") || "All ranks assigned."} Used numbers are greyed out in the other dropdowns. Change a pour’s rank to free its previous number.</p>
         </div>
       )}
       {!decisionRound && duplicates.length > 0 && (
         <p id={duplicateFeedbackId} className="error" role="alert">
-          {duplicates.map(choice => `Rank ${choice.rank} is assigned to Pour ${choice.pours.join(" and Pour ")}.`).join(" ")} Choose a different available rank for each pour before submitting.
+          {duplicates.map(choice => `Rank ${choice.rank} is assigned to Cup ${choice.pours.join(" and Cup ")}.`).join(" ")} Choose a different available rank for each pour before submitting.
         </p>
       )}
       {[...entries]
-        .sort((a, b) => bottleNumber(a.bottleId) - bottleNumber(b.bottleId))
+        .sort((a, b) => cupNumber(a.bottleId) - cupNumber(b.bottleId))
         .map((x) => (
           <fieldset className="bottle-card" key={x.bottleId}>
             <legend>
-              <span className="bottle-number">
-                {String(bottleNumber(x.bottleId)).padStart(2, "0")}
+              Cup <span className="bottle-number">
+                {String(cupNumber(x.bottleId)).padStart(2, "0")}
               </span>{" "}
-              THE MYSTERY POUR
+              · MYSTERY POUR
             </legend>
             {ratingRound && (
               <div className="attribute-grid">
@@ -1217,7 +1219,7 @@ function Ballot({
                         ? "Overall enjoyment"
                         : k[0].toUpperCase() + k.slice(1)}
                       <select
-                        aria-label={`Bottle ${bottleNumber(x.bottleId)} ${k}`}
+                        aria-label={`Cup ${cupNumber(x.bottleId)} ${k}`}
                         value={x[k]}
                         onChange={(ev) =>
                           change(x.bottleId, k, Number(ev.target.value))
@@ -1244,7 +1246,7 @@ function Ballot({
             {decisionRound ? (
               <label className="rank-label">
                 Would you have another round? <span>80% OF ROUND SCORE</span>
-                <select aria-label={`Pour ${bottleNumber(x.bottleId)} decision`} required
+                <select aria-label={`Cup ${cupNumber(x.bottleId)} decision`} required
                   value={x.anotherRound === undefined ? "" : String(x.anotherRound)}
                   onChange={event => setEntries(rows => rows.map(row => row.bottleId === x.bottleId ? { ...row, anotherRound: event.target.value === "" ? undefined : event.target.value === "true" } : row))}>
                   <option value="">Choose Another Round or Pass</option>
@@ -1256,7 +1258,7 @@ function Ballot({
               {modern && g.stage === "final" && !g.runoff ? "Why are you breaking this bourbon out?" : "Your preference"}{" "}
               <span>{g.runoff ? "RUNOFF RANKING" : "80% OF ROUND SCORE"}</span>
               <select
-                aria-label={`Bottle ${bottleNumber(x.bottleId)} rank`}
+                aria-label={`Cup ${cupNumber(x.bottleId)} rank`}
                 aria-invalid={duplicates.some(choice => choice.rank === x.rank)}
                 aria-describedby={duplicates.some(choice => choice.rank === x.rank) ? duplicateFeedbackId : rankFeedbackId}
                 value={x.rank}
@@ -1275,13 +1277,13 @@ function Ballot({
                         ? " · Least favorite"
                         : ""}
                     {entries.some(other => other.bottleId !== x.bottleId && other.rank === i + 1)
-                      ? ` · Used for Pour ${entries.filter(other => other.bottleId !== x.bottleId && other.rank === i + 1).map(other => bottleNumber(other.bottleId)).join(", ")}`
+                      ? ` · Used for Cup ${entries.filter(other => other.bottleId !== x.bottleId && other.rank === i + 1).map(other => cupNumber(other.bottleId)).join(", ")}`
                       : ""}
                   </option>
                 ))}
               </select>
               <small className="flight-recap-identity">
-                Used elsewhere: {rankUsage.filter(choice => choice.pours.some(pour => pour !== bottleNumber(x.bottleId))).map(choice => choice.rank).join(", ") || "None."}
+                Used elsewhere: {rankUsage.filter(choice => choice.pours.some(pour => pour !== cupNumber(x.bottleId))).map(choice => choice.rank).join(", ") || "None."}
               </small>
             </label>}
           </fieldset>

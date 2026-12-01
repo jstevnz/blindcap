@@ -1,7 +1,7 @@
 import { championshipLabel, tournamentPlan } from "@/lib/tournament";
 import LegacyBourbonRules from "./LegacyBourbonRules";
 
-type Props = { eventId: string; title: string; winnerAward: string; swillAward: string; scoringVersion?: number; tasterCount: number };
+type Props = { eventId: string; title: string; winnerAward: string; swillAward: string; scoringVersion?: number; tasterCount: number; cupNumbering?: "fixed" };
 export default function BourbonRules(props: Props) {
   if (props.scoringVersion !== 2) return <LegacyBourbonRules {...props} />;
   const plan = tournamentPlan(props.tasterCount, 2);
@@ -9,7 +9,7 @@ export default function BourbonRules(props: Props) {
     <p className="eyebrow">BOURBON TASTING RULES</p><h1>Every pour gets a chance.</h1><p>{props.title}</p>
     <section className="panel">
       <h2>The field</h2>
-      <p>Each of the {props.tasterCount} tasters brings one bottle. Everyone tastes every bottle in Round 1, including their own anonymous entry. Each taster has equal influence. The host randomly assigns fresh pour numbers each round and controls the private pour guide.</p>
+      <p>Each of the {props.tasterCount} tasters brings one bottle. Everyone tastes every bottle in Round 1, including their own anonymous entry. Each taster has equal influence. {props.cupNumbering === "fixed" ? "The host assigns each bottle a random Cup # once. Advancing bottles and tie-breaks keep that number throughout the tasting, and the private cup guide identifies which cups to serve each round." : "This tasting uses its recorded cup assignments for each round. The host’s private guide and round recaps identify the correct Cup #."}</p>
       <p>Round 1 has {props.tasterCount} bottles{plan.semifinal.length ? ` → Round 2 has ${plan.semifinal[0]} bottles` : ""} → the championship has {plan.final} bottles. Fields of 2–4 go directly from the opening round to a two-bottle championship. A two-bottle field keeps both bottles for the championship.</p>
       <h2>Round 1 · Another Round or Pass</h2>
       <p>Rate aroma, flavor, smoothness and overall enjoyment from 1 to 5. Each rating contributes its number of points, up to five each and 20 in total. Choose Another Round for 80 points or Pass for zero. You may choose Another Round for every bottle, Pass for every bottle, or any combination. Decisions are votes that contribute to the score; total scores determine which bottles advance.</p>
@@ -19,7 +19,7 @@ export default function BourbonRules(props: Props) {
       <p>Rank the finalists once each. The scoring remains 80 preference points plus the original 20 profile points.</p>
       <ol>{Array.from({ length: plan.final }, (_, i) => <li key={i}>{championshipLabel(i + 1, plan.final)}</li>)}</ol>
       <h2>Sharing the suspense</h2>
-      <p>All tasters must submit before a round can close. You may edit your ballot until then. The host can share blind round standings, decision counts, profile averages, and each taster’s decisions or ranks and scores. Only pour numbers identify bottles. The next round begins when the host opens it.</p>
+      <p>All tasters must submit before a round can close. You may edit your ballot until then. The host can share blind round standings, decision counts, profile averages, and each taster’s decisions or ranks and scores. Only Cup # identifies bottles. The next round begins when the host opens it.</p>
       <h2>Overall standings and awards</h2>
       <p>Round scores are averaged across all tasters, out of 100. Overall points equal a bottle’s last round score plus 101 points for each advancement. Opening eliminations get zero advancement points, Round 2 eliminations get 101, and three-round championship finalists get 202. Two-round finalists get 101.</p>
       <p>The championship winner is always first overall. All finalists finish above earlier eliminations. The final table lists every bottle from first to last, with round scores, advancement points and overall points. First earns {props.winnerAward}; last across the entire field earns {props.swillAward}.</p>

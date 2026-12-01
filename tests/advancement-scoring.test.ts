@@ -4,9 +4,10 @@ import { createEvent, applyCommand, metrics, results, snapshot, type Event, type
 import { tournamentPlan, championshipLabel } from "../lib/tournament";
 
 const host = { id: "host", email: "host@example.com" };
-function setup(count: number) {
+function setup(count: number, fixed = false) {
   let event = createEvent(host.id, `New format ${count}`, count);
   event.scoringVersion = 2;
+  if (fixed) event.cupNumbering = "fixed";
   event = applyCommand(event, host, {
     type: "setup",
     participants: Array.from({ length: count }, (_, i) => ({ name: `Person ${i}`, email: `person${i}@example.com` })),
@@ -106,7 +107,7 @@ test("all 2–16 formats finish with monotonic advancement totals, original prof
 });
 
 test("tied opening cutoffs and finishing places require blind runoffs", () => {
-  let event = setup(5);
+  let event = setup(5, true);
   const opening = event.groups[0];
   event = applyCommand(event, host, { type: "open", groupId: opening.id });
   for (const participant of event.participants) event = applyCommand(event, { id: participant.id, email: participant.email }, {
@@ -117,6 +118,7 @@ test("tied opening cutoffs and finishing places require blind runoffs", () => {
   event = applyCommand(event, host, { type: "advance" });
   assert.equal(event.phase, "opening");
   assert.ok(event.groups.some(g => g.runoffKey));
+  assert.ok(event.groups.filter(g => g.runoffKey).every(g => g.bottleIds.every(id => g.cupNumbers![id] === opening.cupNumbers![id])));
   event = score(event, event.groups.find(g => g.runoffKey && g.status === "waiting")!);
   event = applyCommand(event, host, { type: "advance" });
   assert.equal(event.phase, "semifinal");
@@ -169,4 +171,48 @@ test("new workflow ballots stay anonymous and ranking rounds reject duplicate ra
   event = applyCommand(event, host, { type: "open", groupId: next.id });
   const entries = entriesFor(event, next, 0).map(entry => ({ ...entry, bottleId: next.publicIds![entry.bottleId], rank: 1 }));
   assert.throws(() => applyCommand(event, actor, { type: "ballot", groupId: next.id, entries }), /rank must be unique/);
+});
+
+
+test("fixed Cup numbers stay with their bottles across every supported tournament", () => {
+  for (let count = 2; count <= 16; count++) {
+    let event = setup(count, true);
+    const original = structuredClone(event.groups[0].cupNumbers!);
+    while (event.phase !== "complete") {
+      for (const group of event.groups.filter(g => g.status === "waiting")) event = score(event, group);
+      event = applyCommand(event, host, { type: event.phase === "final" ? "finish" : "advance" });
+      for (const group of event.groups) for (const id of group.bottleIds) assert.equal(group.cupNumbers![id], original[id]);
+    }
+    const standings = results(event);
+    for (const row of standings) {
+      assert.equal(row.cupNumber, original[row.bottleId]);
+      assert.ok(Object.values(row.cups!).every(cup => cup === original[row.bottleId]));
+    }
+    event = applyCommand(event, host, { type: "reveal" });
+    const view = snapshot(event, host);
+    assert.equal(view.cupNumbering, "fixed");
+    for (const bottle of view.bottles) assert.equal(bottle.number, original[bottle.id]);
+    for (const group of view.groups) {
+      for (const cup of group.recap!.cups) {
+        const bottle = event.bottles.find(b => b.name === cup.bottle)!;
+        assert.equal(cup.cup, original[bottle.id]);
+      }
+    }
+  }
+});
+
+test("older round assignments remain recorded independently in final results", () => {
+  let event = setup(6);
+  const opening = structuredClone(event.groups[0]);
+  event = score(event, event.groups[0]);
+  event = applyCommand(event, host, { type: "advance" });
+  assert.deepEqual(event.groups[0].cupNumbers, opening.cupNumbers);
+  while (event.phase !== "complete") {
+    for (const group of event.groups.filter(g => g.status === "waiting")) event = score(event, group);
+    event = applyCommand(event, host, { type: event.phase === "final" ? "finish" : "advance" });
+  }
+  for (const result of results(event)) {
+    assert.equal(result.cupNumber, undefined);
+    for (const group of event.groups.filter(g => !g.runoffKey && g.bottleIds.includes(result.bottleId))) assert.equal(result.cups![group.stage], group.cupNumbers![result.bottleId]);
+  }
 });

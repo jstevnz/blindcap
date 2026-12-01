@@ -6,6 +6,8 @@ import { request } from "@/lib/browser";
 import MemberPicker from "@/app/components/MemberPicker";
 import SeriesLogoEditor from "@/app/components/SeriesLogo";
 type Entry = {
+  cupNumber?: number;
+  cups?: Partial<Record<"opening" | "semifinal" | "final", number>>;
   personId?: string;
   profileId?: string;
   name: string;
@@ -286,7 +288,7 @@ export default function SeriesPage() {
                             <tr key={r.personId ?? i}>
                               <td>{r.place ?? "—"}</td>
                               <td>{r.name}</td>
-                              <td>{r.bottle || "Not recorded"}</td>
+                              <td>{r.bottle || "Not recorded"}{r.cupNumber !== undefined && <small>Cup {r.cupNumber}</small>}{r.cups && <small>{Object.entries(r.cups).map(([round, cup]) => `${round === "opening" ? "Round 1" : round === "semifinal" ? "Round 2" : "Championship"}: Cup ${cup}`).join(" · ")}</small>}</td>
                               <td>{r.distillery || "—"}</td>
                               <td>
                                 {r.proof

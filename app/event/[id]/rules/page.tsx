@@ -52,6 +52,7 @@ export default function EventRules({
     <BourbonRules
       eventId={id}
       scoringVersion={event.scoringVersion}
+      cupNumbering={event.cupNumbering}
       tasterCount={event.tasterCount}
       title={event.title}
       winnerAward={event.series?.winnerAward ?? "Yorktown Tumbler"}

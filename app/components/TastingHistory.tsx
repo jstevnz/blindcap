@@ -8,7 +8,7 @@ type History = {
   host: boolean;
   participating: boolean;
   participants: {id:string;name:string}[];
-  results: {bottleId:string;bottleName:string;ownerName:string;place:number;score:number;roundScore?:number;advancementPoints?:number;distillery?:string;proof?:number}[];
+  results: {bottleId:string;bottleName:string;ownerName:string;place:number;score:number;roundScore?:number;advancementPoints?:number;cupNumber?:number;cups?:Partial<Record<"opening"|"semifinal"|"final",number>>;distillery?:string;proof?:number}[];
   bottle: {
     name: string;
     number: number;
@@ -19,6 +19,7 @@ type History = {
     runoff: boolean;
     entries: {
       bottleId: string;
+      cup?: number;
       bottleName: string;
       rank: number;
       anotherRound?: boolean;
@@ -79,7 +80,7 @@ export default function TastingHistory() {
               </p>
             )}
             {h.bottle?.result && <p>{h.bottle.result.place===1?"🏆 Winner":h.bottle.result.place===h.results.length?"Last place award":""}</p>}
-            <details><summary>Participants & full results</summary><p>{h.participants.map(p=>p.name).join(", ")}</p><div className="table-scroll"><table><thead><tr><th>Place</th><th>Participant</th><th>Bottle</th><th>Score</th></tr></thead><tbody>{h.results.map(r=><tr key={r.bottleId}><td>{r.place}</td><td>{r.ownerName}</td><td>{r.bottleName}{r.distillery&&<small>{r.distillery}{r.proof?` · ${r.proof} proof`:""}</small>}</td><td>{r.score.toFixed(2)}{r.advancementPoints !== undefined && <small>{r.roundScore?.toFixed(2)} round + {r.advancementPoints} advancement</small>}</td></tr>)}</tbody></table></div></details>
+            <details><summary>Participants & full results</summary><p>{h.participants.map(p=>p.name).join(", ")}</p><div className="table-scroll"><table><thead><tr><th>Place</th><th>Participant</th><th>Bottle</th><th>Score</th></tr></thead><tbody>{h.results.map(r=><tr key={r.bottleId}><td>{r.place}</td><td>{r.ownerName}</td><td>{r.bottleName}{r.cupNumber !== undefined && <small>Cup {r.cupNumber}</small>}{r.cups && <small>{Object.entries(r.cups).map(([round, cup]) => `${round === "opening" ? "Round 1" : round === "semifinal" ? "Round 2" : "Championship"}: Cup ${cup}`).join(" · ")}</small>}{r.distillery&&<small>{r.distillery}{r.proof?` · ${r.proof} proof`:""}</small>}</td><td>{r.score.toFixed(2)}{r.advancementPoints !== undefined && <small>{r.roundScore?.toFixed(2)} round + {r.advancementPoints} advancement</small>}</td></tr>)}</tbody></table></div></details>
             {h.ballots.map((g, i) => (
               <details key={i}>
                 <summary>
@@ -91,7 +92,7 @@ export default function TastingHistory() {
                     <thead>
                       <tr>
                         <th>Decision / rank</th>
-                        <th>Bourbon</th>
+                        <th>Cup / bourbon</th>
                         {!g.runoff && (
                           <>
                             <th>Aroma</th>
@@ -106,7 +107,7 @@ export default function TastingHistory() {
                       {g.entries.map((x) => (
                         <tr key={x.bottleId}>
                           <td>{x.anotherRound === undefined ? x.rank : x.anotherRound ? "Another Round" : "Pass"}</td>
-                          <td>{x.bottleName}</td>
+                          <td>{x.cup !== undefined && <small>Cup {x.cup}</small>}{x.bottleName}</td>
                           {!g.runoff && (
                             <>
                               <td>{x.aroma}</td>

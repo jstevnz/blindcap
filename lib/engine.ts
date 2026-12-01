@@ -46,6 +46,7 @@ export type Group = {
   runoffKey?: string;
 };
 export type Event = {
+  cupNumbering?: "fixed";
   scoringVersion?: 2;
   workflowVersion?: 2;
   rosterInvited?: boolean;
@@ -68,6 +69,8 @@ export type Event = {
 };
 export type Actor = { id: string; email: string; guestParticipantId?: string };
 export type Result = {
+  cupNumber?: number;
+  cups?: Partial<Record<Stage, number>>;
   roundScore?: number;
   advancementPoints?: number;
   profileScore?: number;
@@ -134,11 +137,11 @@ export function shuffle<T>(input: T[]): T[] {
   }
   return a;
 }
-function group(stage: Stage, index: number, ids: string[], scoringVersion?: 2): Group {
+function group(stage: Stage, index: number, ids: string[], scoringVersion?: 2, fixedCups?: Record<string, number>): Group {
   const order=shuffle(ids);
   return {
     scoringVersion,
-    cupNumbers:Object.fromEntries(order.map((id,i)=>[id,i+1])),
+    cupNumbers:Object.fromEntries(order.map((id,i)=>[id,fixedCups?.[id] ?? i+1])),
     publicIds:Object.fromEntries(ids.map(id=>[id,randomUUID()])),
     id: randomUUID(),
     name: scoringVersion === 2 ? (stage === "opening" ? "Round 1 · All pours" : stage === "semifinal" ? "Round 2 · Rank your favorites" : "Championship") : `${stage === "opening" ? "Opening" : stage === "semifinal" ? "Semifinal" : "Final"} ${index + 1}`,
@@ -207,7 +210,7 @@ function resolutionCompare(e: Event, key: string, a: string, b: string) {
 }
 function ensureRunoff(e: Event, key: string, ids: string[], stage: Stage) {
   if (!e.groups.some((g) => g.runoffKey === key && g.status !== "closed")) {
-    const g = group(stage, 0, ids, e.scoringVersion);
+    const g = group(stage, 0, ids, e.scoringVersion, e.cupNumbering === "fixed" ? normalGroups(e, "opening")[0]?.cupNumbers : undefined);
     g.name = "Blind tie-break";
     g.runoffKey = key;
     e.groups.push(g);
@@ -264,7 +267,7 @@ function advance(e: Event) {
   if (pending) return;
   if (e.scoringVersion === 2) {
     const next = stage === "opening" && plan.semifinal.length ? "semifinal" : "final";
-    e.groups.push(group(next, 0, shuffle(winners.flat()), 2));
+    e.groups.push(group(next, 0, shuffle(winners.flat()), 2, e.cupNumbering === "fixed" ? normalGroups(e, "opening")[0]?.cupNumbers : undefined));
     e.phase = next;
   } else if (stage === "opening" && plan.semifinal.length) {
     // Each semifinal receives one qualifier from each opening group.
@@ -362,7 +365,11 @@ export function results(e: Event): Result[] {
           placementTie(e, m.bottleId, ms[i - 1].bottleId) !== 0)
       )
         place = offset + i + 1;
-      out.push({ ...m, place });
+      const cups = Object.fromEntries(tiers.flatMap(stage => {
+        const round = normalGroups(e, stage).find(g => g.bottleIds.includes(m.bottleId));
+        return round ? [[stage, round.cupNumbers?.[m.bottleId] ?? e.bottles.find(b => b.id === m.bottleId)!.number]] : [];
+      }));
+      out.push({ ...m, place, cups, ...(e.cupNumbering === "fixed" ? { cupNumber: cups.opening } : {}) });
     });
     offset += ids.length;
   }
@@ -728,11 +735,13 @@ export function snapshot(e: Event, a: Actor) {
   const p = member(e, a);
   const hiddenCups=e.workflowVersion===2&&!admin&&!e.revealed;
   const ownBottle=e.bottles.find(b=>b.ownerId===p?.id);
+  const initialCups = e.cupNumbering === "fixed" ? normalGroups(e, "opening")[0]?.cupNumbers : undefined;
   const visibleResults =
     (admin || e.revealed) && e.phase === "complete" ? results(e) : null;
   return {
     id: e.id,
     workflowVersion:e.workflowVersion,
+    cupNumbering:e.cupNumbering,
     scoringVersion:e.scoringVersion,
     rosterInvited:!!e.rosterInvited,
     resultPeople: {} as Record<string, { name: string; avatarUrl: string | null }>,
@@ -752,9 +761,10 @@ export function snapshot(e: Event, a: Actor) {
     participants: admin
       ? e.participants
       : e.participants.map((p) => ({ id: p.id, name: p.name })),
-    bottles: (hiddenCups ? e.groups.flatMap(g=>g.bottleIds.map(id=>({id:g.publicIds![id],number:g.cupNumbers![id]}))) : e.bottles.map((b) =>
-      admin || e.revealed ? b : { id: b.id, number: b.number },
-    )) as (Bottle | Pick<Bottle,"id"|"number">)[],
+    bottles: (hiddenCups ? e.groups.flatMap(g=>g.bottleIds.map(id=>({id:g.publicIds![id],number:g.cupNumbers![id]}))) : e.bottles.map((b) => {
+      const number = initialCups?.[b.id] ?? b.number;
+      return admin || e.revealed ? { ...b, number } : { id: b.id, number };
+    })) as (Bottle | Pick<Bottle,"id"|"number">)[],
     groups: e.groups.map((g) => ({
       id: g.id,
       scoringVersion:g.scoringVersion,
@@ -762,8 +772,8 @@ export function snapshot(e: Event, a: Actor) {
       stage: g.stage,
       status: g.status,
       bottleIds: hiddenCups?g.bottleIds.map(id=>g.publicIds![id]):g.bottleIds,
-      cupNumbers:e.workflowVersion===2?Object.fromEntries(g.bottleIds.map(id=>[hiddenCups?g.publicIds![id]:id,g.cupNumbers![id]])):undefined,
-      pourGuide:admin&&e.workflowVersion===2?g.bottleIds.map(id=>{const b=e.bottles.find(b=>b.id===id)!;return {cup:g.cupNumbers![id],bottleNumber:b.number,name:b.name,owner:e.participants.find(p=>p.id===b.ownerId)?.name??""};}).sort((a,b)=>a.cup-b.cup):undefined,
+      cupNumbers:e.workflowVersion===2||e.cupNumbering==="fixed"?Object.fromEntries(g.bottleIds.map(id=>[hiddenCups?g.publicIds![id]:id,g.cupNumbers![id]])):undefined,
+      pourGuide:admin&&(e.workflowVersion===2||e.cupNumbering==="fixed")?g.bottleIds.map(id=>{const b=e.bottles.find(b=>b.id===id)!;return {cup:g.cupNumbers![id],bottleNumber:b.number,name:b.name,owner:e.participants.find(p=>p.id===b.ownerId)?.name??""};}).sort((a,b)=>a.cup-b.cup):undefined,
       recap: flightRecap(e, g),
       runoff: !!g.runoffKey,
       submitted: g.ballots.length,

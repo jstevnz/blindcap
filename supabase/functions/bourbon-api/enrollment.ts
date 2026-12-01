@@ -151,6 +151,7 @@ export async function enrollmentAction(
     return {
       id: e.id,
       title: e.title,
+      cupNumbering: e.cupNumbering,
       scoringVersion: e.phase === "setup" ? 2 : e.scoringVersion,
       eventType: e.eventType ?? "bourbon-tasting",
       phase: e.phase,

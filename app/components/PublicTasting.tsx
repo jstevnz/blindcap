@@ -21,7 +21,7 @@ export function SampleScorecard() {
               <div>
                 <p className="sample-place">{index === 0 ? "1st · Winner" : index === 1 ? "2nd place" : "3rd place"}</p>
                 <h3>{bottle}</h3>
-                <p className="scorecard-note">Pour {pour} · Avg. rank {rank}</p>
+                <p className="scorecard-note">Cup {pour} · Avg. rank {rank}</p>
               </div>
               <p className="sample-total"><strong>{score}</strong><span>overall points</span></p>
             </div>
@@ -52,7 +52,7 @@ export function PublicTasting() {
           <h2 id="round-heading">How a round is played</h2>
           <p>From the first mystery pour to the championship, everyone gets a say.</p>
           <ol className="round-steps">
-            <li><h3>Taste every bottle.</h3><p>Everyone samples the full field in Round 1. Your host serves randomly numbered pours while bottle names and owners stay hidden.</p></li>
+            <li><h3>Taste every bottle.</h3><p>Everyone samples the full field in Round 1. Each bottle keeps the same Cup # throughout the tasting. Your host serves numbered cups while bottle names and owners stay hidden.</p></li>
             <li><h3>Another Round or Pass?</h3><p>Rate aroma, flavor, smoothness and enjoyment from 1 to 5. Those ratings contribute up to 20 points. Another Round adds 80 points; Pass adds zero. Choose either for as many pours as you like.</p></li>
             <li><h3>Rank the contenders.</h3><p>The highest opening scores advance. Rank the remaining pours once each, favorite first. Ranking contributes up to 80 points; your original profile ratings carry forward for 20.</p></li>
             <li><h3>Compare notes between rounds.</h3><p>Your host can share blind scores, decision counts and everyone’s decisions or rankings. Discuss the surprises while the host prepares the next round.</p></li>
@@ -70,11 +70,11 @@ export function PublicTasting() {
             <div className="phone-frame">
               <div className="phone-ballot-preview" role="img" aria-label="BlindCap opening ballot with 1–5 profile ratings and an Another Round or Pass decision">
                 <p className="eyebrow">BLINDCAP</p><strong>Round 1</strong><p>Everyone tastes every pour.</p>
-                <div className="preview-pour"><strong>01 Mystery Pour</strong>
+                <div className="preview-pour"><strong>Cup 01 · Mystery Pour</strong>
                   {[['Aroma', 4], ['Flavor', 5], ['Smoothness', 4], ['Enjoyment', 5]].map(([label, value]) => <div className="preview-rating" key={label}><span>{label}</span><b>{value} / 5</b></div>)}
                   <p>Would you have another round?</p><div className="preview-decision">Another Round ✓</div><small>Profile 18 / 20 · Decision 80 / 80</small>
                 </div>
-                <div className="preview-pour"><strong>02 Mystery Pour</strong><p>Rate each profile, then decide.</p></div>
+                <div className="preview-pour"><strong>Cup 02 · Mystery Pour</strong><p>Rate each profile, then decide.</p></div>
               </div>
             </div>
             <figcaption>Score Mystery Pours</figcaption>

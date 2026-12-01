@@ -116,6 +116,7 @@ export function historyFor(e: Event, a: Actor) {
           .sort((a, b) => a.rank - b.rank)
           .map((x) => ({
             ...x,
+            cup: g.cupNumbers?.[x.bottleId] ?? e.bottles.find(b => b.id === x.bottleId)?.number,
             bottleName:
               e.bottles.find((b) => b.id === x.bottleId)?.name ??
               "Unknown bottle",
