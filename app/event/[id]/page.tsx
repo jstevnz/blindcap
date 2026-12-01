@@ -1143,6 +1143,14 @@ function Ballot({
       xs.map((x) => (x.bottleId === id ? { ...x, [key]: value } : x)),
     );
   }
+  const rankUsage = Array.from({ length: entries.length }, (_, index) => ({
+    rank: index + 1,
+    pours: entries.filter(entry => entry.rank === index + 1).map(entry => bottleNumber(entry.bottleId)).sort((a, b) => a - b),
+  }));
+  const duplicates = rankUsage.filter(choice => choice.pours.length > 1);
+  const availableRanks = rankUsage.filter(choice => !choice.pours.length).map(choice => choice.rank);
+  const rankFeedbackId = `rank-feedback-${g.id}`;
+  const duplicateFeedbackId = `duplicate-ranks-${g.id}`;
   const valid =
     entries.every(
       (x) =>
@@ -1178,6 +1186,18 @@ function Ballot({
               ? "Rank every pour once, favorite first. Your original profile ratings carry forward automatically."
               : "Rate each pour from 1–10, then give every bottle a unique preference rank."}
       </p>
+      {!decisionRound && (
+        <div id={rankFeedbackId} className="notice" role="status" aria-live="polite">
+          <strong>Ranks already used</strong>
+          <p>{rankUsage.filter(choice => choice.pours.length).map(choice => `${choice.rank} (Pour ${choice.pours.join(", Pour ")})`).join(" · ") || "None yet."}</p>
+          <p>Available ranks: {availableRanks.join(", ") || "All ranks assigned."} Used numbers are greyed out in the other dropdowns. Change a pour’s rank to free its previous number.</p>
+        </div>
+      )}
+      {!decisionRound && duplicates.length > 0 && (
+        <p id={duplicateFeedbackId} className="error" role="alert">
+          {duplicates.map(choice => `Rank ${choice.rank} is assigned to Pour ${choice.pours.join(" and Pour ")}.`).join(" ")} Choose a different available rank for each pour before submitting.
+        </p>
+      )}
       {[...entries]
         .sort((a, b) => bottleNumber(a.bottleId) - bottleNumber(b.bottleId))
         .map((x) => (
@@ -1237,6 +1257,8 @@ function Ballot({
               <span>{g.runoff ? "RUNOFF RANKING" : "80% OF ROUND SCORE"}</span>
               <select
                 aria-label={`Bottle ${bottleNumber(x.bottleId)} rank`}
+                aria-invalid={duplicates.some(choice => choice.rank === x.rank)}
+                aria-describedby={duplicates.some(choice => choice.rank === x.rank) ? duplicateFeedbackId : rankFeedbackId}
                 value={x.rank}
                 onChange={(ev) =>
                   change(x.bottleId, "rank", Number(ev.target.value))
@@ -1252,9 +1274,15 @@ function Ballot({
                       : i === entries.length - 1
                         ? " · Least favorite"
                         : ""}
+                    {entries.some(other => other.bottleId !== x.bottleId && other.rank === i + 1)
+                      ? ` · Used for Pour ${entries.filter(other => other.bottleId !== x.bottleId && other.rank === i + 1).map(other => bottleNumber(other.bottleId)).join(", ")}`
+                      : ""}
                   </option>
                 ))}
               </select>
+              <small className="flight-recap-identity">
+                Used elsewhere: {rankUsage.filter(choice => choice.pours.some(pour => pour !== bottleNumber(x.bottleId))).map(choice => choice.rank).join(", ") || "None."}
+              </small>
             </label>}
           </fieldset>
         ))}
