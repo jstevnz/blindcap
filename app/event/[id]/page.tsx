@@ -763,7 +763,7 @@ export default function EventPage({
                   (b) =>
                     "name" in b && (
                       <p key={b.id}>
-                        <strong>{e.cupNumbering === "fixed" ? `Cup ${b.number} · ` : ""}{b.name}</strong>
+                        <strong>{e.cupNumbering === "fixed" ? `Cup ${b.number} · ` : ""}{b.name}</strong>{(() => { const owner = ownerForBottle(b.id); return owner && <ResultPerson {...owner} />; })()}
                         {b.distillery ? ` · ${b.distillery}` : ""}
                         {b.proof
                           ? ` · ${b.proof} proof · ${b.proof / 2}% ABV`
@@ -868,7 +868,7 @@ export default function EventPage({
                               .map((x) => (
                                 <tr key={x.bottleId}>
                                   <td>{x.anotherRound === undefined ? x.rank : x.anotherRound ? "Another Round" : "Pass"}</td>
-                                  <td>Cup {g.cupNumbers?.[x.bottleId] ?? bottle(x.bottleId)?.number}<small>{label(x.bottleId)}</small></td>
+                                  <td>Cup {g.cupNumbers?.[x.bottleId] ?? bottle(x.bottleId)?.number}<small>{label(x.bottleId)}</small>{(() => { const owner = ownerForBottle(x.bottleId); return owner && <ResultPerson {...owner} />; })()}</td>
                                   {!g.runoff && (
                                     <>
                                       <td>{x.aroma}</td>

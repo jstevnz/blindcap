@@ -5,10 +5,15 @@ type Flight = Snapshot["groups"][number];
 type Recap = NonNullable<Flight["recap"]>;
 type Ranking = Recap["rankings"][number];
 
-function TasterComparison({ ballot, cups, decisions, own = false }: {
+function CupIdentity({ cup, people }: { cup: Recap["cups"][number]; people: Snapshot["resultPeople"] }) {
+  return <>Cup {cup.cup}{cup.bottle && <div className="flight-recap-identity"><strong>{cup.bottle}</strong>{cup.owner && <><small>Brought by</small><ResultPerson {...(people[cup.ownerParticipantId ?? ""] ?? { name: cup.owner })} /></>}</div>}</>;
+}
+
+function TasterComparison({ ballot, cups, decisions, people, own = false }: {
   ballot: Ranking;
   cups: Recap["cups"];
   decisions: boolean;
+  people: Snapshot["resultPeople"];
   own?: boolean;
 }) {
   const orderedCups = cups.filter(cup => ballot.entries[cup.cup]).sort((a, b) =>
@@ -17,10 +22,10 @@ function TasterComparison({ ballot, cups, decisions, own = false }: {
   );
   return <div className="table-scroll"><table>
     <caption>{own ? "Your cups" : "Taster’s cups"} · highest score first</caption>
-    <thead><tr><th scope="col">Cup</th><th scope="col">{decisions ? "Decision" : "Preference rank"}</th><th scope="col">{own ? "Your score" : "Taster’s score"}</th><th scope="col">Group place</th><th scope="col">Group score</th></tr></thead>
-    <tbody>{orderedCups.map(cup => {
+    <thead><tr><th scope="col">Cup / bottle / brought by</th><th scope="col">{own ? "Your score order" : "Taster’s score order"}</th><th scope="col">{decisions ? "Decision" : "Preference rank"}</th><th scope="col">{own ? "Your score" : "Taster’s score"}</th><th scope="col">Group place</th><th scope="col">Group score</th></tr></thead>
+    <tbody>{orderedCups.map((cup, index) => {
       const entry = ballot.entries[cup.cup];
-      return <tr key={cup.cup}><th scope="row">Cup {cup.cup}</th><td>{decisions ? entry.anotherRound ? "Another Round" : "Pass" : `#${entry.rank}`}</td><td><strong>{entry.score.toFixed(2)}</strong></td><td>#{cup.place}</td><td>{cup.score.toFixed(2)}</td></tr>;
+      return <tr key={cup.cup}><th scope="row"><CupIdentity cup={cup} people={people} /></th><td>#{index + 1}</td><td>{decisions ? entry.anotherRound ? "Another Round" : "Pass" : `#${entry.rank}`}</td><td><strong>{entry.score.toFixed(2)}</strong></td><td>#{cup.place}</td><td>{cup.score.toFixed(2)}</td></tr>;
     })}</tbody>
   </table></div>;
 }
@@ -44,14 +49,14 @@ export default function FlightRecap({ flight, people, participantId, roundLabel 
     <section className="panel flight-recap">
       <p className="eyebrow">{cups.some(cup => cup.bottle) ? "REVEALED ROUND RESULTS" : "BLIND ROUND RESULTS"}</p>
       <h3>{roundLabel ?? flight.name}{roundLabel && flight.runoff ? " · Tie-break" : ""}</h3>
-      <p>{cups.some(cup => cup.bottle) ? "Compare your choices with the group’s final round scores." : "Compare notes while the host prepares the next round. Cups remain anonymous."}</p>
+      <p>{cups.some(cup => cup.bottle) ? "Each cup is now matched to its bottle and the person who brought it. Compare your order with the group’s order for this round." : "Compare notes while the host prepares the next round. Cups remain anonymous."}</p>
       <div className="recap-highlights">
         <div><span>{leaders.length === 1 ? "Leading cup" : "Joint leaders"}</span><strong>{leaders.map(cup => `Cup ${cup.cup}`).join(", ")}</strong></div>
         <div><span>Group round score</span><strong>{leaders[0]?.score.toFixed(2)}<small> / 100</small></strong></div>
       </div>
       {ownBallot && <section aria-label="Your order compared with the group">
         <h4>Your order vs. the group</h4>
-        <TasterComparison ballot={ownBallot} cups={cups} decisions={decisions} own />
+        <TasterComparison ballot={ownBallot} cups={cups} decisions={decisions} people={people} own />
       </section>}
       <h4>Overall group order</h4>
       <div className="table-scroll"><table>
@@ -59,7 +64,7 @@ export default function FlightRecap({ flight, people, participantId, roundLabel 
         <thead><tr><th scope="col">Group place</th><th scope="col">Cup</th><th scope="col">Group score</th><th scope="col" className="recap-count-heading">{decisions ? "Number of people choosing Another Round" : "Number of people who ranked first"}</th><th scope="col" className="recap-count-heading">{decisions ? "Number of people choosing Pass" : "Number of people who ranked last"}</th></tr></thead>
         <tbody>{cups.map(cup => <tr key={cup.cup}>
           <td className="place">{cup.place}</td>
-          <th scope="row">Cup {cup.cup}{cup.bottle && <div className="flight-recap-identity"><div>{cup.bottle}</div>{cup.owner && <ResultPerson {...(people[cup.ownerParticipantId ?? ""] ?? { name: cup.owner })} />}</div>}</th>
+          <th scope="row"><CupIdentity cup={cup} people={people} /></th>
           <td><strong>{cup.score.toFixed(2)}</strong></td><td>{decisions ? cup.anotherRounds : cup.first}</td><td>{decisions ? cup.passes : cup.last}</td>
         </tr>)}</tbody>
       </table></div>
@@ -67,20 +72,20 @@ export default function FlightRecap({ flight, people, participantId, roundLabel 
       <details><summary>Compare everyone’s cup order</summary>
         {otherBallots.map(ballot => <details key={ballot.participantId}>
           <summary><ResultPerson {...(people[ballot.participantId] ?? { name: ballot.taster })} /></summary>
-          <TasterComparison ballot={ballot} cups={cups} decisions={decisions} />
+          <TasterComparison ballot={ballot} cups={cups} decisions={decisions} people={people} />
         </details>)}
       </details>
       {modern && !flight.runoff && <details><summary>Score breakdown and advancement points</summary>
         <p>{decisions ? "Another Round earns 80 points; Pass earns zero. " : "Unique preference ranks contribute up to 80 points. "}Original profile ratings contribute up to 20 points. The group score is the average of all tasters’ scores.</p>
         <div className="table-scroll"><table>
           <thead><tr><th scope="col">Cup</th><th scope="col">{decisions ? "Decision / 80" : "Ranking / 80"}</th><th scope="col">Profile / 20</th><th scope="col">Advancement</th><th scope="col">Overall points</th></tr></thead>
-          <tbody>{cups.map(cup => <tr key={cup.cup}><th scope="row">Cup {cup.cup}</th><td>{cup.preferencePoints.toFixed(2)}</td><td>{cup.profileScore.toFixed(2)}</td><td>+{cup.advancementPoints}</td><td>{(cup.score + cup.advancementPoints).toFixed(2)}</td></tr>)}</tbody>
+          <tbody>{cups.map(cup => <tr key={cup.cup}><th scope="row"><CupIdentity cup={cup} people={people} /></th><td>{cup.preferencePoints.toFixed(2)}</td><td>{cup.profileScore.toFixed(2)}</td><td>+{cup.advancementPoints}</td><td>{(cup.score + cup.advancementPoints).toFixed(2)}</td></tr>)}</tbody>
         </table></div>
       </details>}
       {!flight.runoff && <details><summary>Compare average profile ratings</summary><div className="table-scroll"><table>
         <caption>{modern ? "Original Round 1 ratings carried forward · out of 5" : "Attribute averages · out of 10"}</caption>
         <thead><tr><th scope="col">Cup</th>{["Aroma", "Flavor", "Smoothness", "Enjoyment"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-        <tbody>{cups.map(cup => <tr key={cup.cup}><th scope="row">Cup {cup.cup}</th>{["aroma", "flavor", "smoothness", "enjoyment"].map(key => <td key={key}>{cup.ratings[key]?.toFixed(2)}</td>)}</tr>)}</tbody>
+        <tbody>{cups.map(cup => <tr key={cup.cup}><th scope="row"><CupIdentity cup={cup} people={people} /></th>{["aroma", "flavor", "smoothness", "enjoyment"].map(key => <td key={key}>{cup.ratings[key]?.toFixed(2)}</td>)}</tr>)}</tbody>
       </table></div></details>}
     </section>
   );
