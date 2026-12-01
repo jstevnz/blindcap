@@ -2,6 +2,8 @@
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import type { Snapshot, Entry, Command } from "@/lib/engine";
+import HostRoundPanel, { HostRoundMenu } from "@/app/components/HostRoundPanel";
+import { hostFocus, hostFocusKey, resumeHostSection, type HostSection } from "@/lib/host-view";
 import MemberPicker from "@/app/components/MemberPicker";
 import ParticipantEnrollment from "@/app/components/ParticipantEnrollment";
 import EventWelcome from "@/app/components/EventWelcome";
@@ -10,7 +12,7 @@ import EventTeam from "@/app/components/EventTeam";
 import FlightRecap from "@/app/components/FlightRecap";
 import ResultPerson from "@/app/components/ResultPerson";
 import Awards from "@/app/components/Awards";
-import { championshipLabel, advancementBonus } from "@/lib/tournament";
+import { championshipLabel } from "@/lib/tournament";
 import { request } from "@/lib/browser";
 type Row = {
   distillery?: string;
@@ -33,16 +35,31 @@ export default function EventPage({
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [tab, setTab] = useState("taste"),
+    [hostSection, setHostSection] = useState<HostSection>("edit"),
     [rows, setRows] = useState<Row[]>(() => blank()),
     [confirm, setConfirm] = useState<Command | null>(null),
     [inviteLinks, setInviteLinks] = useState<Record<string, string>>({}),
     [deliveryEmails, setDeliveryEmails] = useState<Record<string, string>>({}),
     [emailed, setEmailed] = useState<Record<string, string>>({});
   const initialized = useRef(false);
+  const hostRestored = useRef(false);
+  const requestedEvent = useRef(id);
+  requestedEvent.current = id;
+  useEffect(() => {
+    initialized.current = false;
+    hostRestored.current = false;
+    setEvent(null);
+  }, [id]);
   const load = useCallback(async () => {
     const data: Snapshot = await request(`/api/events/${id}`);
-    if (!initialized.current && data.admin && data.workflowVersion === 2)
+    if (requestedEvent.current !== id) return;
+    if (!hostRestored.current && data.admin) {
+      let stored: string | null = null;
+      try { stored = localStorage.getItem(`blindcap:host-view:${id}`); } catch {}
+      setHostSection(resumeHostSection(data, stored));
       setTab("host");
+      hostRestored.current = true;
+    }
     setEvent((prev) => (!prev || data.revision >= prev.revision ? data : prev));
     if (!initialized.current && data.admin) {
       initialized.current = true;
@@ -83,6 +100,12 @@ export default function EventPage({
   useEffect(() => {
     load().catch((x) => setError(x.message));
   }, [load]);
+  useEffect(() => {
+    if (!e?.admin || !hostRestored.current || tab !== "host") return;
+    try {
+      localStorage.setItem(`blindcap:host-view:${id}`, JSON.stringify({ section: hostSection, phase: e.phase, focus: hostFocusKey(e) }));
+    } catch {}
+  }, [id, e, hostSection, tab]);
   const hasOpenFlight = e?.groups.some((g) => g.status === "open") ?? false;
   useEffect(() => {
     if (e?.phase === "complete" && e.revealed) return;
@@ -105,6 +128,10 @@ export default function EventPage({
         revision: e.revision,
       });
       setEvent(data);
+      if (data.admin && ["start", "open", "close", "advance", "finish", "reveal"].includes(c.type)) {
+        setHostSection(hostFocus(data));
+        setTab("host");
+      }
       setNotice(
         c.type === "ballot"
           ? "Ballot saved. You can revise it until the group closes."
@@ -341,6 +368,8 @@ export default function EventPage({
       )}
       {tab === "host" && e.admin && (
         <>
+          <HostRoundMenu event={e} selected={hostSection} onSelect={setHostSection} />
+          {hostSection === "edit" && <>
           <EventTeam id={id} onChanged={load} />
           {e.workflowVersion === 2 && (
             <ParticipantEnrollment
@@ -515,156 +544,7 @@ export default function EventPage({
                 )}
               </section>
             )
-          ) : (
-            <>
-              <section className="panel">
-                <p className="eyebrow">CONTROL THE EVENING</p>
-                <h2>
-                  {e.phase === "complete"
-                    ? "Ready for the reveal."
-                    : "One flight at a time."}
-                </h2>
-                <p>
-                  Participants refresh automatically. Close a group after all{" "}
-                  {e.tasterCount}
-                  ballots arrive. Closing automatically shares the blind cup comparison for discussion while you prepare the next round.
-                </p>
-                <div className="actions">
-                  {(e.phase === "opening" || e.phase === "semifinal") && (
-                    <button
-                      disabled={busy}
-                      onClick={() => send({ type: "advance" })}
-                    >
-                      Advance to next stage
-                    </button>
-                  )}
-                  {e.phase === "final" && (
-                    <button
-                      disabled={busy}
-                      onClick={() => send({ type: "finish" })}
-                    >
-                      Finalize results & check ties
-                    </button>
-                  )}
-                  {e.phase === "complete" && !e.revealed && (
-                    <button
-                      disabled={busy}
-                      onClick={() => setConfirm({ type: "reveal" })}
-                    >
-                      Reveal bottles & awards ✦
-                    </button>
-                  )}
-                </div>
-              </section>
-              {e.groups.map((g) => (
-                <section className="panel" key={g.id}>
-                  <div className="row-between">
-                    <h2>
-                      {g.name}
-                      {g.runoff ? " · runoff" : ""}
-                    </h2>
-                    <span className="pill">{g.status}</span>
-                  </div>
-                  <p>{g.bottleIds.map(label).join(" · ")}</p>
-                  <progress
-                    max={e.tasterCount}
-                    value={g.submitted}
-                    aria-label={`${g.submitted} of ${e.tasterCount} submitted`}
-                  />
-                  <p>
-                    {g.submitted}/{e.tasterCount} submitted
-                  </p>
-                  <div className="participant-chips">
-                    {e.participants.map((p) => (
-                      <span
-                        key={p.id}
-                        className={g.submittedIds?.includes(p.id) ? "done" : ""}
-                      >
-                        {g.submittedIds?.includes(p.id) ? "✓ " : ""}
-                        {p.name}
-                      </span>
-                    ))}
-                  </div>
-                  {g.pourGuide && (
-                    <section className="pour-sheet">
-                      <h3>Private pour sheet</h3>
-                      <p>
-                        Keep bottles and this sheet out of sight. Wrap and label
-                        each bottle with its assigned cup number from this sheet. Use identical cups
-                        and equal pours. Give every taster the same numbered
-                        cups for this flight and judge every cup.
-                      </p>
-                      <ol>
-                        {g.pourGuide.map((row) => (
-                          <li key={row.cup}>
-                            <strong>Cup {row.cup}</strong> ← {row.name} · {row.owner}
-                          </li>
-                        ))}
-                      </ol>
-                      <p className="fine">
-                        {e.cupNumbering === "fixed"
-                          ? "Keep each bottle’s Cup # throughout the tasting. Use this sheet to check which cups are served this round; advancing cups keep their original numbers."
-                          : "Use this round’s cup assignments. This tasting began with separate cup assignments for each round; the reveal will show the recorded Cup # for each round."}
-                      </p>
-                    </section>
-                  )}
-                  {g.status === "waiting" && (
-                    <button
-                      disabled={busy || !!current}
-                      onClick={() => send({ type: "open", groupId: g.id })}
-                    >
-                      Begin this flight
-                    </button>
-                  )}
-                  {g.status === "open" && (
-                    <button
-                      disabled={busy || g.submitted < e.tasterCount}
-                      onClick={() =>
-                        setConfirm({ type: "close", groupId: g.id })
-                      }
-                    >
-                      Close & lock ballots
-                    </button>
-                  )}
-                  {g.status === "closed" && !e.revealed && (
-                    g.recap ? <p>The blind round comparison is visible to every taster.</p> : (
-                      <button className="secondary" disabled={busy} onClick={() => setConfirm({ type: "share-flight", groupId: g.id })}>
-                        Share blind flight recap
-                      </button>
-                    )
-                  )}
-                  {g.scores && (
-                    <div className="table-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Cup / bourbon</th>
-                            <th>Round score</th>
-                            <th>{e.scoringVersion === 2 ? "Decision / rank points" : "Preference"}</th>
-                            <th>{e.scoringVersion === 2 ? "Profile / 20" : "Enjoyment"}</th>
-                            {e.scoringVersion === 2 && <><th>Advancement</th><th>Overall points</th></>}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {[...g.scores]
-                            .sort((a, b) => b.score - a.score)
-                            .map((s) => (
-                              <tr key={s.bottleId}>
-                                <td>Cup {g.cupNumbers?.[s.bottleId] ?? bottle(s.bottleId)?.number}<small>{label(s.bottleId)}</small></td>
-                                <td>{s.score.toFixed(2)}</td>
-                                <td>{(e.scoringVersion === 2 ? s.score - (g.runoff ? 0 : s.profileScore) : s.preference).toFixed(2)}</td>
-                                <td>{(e.scoringVersion === 2 ? (g.runoff ? 0 : s.profileScore) : s.enjoyment).toFixed(2)}</td>
-                                {e.scoringVersion === 2 && <><td>+{g.runoff ? 0 : advancementBonus(g.stage, e.plan.semifinal.length > 0)}</td><td>{(s.score + (g.runoff ? 0 : advancementBonus(g.stage, e.plan.semifinal.length > 0))).toFixed(2)}</td></>}
-                              </tr>
-                            ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
-              ))}
-            </>
-          )}
+          ) : null}
           {e.workflowVersion !== 2 && (
             <section className="panel">
               <h3>Private guest invitations</h3>
@@ -872,6 +752,11 @@ export default function EventPage({
               )}
             </section>
           )}
+          </>}
+          {hostSection !== "edit" && <HostRoundPanel
+            key={`${hostSection}:${e.groups.map(group => group.id).join(":")}`}
+            event={e} stage={hostSection} busy={busy} send={send} confirm={setConfirm}
+            onSection={setHostSection} onResults={() => setTab("results")} />}
         </>
       )}
       {tab === "results" && (
@@ -1114,6 +999,16 @@ function Ballot({
       })),
   );
   const [ready, setReady] = useState(false);
+  const startedReported = useRef(!!g.myBallot);
+  const startedReporting = useRef(false);
+  function markStarted() {
+    if (startedReported.current || startedReporting.current) return;
+    startedReporting.current = true;
+    request(`/api/events/${eventId}/progress`, { groupId: g.id })
+      .then(() => { startedReported.current = true; })
+      .catch(() => {})
+      .finally(() => { startedReporting.current = false; });
+  }
   const storageKey = `ybn:${eventId}:${participantId}:${g.id}${modern ? ":v2" : ""}`;
   useEffect(() => {
     try {
@@ -1124,8 +1019,10 @@ function Ballot({
           Array.isArray(parsed) &&
           parsed.length === g.bottleIds.length &&
           parsed.every((x) => g.bottleIds.includes(x.bottleId))
-        )
+        ) {
           setEntries(parsed);
+          if (parsed.some((entry: Entry) => entry.rank > 0 || typeof entry.anotherRound === "boolean" || [entry.aroma, entry.flavor, entry.smoothness, entry.enjoyment].some(value => value > 0))) markStarted();
+        }
       }
     } catch {}
     setReady(true);
@@ -1141,6 +1038,7 @@ function Ballot({
     key: keyof Omit<Entry, "bottleId">,
     value: number | boolean,
   ) {
+    markStarted();
     setEntries((xs) =>
       xs.map((x) => (x.bottleId === id ? { ...x, [key]: value } : x)),
     );
@@ -1248,7 +1146,7 @@ function Ballot({
                 Would you have another round? <span>80% OF ROUND SCORE</span>
                 <select aria-label={`Cup ${cupNumber(x.bottleId)} decision`} required
                   value={x.anotherRound === undefined ? "" : String(x.anotherRound)}
-                  onChange={event => setEntries(rows => rows.map(row => row.bottleId === x.bottleId ? { ...row, anotherRound: event.target.value === "" ? undefined : event.target.value === "true" } : row))}>
+                  onChange={event => { markStarted(); setEntries(rows => rows.map(row => row.bottleId === x.bottleId ? { ...row, anotherRound: event.target.value === "" ? undefined : event.target.value === "true" } : row)); }}>
                   <option value="">Choose Another Round or Pass</option>
                   <option value="true">Another Round</option>
                   <option value="false">Pass</option>

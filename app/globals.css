@@ -1540,3 +1540,38 @@ body:has(.member-portal) > footer {
 
 .flight-recap .recap-count-heading { min-width: 120px; width: 20%; white-space: normal; }
 .flight-recap h4 { margin: 24px 0 12px; color: #16232f; font-size: 20px; }
+
+.host-event-menu, .host-flight-menu { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding: 8px 0; }
+.host-event-menu { position: sticky; top: 0; z-index: 12; background: var(--paper); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.host-event-menu button, .host-flight-menu button { flex: 0 0 auto; justify-content: center; gap: 10px; min-height: 52px; background: #fff; color: #193629; border: 1px solid #cbd9d0; }
+.host-event-menu button[aria-pressed="true"], .host-flight-menu button[aria-pressed="true"] { background: #e1f0e8; border-color: #347250; box-shadow: inset 0 -3px #347250; }
+.host-event-menu small { display: block; font-size: 11px; font-weight: 400; }
+.host-round-check { color: #167342; font-weight: 800; }
+.host-round-dot { color: #936714; }
+.host-progress-panel { background: #fff; color: #172a24; border: 1px solid #d3dfd8; border-radius: 14px; }
+.host-progress-panel h2 { color: #172a24; }
+.host-round-actions { position: sticky; top: 76px; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; background: #fff; border-bottom: 1px solid #d3dfd8; margin-bottom: 16px; }
+.host-round-actions strong { font-variant-numeric: tabular-nums; }
+.host-progress-counts { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 600; }
+.host-status-done { color: #126335; }
+.host-status-started { color: #815b00; }
+.host-status-waiting { color: #a32631; }
+.host-taster-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; padding: 0; list-style: none; margin: 20px 0; }
+.host-taster-list li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; border: 1px solid #d8e2dc; border-radius: 10px; }
+.host-taster-list .result-person { min-width: 0; flex: 1; }
+.host-status-icon { font-size: 24px; flex: 0 0 24px; text-align: center; }
+.host-taster-status { font-size: 12px; font-weight: 600; }
+.host-taster-done { background: #eef8f0; }
+.host-taster-started { background: #fff8e3; }
+.host-taster-waiting { background: #fff2f3; }
+@media (max-width: 600px) {
+  .host-event-menu button { padding: 10px 14px; }
+  .host-taster-list { grid-template-columns: minmax(0, 1fr); }
+  .host-round-actions button { width: 100%; }
+}
+.host-taster-list .result-person > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.host-round-actions { top: 88px; }
+@media (max-width: 600px) { .host-round-actions { top: 84px; } }
+
+.host-progress-panel > .row-between { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+.host-progress-panel h2 { font-size: clamp(24px, 3vw, 32px); margin: 0; }

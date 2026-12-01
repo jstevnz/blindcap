@@ -778,6 +778,7 @@ export function snapshot(e: Event, a: Actor) {
       recap: flightRecap(e, g),
       runoff: !!g.runoffKey,
       submitted: g.ballots.length,
+      startedIds: admin ? [] as string[] : undefined,
       submittedIds: admin ? g.ballots.map((b) => b.participantId) : undefined,
       myBallot: (()=>{const ballot=g.ballots.find(b=>b.participantId===p?.id);return !ballot?null:hiddenCups?{...ballot,entries:ballot.entries.map(x=>({...x,bottleId:g.publicIds![x.bottleId]}))}:ballot;})(),
       scores:

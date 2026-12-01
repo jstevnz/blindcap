@@ -1,3 +1,4 @@
+import { recordTastingStart, attachRoundProgress } from "./round-progress.ts";
 import {enrollmentAction,profileNames} from "./enrollment.ts";
 import {isBlindLocked,blindAccessChange} from "./blind-access.ts";
 import {canManageTeam,setCoAdmins,eventTeam,mailingList} from "./event-team.ts";
@@ -406,6 +407,7 @@ Deno.serve(async (req: Request) => {
     if (guestAccess) a.guestParticipantId = guestAccess.participant_id;
     if (!authorized(event, a))
       return json({ error: "You are not invited to this event." }, 403);
+    if (input.action === "tasting-progress") return json(await recordTastingStart(db, event, a, input.groupId));
     if (input.action === "get") {
       const { data: memberInvites } = await db
         .from("bourbon_member_invites")
@@ -414,6 +416,7 @@ Deno.serve(async (req: Request) => {
       const {data:edition} = await db.from("bourbon_editions").select("series_id,year").eq("event_id",event.id).maybeSingle();
       const series = edition ? (await db.from("bourbon_series").select("id,title,winner_award,swill_award,logo_path").eq("id",edition.series_id).single()).data : null;
       const view = snapshot(event, a);
+      await attachRoundProgress(db, event, a, view);
       return json({
         ...view,
         resultPeople: await resultPeople(db, event, view),
@@ -594,6 +597,7 @@ Deno.serve(async (req: Request) => {
         409,
       );
     const view = snapshot(next, a);
+    await attachRoundProgress(db, next, a, view);
     return json({ ...view, resultPeople: await resultPeople(db, next, view) });
   } catch (error) {
     return json(
