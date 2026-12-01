@@ -1,4 +1,5 @@
 import { championshipLabel, tournamentPlan } from "@/lib/tournament";
+import { roundTitle } from "@/lib/rounds";
 import LegacyBourbonRules from "./LegacyBourbonRules";
 
 type Props = { eventId: string; title: string; winnerAward: string; swillAward: string; scoringVersion?: number; tasterCount: number; cupNumbering?: "fixed" };
@@ -11,11 +12,11 @@ export default function BourbonRules(props: Props) {
       <h2>The field</h2>
       <p>Each of the {props.tasterCount} tasters brings one bottle. Everyone tastes every bottle in Round 1, including their own anonymous entry. Each taster has equal influence. {props.cupNumbering === "fixed" ? "The host assigns each bottle a random Cup # once. Advancing bottles and tie-breaks keep that number throughout the tasting, and the private cup guide identifies which cups to serve each round." : "This tasting uses its recorded cup assignments for each round. The host’s private guide and round recaps identify the correct Cup #."}</p>
       <p>Round 1 has {props.tasterCount} bottles{plan.semifinal.length ? ` → Round 2 has ${plan.semifinal[0]} bottles` : ""} → the championship has {plan.final} bottles. Fields of 2–4 go directly from the opening round to a two-bottle championship. A two-bottle field keeps both bottles for the championship.</p>
-      <h2>Round 1 · Another Round or Pass</h2>
+      <h2>{roundTitle({ plan }, "opening")} · Another Round or Pass</h2>
       <p>Rate aroma, flavor, smoothness and overall enjoyment from 1 to 5. Each rating contributes its number of points, up to five each and 20 in total. Choose Another Round for 80 points or Pass for zero. You may choose Another Round for every bottle, Pass for every bottle, or any combination. Decisions are votes that contribute to the score; total scores determine which bottles advance.</p>
-      <h2>Round 2 · Rank your favorites</h2>
-      <p>Give every remaining pour a unique rank, favorite first. Used ranks are disabled. First earns 80 preference points, last earns zero, and intermediate ranks are evenly spaced. The original profile ratings carry forward for the remaining 20 points. Enter rankings only.</p>
-      <h2>Championship · Why break it out?</h2>
+      {plan.semifinal.length > 0 && <><h2>{roundTitle({ plan }, "semifinal")} · Rank your favorites</h2>
+      <p>Give every remaining pour a unique rank, favorite first. Used ranks are disabled. First earns 80 preference points, last earns zero, and intermediate ranks are evenly spaced. The original profile ratings carry forward for the remaining 20 points. Enter rankings only.</p></>}
+      <h2>{roundTitle({ plan }, "final")}</h2>
       <p>Rank the finalists once each. The scoring remains 80 preference points plus the original 20 profile points.</p>
       <ol>{Array.from({ length: plan.final }, (_, i) => <li key={i}>{championshipLabel(i + 1, plan.final)}</li>)}</ol>
       <h2>Sharing the suspense</h2>

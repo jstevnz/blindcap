@@ -25,10 +25,11 @@ function TasterComparison({ ballot, cups, decisions, own = false }: {
   </table></div>;
 }
 
-export default function FlightRecap({ flight, people, participantId }: {
+export default function FlightRecap({ flight, people, participantId, roundLabel }: {
   flight: Flight;
   people: Snapshot["resultPeople"];
   participantId?: string | null;
+  roundLabel?: string;
 }) {
   const recap = flight.recap;
   if (!recap) return null;
@@ -42,7 +43,7 @@ export default function FlightRecap({ flight, people, participantId }: {
   return (
     <section className="panel flight-recap">
       <p className="eyebrow">{cups.some(cup => cup.bottle) ? "REVEALED ROUND RESULTS" : "BLIND ROUND RESULTS"}</p>
-      <h3>{flight.name}</h3>
+      <h3>{roundLabel ?? flight.name}{roundLabel && flight.runoff ? " · Tie-break" : ""}</h3>
       <p>{cups.some(cup => cup.bottle) ? "Compare your choices with the group’s final round scores." : "Compare notes while the host prepares the next round. Cups remain anonymous."}</p>
       <div className="recap-highlights">
         <div><span>{leaders.length === 1 ? "Leading cup" : "Joint leaders"}</span><strong>{leaders.map(cup => `Cup ${cup.cup}`).join(", ")}</strong></div>

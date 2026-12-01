@@ -1,26 +1,16 @@
 "use client";
 import { useState } from "react";
 import type { Command, Snapshot, Stage } from "@/lib/engine";
-import { hostFocus, hostStages, roundComplete, tasterStatus, type HostSection } from "@/lib/host-view";
+import { hostFocus, tasterStatus, type HostSection } from "@/lib/host-view";
+import RoundNavigation from "./RoundNavigation";
+import { roundTitle } from "@/lib/rounds";
 import FlightRecap from "./FlightRecap";
 import ResultPerson from "./ResultPerson";
 
 export function HostRoundMenu({ event, selected, onSelect }: {
   event: Snapshot; selected: HostSection; onSelect: (section: HostSection) => void;
 }) {
-  const focus = hostFocus(event);
-  return <nav className="host-event-menu" aria-label="Host event menu">
-    <button type="button" aria-pressed={selected === "edit"} onClick={() => onSelect("edit")}>Edit event</button>
-    {hostStages(event).map(stage => {
-      const complete = roundComplete(event, stage.id);
-      const available = event.groups.some(group => group.stage === stage.id);
-      return <button type="button" key={stage.id} disabled={!available} aria-pressed={selected === stage.id}
-        aria-current={focus === stage.id ? "step" : undefined} onClick={() => onSelect(stage.id)}>
-        <span className={complete ? "host-round-check" : "host-round-dot"} aria-hidden="true">{complete ? "✓" : focus === stage.id ? "●" : "○"}</span>
-        <span>{stage.label}<small>{complete ? "Complete" : focus === stage.id ? "Current" : available ? "Available" : "Upcoming"}</small></span>
-      </button>;
-    })}
-  </nav>;
+  return <RoundNavigation event={event} selected={selected} onSelect={onSelect} host />;
 }
 
 export default function HostRoundPanel({ event, stage, busy, send, confirm, onSection, onResults }: {
@@ -43,7 +33,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
   const pendingTie = event.groups.find(group => group.runoff && group.status !== "closed");
   const nextFlight = groups.find(flight => flight.status === "waiting" && flight.id !== group.id);
   const allClosed = groups.every(group => group.status === "closed");
-  const title = groups.length > 1 ? group.name : hostStages(event).find(item => item.id === stage)?.label ?? group.name;
+  const title = `${roundTitle(event, stage)}${group.runoff ? " · Tie-break" : ""}`;
   const submitted = group.submittedIds?.length ?? group.submitted;
   const people = event.participants.map(person => ({ person, status: tasterStatus(group, person.id) }));
   const priority = { waiting: 0, started: 1, done: 2 };
@@ -89,6 +79,6 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
         <p className="fine">{event.cupNumbering === "fixed" ? "Each bottle keeps its Cup # throughout the tasting." : "Use these recorded assignments for this round."}</p>
       </details>}
     </section>
-    {group.recap && <FlightRecap flight={group} people={event.resultPeople} participantId={event.participantId} />}
+    {group.recap && <FlightRecap flight={group} people={event.resultPeople} participantId={event.participantId} roundLabel={roundTitle(event, group.stage)} />}
   </div>;
 }

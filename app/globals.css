@@ -1575,3 +1575,6 @@ body:has(.member-portal) > footer {
 
 .host-progress-panel > .row-between { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
 .host-progress-panel h2 { font-size: clamp(24px, 3vw, 32px); margin: 0; }
+
+.round-menu-label { display: flex; flex-direction: column; white-space: nowrap; }
+.round-menu-label small { white-space: nowrap; }

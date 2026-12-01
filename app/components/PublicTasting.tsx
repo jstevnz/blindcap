@@ -13,7 +13,7 @@ export function SampleScorecard() {
     <aside className="sample-scorecard" aria-label="Sample final results">
       <p className="eyebrow">Sample reveal</p>
       <h2>Friday bourbon flight</h2>
-      <p className="scorecard-note">12 bottles · Championship top three</p>
+      <p className="scorecard-note">Round 3 of 3 · Final Champions Pour · Three finalists</p>
       <ol className="sample-results">
         {sampleResults.map(({ bottle, pour, rank, score, round, ratings }, index) => (
           <li key={pour} className="sample-result">

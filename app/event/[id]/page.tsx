@@ -1,7 +1,9 @@
 "use client";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import { use, useCallback, useEffect, useRef, useState } from "react";
-import type { Snapshot, Entry, Command } from "@/lib/engine";
+import type { Snapshot, Entry, Command, Stage } from "@/lib/engine";
+import RoundNavigation from "@/app/components/RoundNavigation";
+import { eventRounds, roundTitle } from "@/lib/rounds";
 import HostRoundPanel, { HostRoundMenu } from "@/app/components/HostRoundPanel";
 import { hostFocus, hostFocusKey, resumeHostSection, type HostSection } from "@/lib/host-view";
 import MemberPicker from "@/app/components/MemberPicker";
@@ -36,6 +38,7 @@ export default function EventPage({
     [busy, setBusy] = useState(false),
     [tab, setTab] = useState("taste"),
     [hostSection, setHostSection] = useState<HostSection>("edit"),
+    [tasterRound, setTasterRound] = useState<Stage | null>(null),
     [rows, setRows] = useState<Row[]>(() => blank()),
     [confirm, setConfirm] = useState<Command | null>(null),
     [inviteLinks, setInviteLinks] = useState<Record<string, string>>({}),
@@ -49,6 +52,7 @@ export default function EventPage({
     initialized.current = false;
     hostRestored.current = false;
     setEvent(null);
+    setTasterRound(null);
   }, [id]);
   const load = useCallback(async () => {
     const data: Snapshot = await request(`/api/events/${id}`);
@@ -154,10 +158,11 @@ export default function EventPage({
       : `Cup ${String(b?.number ?? "?").padStart(2, "0")}`;
   };
   const openFlightId = e?.groups.find((flight) => flight.status === "open")?.id;
+  const openFlightStage = e?.groups.find(flight => flight.id === openFlightId)?.stage;
   const isTaster = !!e?.participantId && !e.admin;
   useEffect(() => {
-    if (openFlightId && isTaster) setTab("taste");
-  }, [openFlightId, isTaster]);
+    if (openFlightId && isTaster) { setTab("taste"); setTasterRound(openFlightStage ?? null); }
+  }, [openFlightId, openFlightStage, isTaster]);
 
   if (!e)
     return (
@@ -174,7 +179,6 @@ export default function EventPage({
       </main>
     );
   const recaps = e.groups.filter((flight) => flight.recap);
-  const latestRecap = [...recaps].sort((a, b) => (b.recap?.sharedAt ?? 0) - (a.recap?.sharedAt ?? 0))[0];
   if (e.workflowVersion === 2 && !e.admin && e.phase === "setup")
     return <EventWelcome id={id} />;
   const ownerForBottle = (id: string) => {
@@ -183,6 +187,11 @@ export default function EventPage({
     return e.resultPeople?.[entry.ownerId] ?? e.participants.find((person) => person.id === entry.ownerId);
   };
   const current = e.groups.find((g) => g.status === "open");
+  const focus = hostFocus(e);
+  const activeStage = focus === "edit" ? eventRounds(e)[0].id : focus;
+  const viewedStage = tasterRound ?? activeStage;
+  const tastingFlight = current?.stage === viewedStage ? current : undefined;
+  const viewedRecaps = recaps.filter(flight => flight.stage === viewedStage);
   const myBottle = e.bottles.find(
     (b) => "ownerId" in b && b.ownerId === e.participantId,
   );
@@ -221,7 +230,7 @@ export default function EventPage({
             ? "REVEALED"
             : e.phase === "complete"
               ? "AWAITING REVEAL"
-              : e.phase.toUpperCase()}
+              : e.phase === "setup" ? "SETUP" : eventRounds(e).find(round => round.id === activeStage)?.label}
         </span>
       </div>
       {e.blindParticipation === "blind" && (
@@ -251,6 +260,9 @@ export default function EventPage({
           </button>
         ))}
       </nav>
+      {!e.admin && <RoundNavigation event={e} selected={viewedStage} onSelect={section => {
+        if (section !== "edit") { setTasterRound(section); setTab("taste"); }
+      }} />}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -264,58 +276,41 @@ export default function EventPage({
       {tab === "taste" && (
         <>
           <section className="flight-banner">
-            <p className="eyebrow">{current ? "NOW POURING" : "THE EVENING"}</p>
-            <h2>
-              {current
-                ? current.name
-                : e.phase === "setup"
-                  ? "The host is setting the table."
-                  : e.phase === "complete"
-                    ? "The ballots are in."
-                    : e.workflowVersion === 2 &&
-                        e.groups.every((g) => g.status === "waiting")
-                      ? "The event is ready to begin."
-                      : "A moment between pours."}
-            </h2>
-            <p>
-              {current
-                ? `${current.bottleIds.length} anonymous pours. Take your time; trust your taste.`
-                : e.revealed
-                  ? "Visit The reveal to meet the bottles."
-                  : "Your next flight will appear here when the host opens it."}
-            </p>
-            {current && (
+            <p className="eyebrow">{tastingFlight ? "NOW POURING" : "THE EVENING"}</p>
+            <h2>{roundTitle(e, viewedStage)}{tastingFlight?.runoff ? " · Tie-break" : ""}</h2>
+            <p>{tastingFlight
+              ? `${tastingFlight.bottleIds.length} anonymous cups. Take your time; trust your taste.`
+              : e.revealed ? "Explore the round comparison or open The reveal for the full standings."
+                : viewedRecaps.length ? "Voting is complete for this round. Compare your choices with the group below."
+                  : "Your host will open this round when the cups are ready."}</p>
+            {viewedStage !== activeStage && <p>Current round · {roundTitle(e, activeStage)}</p>}
+            {tastingFlight && (
               <>
                 <progress
                   max={e.tasterCount}
-                  value={current.submitted}
-                  aria-label={`${current.submitted} of ${e.tasterCount} tasters submitted`}
+                  value={tastingFlight.submitted}
+                  aria-label={`${tastingFlight.submitted} of ${e.tasterCount} tasters submitted`}
                 />
                 <p className="fine">
-                  {current.submitted} OF {e.tasterCount} TASTERS SUBMITTED
+                  {tastingFlight.submitted} OF {e.tasterCount} TASTERS SUBMITTED
                 </p>
               </>
             )}
           </section>
-          {!current && !e.revealed && latestRecap && (
-            <>
-              <FlightRecap flight={latestRecap} people={e.resultPeople ?? {}} participantId={e.participantId} />
-              <button className="secondary" onClick={() => setTab("results")}>See all round comparisons</button>
-            </>
-          )}
-          {current && e.participantId ? (
+          {!tastingFlight && viewedRecaps.map(flight => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} roundLabel={roundTitle(e, flight.stage)} />)}
+          {tastingFlight && e.participantId ? (
             <Ballot
-              key={current.id}
-              group={current}
+              key={tastingFlight.id}
+              group={tastingFlight}
               eventId={id}
               participantId={e.participantId}
               busy={busy}
               send={send}
               cupNumber={(bid) =>
-                current.cupNumbers?.[bid] ?? bottle(bid)?.number ?? 0
+                tastingFlight.cupNumbers?.[bid] ?? bottle(bid)?.number ?? 0
               }
             />
-          ) : current ? (
+          ) : tastingFlight ? (
             <p className="panel">
               You’re hosting this event. To taste, add your signed-in email
               among the {e.tasterCount} participants before the draw.
@@ -331,33 +326,6 @@ export default function EventPage({
               {(e.plan.weights.final * 100).toFixed(2)}%. Preference contributes
               80% of each round.</>}
             </p>
-            <div className="stage-strip">
-              {[
-                ...(e.plan.opening.length ? ["opening"] : []),
-                ...(e.plan.semifinal.length ? ["semifinal"] : []),
-                "final",
-              ].map((s, i) => (
-                <div key={s} className={e.phase === s ? "selected" : ""}>
-                  <span>0{i + 1}</span>
-                  <h3>
-                    {s === "opening"
-                      ? (e.scoringVersion === 2 ? "All pours" : "Opening flights")
-                      : s === "semifinal"
-                        ? (e.scoringVersion === 2 ? "Rank the field" : "Semifinals")
-                        : e.plan.final === 2
-                          ? "Head-to-head"
-                          : `Final ${e.plan.final}`}
-                  </h3>
-                  <p>
-                    {s === "opening"
-                      ? `${e.tasterCount} bottles → ${e.plan.opening.length * e.plan.openingQualifiers}`
-                      : s === "semifinal"
-                        ? `${e.plan.semifinal.reduce((a, b) => a + b, 0)} bottles → ${e.plan.final}`
-                        : "One champion"}
-                  </p>
-                </div>
-              ))}
-            </div>
             {e.eventType === "bourbon-tasting" && (
               <a href={`/event/${id}/rules`}>
                 Read the Bourbon Tasting rules →
@@ -875,7 +843,7 @@ export default function EventPage({
                   .map((g) => (
                     <details key={g.id}>
                       <summary>
-                        {g.name}
+                        {roundTitle(e, g.stage)}
                         {g.runoff ? " · runoff" : ""}
                       </summary>
                       <div className="table-scroll">
@@ -922,7 +890,7 @@ export default function EventPage({
           {recaps.length > 0 && (
             <section aria-labelledby="flight-recaps-heading">
               <h2 id="flight-recaps-heading">{e.revealed ? "Round-by-round results" : "Blind round comparisons"}</h2>
-              {recaps.map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} />)}
+              {recaps.map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} roundLabel={roundTitle(e, flight.stage)} />)}
             </section>
           )}
         </div>

@@ -1,11 +1,8 @@
 import type { Snapshot, Stage } from "./engine";
+import { eventRounds } from "./rounds";
 export type HostSection = "edit" | Stage;
 export function hostStages(event: Snapshot): { id: Stage; label: string }[] {
-  return [
-    ...(event.plan.opening.length ? [{ id: "opening" as const, label: "Round 1" }] : []),
-    ...(event.plan.semifinal.length ? [{ id: "semifinal" as const, label: "Semifinal" }] : []),
-    { id: "final" as const, label: "Final" },
-  ];
+  return eventRounds(event).map(round => ({ id: round.id, label: round.title }));
 }
 export function hostFocus(event: Snapshot): HostSection {
   if (event.phase === "setup") return "edit";
