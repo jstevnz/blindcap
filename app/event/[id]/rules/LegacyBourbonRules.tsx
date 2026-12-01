@@ -88,7 +88,7 @@ export default function LegacyBourbonRules({
         </p>
         <h2>Between flights</h2>
         <p>
-          After closing a flight, the host can share a blind recap. Tasters can
+          Closing a flight automatically shares a blind recap. Tasters can
           compare cup scores, see each person’s ranks and scores, and discuss
           which cups split opinions. The host opens the next flight when it is
           ready. Bottle names and owners stay hidden until the final reveal.

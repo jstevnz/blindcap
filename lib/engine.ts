@@ -648,6 +648,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           `All ${count} tasters must submit before closing.`,
         );
         g.status = "closed";
+        g.recapSharedAt = e.revision + 1;
         if (g.runoffKey) {
           const ms = g.bottleIds
             .map((id) => metrics(g, id))
@@ -689,7 +690,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
   return e;
 }
 function flightRecap(event: Event, flight: Group) {
-  if (flight.status !== "closed" || !flight.ballots.length || (!flight.recapSharedAt && !event.revealed)) return null;
+  if (flight.status !== "closed" || !flight.ballots.length) return null;
   const cupFor = (id: string) => flight.cupNumbers?.[id] ?? event.bottles.find((bottle) => bottle.id === id)!.number;
   const standings = flight.bottleIds.map((id) => metrics(flight, id)).sort(compare);
   const cups = standings.map((standing) => {

@@ -55,7 +55,7 @@ export function PublicTasting() {
             <li><h3>Taste every bottle.</h3><p>Everyone samples the full field in Round 1. Each bottle keeps the same Cup # throughout the tasting. Your host serves numbered cups while bottle names and owners stay hidden.</p></li>
             <li><h3>Another Round or Pass?</h3><p>Rate aroma, flavor, smoothness and enjoyment from 1 to 5. Those ratings contribute up to 20 points. Another Round adds 80 points; Pass adds zero. Choose either for as many pours as you like.</p></li>
             <li><h3>Rank the contenders.</h3><p>The highest opening scores advance. Rank the remaining pours once each, favorite first. Ranking contributes up to 80 points; your original profile ratings carry forward for 20.</p></li>
-            <li><h3>Compare notes between rounds.</h3><p>Your host can share blind scores, decision counts and everyone’s decisions or rankings. Discuss the surprises while the host prepares the next round.</p></li>
+            <li><h3>Compare notes between rounds.</h3><p>Once the host closes a round, your blind cup comparison appears automatically. See your scores beside the group’s order, compare everyone’s decisions or rankings, and discuss the surprises while the host prepares the next round.</p></li>
             <li><h3>Crown a champion. Reveal the field.</h3><p>Rank the finalists with choices from “Promoted and Laid” to “Long Day Solid Pour.” Each advancement earns 101 points, keeping finalists above earlier eliminations. The reveal connects every pour to its bottle and owner, with complete standings and awards.</p></li>
           </ol>
         </div>

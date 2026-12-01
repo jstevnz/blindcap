@@ -1537,3 +1537,6 @@ body:has(.member-portal) > footer {
 .preview-rating { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #e4e9e5; }
 .preview-decision { background: #d9eee0; padding: 10px; margin: 8px 0; border-radius: 6px; font-weight: 700; }
 .phone-ballot-preview small { font-size: .8em; }
+
+.flight-recap .recap-count-heading { min-width: 120px; width: 20%; white-space: normal; }
+.flight-recap h4 { margin: 24px 0 12px; color: #16232f; font-size: 20px; }

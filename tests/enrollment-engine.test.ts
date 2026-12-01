@@ -244,7 +244,7 @@ test("a saved profile cannot occupy another slot even with a different email", (
   );
 });
 
-test("shared closed-flight recaps expose named rankings by cup and hide identities until the reveal", () => {
+test("closing automatically shares blind cup comparisons with every taster", () => {
   let event = bottles(applyCommand(setup(), host, { type: "invite-roster" }));
   event = applyCommand(event, host, { type: "start" });
   const groupId = event.groups[0].id;
@@ -263,9 +263,14 @@ test("shared closed-flight recaps expose named rankings by cup and hide identiti
       })),
     });
   }
+  assert.equal(snapshot(event, participant(event, 0)).groups[0].recap, null);
   event = applyCommand(event, host, { type: "close", groupId });
   const taster = participant(event, 0);
-  assert.equal(snapshot(event, taster).groups[0].recap, null);
+  assert.ok(event.groups[0].recapSharedAt);
+  for (let i = 0; i < 3; i++) assert.equal(snapshot(event, participant(event, i)).groups[0].recap!.rankings.length, 3);
+  const previouslyClosed = structuredClone(event);
+  delete previouslyClosed.groups[0].recapSharedAt;
+  assert.ok(snapshot(previouslyClosed, taster).groups[0].recap);
   assert.throws(() => applyCommand(event, taster, share), /host|admin/i);
   event = applyCommand(event, host, share);
   const recap = snapshot(event, taster).groups[0].recap!;

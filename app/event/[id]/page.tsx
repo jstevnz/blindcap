@@ -220,7 +220,7 @@ export default function EventPage({
               ? "Tasting room"
               : t === "host"
                 ? "Host controls"
-                : !e.revealed && recaps.length ? "Flight recaps" : "The reveal"}
+                : !e.revealed && recaps.length ? "Round comparisons" : "The reveal"}
           </button>
         ))}
       </nav>
@@ -272,8 +272,8 @@ export default function EventPage({
           </section>
           {!current && !e.revealed && latestRecap && (
             <>
-              <FlightRecap flight={latestRecap} people={e.resultPeople ?? {}} />
-              <button className="secondary" onClick={() => setTab("results")}>See all shared flight recaps</button>
+              <FlightRecap flight={latestRecap} people={e.resultPeople ?? {}} participantId={e.participantId} />
+              <button className="secondary" onClick={() => setTab("results")}>See all round comparisons</button>
             </>
           )}
           {current && e.participantId ? (
@@ -527,7 +527,7 @@ export default function EventPage({
                 <p>
                   Participants refresh automatically. Close a group after all{" "}
                   {e.tasterCount}
-                  ballots arrive. You can share a blind recap for discussion before opening the next flight.
+                  ballots arrive. Closing automatically shares the blind cup comparison for discussion while you prepare the next round.
                 </p>
                 <div className="actions">
                   {(e.phase === "opening" || e.phase === "semifinal") && (
@@ -627,7 +627,7 @@ export default function EventPage({
                     </button>
                   )}
                   {g.status === "closed" && !e.revealed && (
-                    g.recap ? <p>Blind recap shared with tasters.</p> : (
+                    g.recap ? <p>The blind round comparison is visible to every taster.</p> : (
                       <button className="secondary" disabled={busy} onClick={() => setConfirm({ type: "share-flight", groupId: g.id })}>
                         Share blind flight recap
                       </button>
@@ -1036,8 +1036,8 @@ export default function EventPage({
           )}
           {recaps.length > 0 && (
             <section aria-labelledby="flight-recaps-heading">
-              <h2 id="flight-recaps-heading">{e.revealed ? "Round-by-round results" : "Shared blind flight recaps"}</h2>
-              {recaps.map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} />)}
+              <h2 id="flight-recaps-heading">{e.revealed ? "Round-by-round results" : "Blind round comparisons"}</h2>
+              {recaps.map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} />)}
             </section>
           )}
         </div>
@@ -1066,7 +1066,7 @@ export default function EventPage({
                   ? "Tasters will see pour scores and each person’s decisions or ranks and scores. Bottle names and owners stay hidden until the final reveal."
                   : confirm.type === "reveal"
                   ? "Every taster will be able to see bottle identities, owners, standings and awards. This reveal is permanent."
-                  : `All ${e.tasterCount} ballots are in. Closing prevents further edits to this flight.`}
+                  : `All ${e.tasterCount} ballots are in. Closing locks ballots and shares the blind cup comparison with every taster.`}
             </p>
             <div className="actions">
               <button disabled={busy} onClick={() => send(confirm)}>
