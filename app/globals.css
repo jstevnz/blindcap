@@ -1578,3 +1578,21 @@ body:has(.member-portal) > footer {
 
 .round-menu-label { display: flex; flex-direction: column; white-space: nowrap; }
 .round-menu-label small { white-space: nowrap; }
+
+.host-final-standings { background:#fff; color:#172d25; }
+.host-final-list { list-style:none; padding:0; margin:24px 0; }
+.host-final-list > li { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:16px; align-items:center; padding:20px 0; border-bottom:1px solid #dde3df; }
+.host-final-list > li:first-child { border-top:3px solid #b77d32; }
+.host-final-place { font-size:1.5rem; }
+.host-final-bottle h3 { margin:0 0 5px; overflow-wrap:anywhere; }
+.host-final-bottle small { display:block; color:#68572e; }
+.host-final-owner { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; }
+.host-final-owner > span { font-size:.8rem; color:#53635b; }
+.host-final-score { text-align:right; }
+.host-final-score strong { display:block; font-size:1.5rem; }
+.host-final-score > span { display:block; font-size:.75rem; color:#53635b; }
+@media(max-width:520px) {
+  .host-final-list > li { grid-template-columns:35px minmax(0,1fr); gap:10px; }
+  .host-final-score { grid-column:2; text-align:left; display:flex; align-items:baseline; gap:8px; }
+  .host-final-score strong { font-size:1.25rem; }
+}

@@ -6,6 +6,7 @@ import RoundNavigation from "./RoundNavigation";
 import { roundTitle } from "@/lib/rounds";
 import FlightRecap from "./FlightRecap";
 import ResultPerson from "./ResultPerson";
+import HostFinalStandings from "./HostFinalStandings";
 
 export function HostRoundMenu({ event, selected, onSelect }: {
   event: Snapshot; selected: HostSection; onSelect: (section: HostSection) => void;
@@ -29,6 +30,9 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
   const [selectedId, setSelectedId] = useState(preferred?.id);
   const group = groups.find(group => group.id === selectedId) ?? preferred;
   if (!group) return <section className="panel"><h2>This round is upcoming.</h2><button type="button" onClick={() => onSection(hostFocus(event))}>Go to the current step</button></section>;
+  if (stage === "final" && event.admin && event.phase === "complete" && event.results) {
+    return <HostFinalStandings event={event} busy={busy} onReveal={() => confirm({ type: "reveal" })} onResults={onResults} />;
+  }
   const open = event.groups.find(group => group.status === "open");
   const pendingTie = event.groups.find(group => group.runoff && group.status !== "closed");
   const nextFlight = groups.find(flight => flight.status === "waiting" && flight.id !== group.id);
