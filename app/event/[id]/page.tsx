@@ -1,4 +1,5 @@
 "use client";
+import RevealedBottle from "@/app/components/RevealedBottle";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import type { Snapshot, Entry, Command, Stage } from "@/lib/engine";
@@ -809,12 +810,7 @@ export default function EventPage({
                           <tr key={r.bottleId}>
                             <td className="place">{r.place}</td>
                             <td>
-                              <strong>{label(r.bottleId)}</strong>
-                              <small>{r.cupNumber !== undefined ? `Cup ${r.cupNumber}` : "Cup # shown by round"}</small>
-                              {(() => {
-                                const owner = ownerForBottle(r.bottleId);
-                                return owner && <ResultPerson {...owner} />;
-                              })()}
+                              <RevealedBottle cup={r.cupNumber} bottle={label(r.bottleId)} person={ownerForBottle(r.bottleId) ?? undefined} />
                             </td>
                             <td><strong>{r.score.toFixed(2)}</strong></td>
                             {(["opening", "semifinal", "final"] as const).map(

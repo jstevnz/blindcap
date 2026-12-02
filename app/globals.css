@@ -1600,3 +1600,13 @@ body:has(.member-portal) > footer {
 .history-award-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin:20px 0; }
 .history-award-summary p { padding:16px; margin:0; border:1px solid #d9d9cb; border-radius:12px; background:#faf7ed; }
 .history-own-result { background:#ecf3e9; }
+
+.revealed-bottle { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:220px; max-width:420px; text-transform:none; letter-spacing:normal; white-space:normal; font-weight:400; text-align:left; }
+.revealed-bottle.has-person { grid-template-columns:auto minmax(0,1fr); align-items:start; }
+.revealed-bottle > .profile-avatar { margin:0; flex-shrink:0; }
+.revealed-bottle-text { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.revealed-cup { font-size:.78rem; font-weight:700; color:#526878; }
+.revealed-bottle-name { display:block; font-size:1rem; line-height:1.4; overflow-wrap:anywhere; color:#18372c; }
+.revealed-owner-name { display:block; font-size:.9rem; line-height:1.4; overflow-wrap:anywhere; color:#435769; }
+.flight-recap td, .flight-recap tbody th { padding-top:20px; padding-bottom:20px; vertical-align:top; }
+@media(max-width:520px) { .revealed-bottle { min-width:210px; gap:12px; } }

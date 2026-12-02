@@ -1,4 +1,5 @@
 import ResultPerson from "./ResultPerson";
+import RevealedBottle from "./RevealedBottle";
 import type { Snapshot } from "@/lib/engine";
 
 type Flight = Snapshot["groups"][number];
@@ -6,7 +7,8 @@ type Recap = NonNullable<Flight["recap"]>;
 type Ranking = Recap["rankings"][number];
 
 function CupIdentity({ cup, people }: { cup: Recap["cups"][number]; people: Snapshot["resultPeople"] }) {
-  return <>Cup {cup.cup}{cup.bottle && <div className="flight-recap-identity"><strong>{cup.bottle}</strong>{cup.owner && <><small>Brought by</small><ResultPerson {...(people[cup.ownerParticipantId ?? ""] ?? { name: cup.owner })} /></>}</div>}</>;
+  if (!cup.bottle) return <>Cup {cup.cup}</>;
+  return <RevealedBottle cup={cup.cup} bottle={cup.bottle} person={cup.owner ? people[cup.ownerParticipantId ?? ""] ?? { name: cup.owner } : undefined} />;
 }
 
 function TasterComparison({ ballot, cups, decisions, people, own = false }: {
@@ -22,7 +24,7 @@ function TasterComparison({ ballot, cups, decisions, people, own = false }: {
   );
   return <div className="table-scroll"><table>
     <caption>{own ? "Your cups" : "Taster’s cups"} · highest score first</caption>
-    <thead><tr><th scope="col">Cup / bottle / brought by</th><th scope="col">{own ? "Your score order" : "Taster’s score order"}</th><th scope="col">{decisions ? "Decision" : "Preference rank"}</th><th scope="col">{own ? "Your score" : "Taster’s score"}</th><th scope="col">Group place</th><th scope="col">Group score</th></tr></thead>
+    <thead><tr><th scope="col">Cup / bourbon / participant</th><th scope="col">{own ? "Your score order" : "Taster’s score order"}</th><th scope="col">{decisions ? "Decision" : "Preference rank"}</th><th scope="col">{own ? "Your score" : "Taster’s score"}</th><th scope="col">Group place</th><th scope="col">Group score</th></tr></thead>
     <tbody>{orderedCups.map((cup, index) => {
       const entry = ballot.entries[cup.cup];
       return <tr key={cup.cup}><th scope="row"><CupIdentity cup={cup} people={people} /></th><td>#{index + 1}</td><td>{decisions ? entry.anotherRound ? "Another Round" : "Pass" : `#${entry.rank}`}</td><td><strong>{entry.score.toFixed(2)}</strong></td><td>#{cup.place}</td><td>{cup.score.toFixed(2)}</td></tr>;
