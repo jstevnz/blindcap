@@ -1596,3 +1596,7 @@ body:has(.member-portal) > footer {
   .host-final-score { grid-column:2; text-align:left; display:flex; align-items:baseline; gap:8px; }
   .host-final-score strong { font-size:1.25rem; }
 }
+
+.history-award-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin:20px 0; }
+.history-award-summary p { padding:16px; margin:0; border:1px solid #d9d9cb; border-radius:12px; background:#faf7ed; }
+.history-own-result { background:#ecf3e9; }

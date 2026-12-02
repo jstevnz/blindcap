@@ -12,23 +12,9 @@ type History = {
   bottle: {
     name: string;
     number: number;
-    result: { place: number; score: number; tier: string } | null;
+    result: { bottleId: string; place: number; score: number; tier: string } | null;
   } | null;
-  ballots: {
-    name: string;
-    runoff: boolean;
-    entries: {
-      bottleId: string;
-      cup?: number;
-      bottleName: string;
-      rank: number;
-      anotherRound?: boolean;
-      aroma: number;
-      flavor: number;
-      smoothness: number;
-      enjoyment: number;
-    }[];
-  }[];
+
 };
 type Historical={seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{bottle:string;award?:string};entries:{name:string;bottle:string;place?:number;award?:string}[]};
 export default function TastingHistory() {
@@ -54,7 +40,7 @@ export default function TastingHistory() {
       <section className="panel">
         <h2>My Events & tasting history</h2>
         <p>
-          Revisit your submitted bottles, awards, fellow participants and revealed outcomes. Flight recaps show individual ranks and scores. Your individual tasting-attribute ratings are visible only to you.
+          Revisit each year’s awards and final standings, including your bottle’s place. Individual rankings and round comparisons remain saved in the event.
         </p>
         {loading&&<BlindcapLoading label="Loading your history…" />}
         {upcoming.map(e=><a className="event-link" key={e.id} href={`/event/${e.id}`}><strong>{e.title}</strong><span>{e.phase==="setup"?"Complete event profile":"Open event"} →</span>{e.ownBottle&&<small>Your bottle: {e.ownBottle.name}{e.ownBottle.proof?` · ${e.ownBottle.proof} proof`:""}</small>}</a>)}
@@ -68,7 +54,7 @@ export default function TastingHistory() {
             </summary>
             <p>
               <a href={`/event/${h.id}`}>
-                Open event & full revealed results →
+                Open event’s full ranking history →
               </a>
             </p>
             {h.bottle && (
@@ -79,50 +65,21 @@ export default function TastingHistory() {
                   : ""}
               </p>
             )}
-            {h.bottle?.result && <p>{h.bottle.result.place===1?"🏆 Winner":h.bottle.result.place===h.results.length?"Last place award":""}</p>}
-            <details><summary>Participants & full results</summary><p>{h.participants.map(p=>p.name).join(", ")}</p><div className="table-scroll"><table><thead><tr><th>Place</th><th>Participant</th><th>Bottle</th><th>Score</th></tr></thead><tbody>{h.results.map(r=><tr key={r.bottleId}><td>{r.place}</td><td>{r.ownerName}</td><td>{r.bottleName}{r.cupNumber !== undefined && <small>Cup {r.cupNumber}</small>}{r.cups && <small>{Object.entries(r.cups).map(([round, cup]) => `${round === "opening" ? "Round 1" : round === "semifinal" ? "Round 2" : "Championship"}: Cup ${cup}`).join(" · ")}</small>}{r.distillery&&<small>{r.distillery}{r.proof?` · ${r.proof} proof`:""}</small>}</td><td>{r.score.toFixed(2)}{r.advancementPoints !== undefined && <small>{r.roundScore?.toFixed(2)} round + {r.advancementPoints} advancement</small>}</td></tr>)}</tbody></table></div></details>
-            {h.ballots.map((g, i) => (
-              <details key={i}>
-                <summary>
-                  {g.name}
-                  {g.runoff ? " · runoff" : ""}
-                </summary>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Decision / rank</th>
-                        <th>Cup / bourbon</th>
-                        {!g.runoff && (
-                          <>
-                            <th>Aroma</th>
-                            <th>Flavor</th>
-                            <th>Smoothness</th>
-                            <th>Enjoyment</th>
-                          </>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {g.entries.map((x) => (
-                        <tr key={x.bottleId}>
-                          <td>{x.anotherRound === undefined ? x.rank : x.anotherRound ? "Another Round" : "Pass"}</td>
-                          <td>{x.cup !== undefined && <small>Cup {x.cup}</small>}{x.bottleName}</td>
-                          {!g.runoff && (
-                            <>
-                              <td>{x.aroma}</td>
-                              <td>{x.flavor}</td>
-                              <td>{x.smoothness}</td>
-                              <td>{x.enjoyment}</td>
-                            </>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            ))}
+            <div className="history-award-summary">
+              {[
+                { label: "Yorktown Tumbler winner", row: h.results.find(r => r.place === 1) },
+                { label: "Swill Award", row: h.results.find(r => r.place === h.results.length) },
+              ].map(({ label, row }) => row && <p key={label}><strong>{label}: {row.ownerName}</strong><br />{row.bottleName}</p>)}
+            </div>
+            <h3>Final participant & bottle rankings</h3>
+            <div className="table-scroll"><table>
+              <thead><tr><th>Final place</th><th>Participant</th><th>Bottle brought</th><th>Overall score</th></tr></thead>
+              <tbody>{[...h.results].sort((a,b)=>a.place-b.place).map(r => {
+                const mine = h.bottle?.result?.bottleId === r.bottleId;
+                return <tr key={r.bottleId} className={mine ? "history-own-result" : undefined}><td><strong>#{r.place}</strong></td><td>{r.ownerName}{mine && <small>Your bottle</small>}</td><td>{r.bottleName}</td><td>{r.score.toFixed(2)}</td></tr>;
+              })}</tbody>
+            </table></div>
+            <p className="fine">Individual preferences and the group’s rankings are preserved with this event’s full results.</p>
           </details>
         ))}
       </section>
