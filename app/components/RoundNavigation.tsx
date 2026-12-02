@@ -4,28 +4,35 @@ import type { Snapshot } from "@/lib/engine";
 import { eventRounds } from "@/lib/rounds";
 import { hostFocus, roundComplete, type HostSection } from "@/lib/host-view";
 
-export default function RoundNavigation({ event, selected, onSelect, host = false }: {
+export default function RoundNavigation({ event, selected, onSelect, host = false, revealSelected = false, onReveal }: {
   event: Snapshot;
   selected: HostSection;
   onSelect: (section: HostSection) => void;
   host?: boolean;
+  revealSelected?: boolean;
+  onReveal?: () => void;
 }) {
   const menu = useRef<HTMLElement>(null);
   const focus = hostFocus(event);
   useEffect(() => {
     menu.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selected]);
+  }, [selected, revealSelected]);
   return <nav ref={menu} className="host-event-menu" aria-label={host ? "Host event menu" : "Tasting rounds"}>
     {host && <button type="button" aria-pressed={selected === "edit"} onClick={() => onSelect("edit")}>Edit event</button>}
     {eventRounds(event).map(round => {
       const complete = roundComplete(event, round.id);
       const available = event.groups.some(group => group.stage === round.id);
       const status = complete ? "Complete" : focus === round.id ? "Current" : available ? "Available" : "Upcoming";
-      return <button type="button" key={round.id} disabled={!available} aria-pressed={selected === round.id}
+      return <button type="button" key={round.id} disabled={!available} aria-pressed={!revealSelected && selected === round.id}
         aria-current={focus === round.id ? "step" : undefined} onClick={() => onSelect(round.id)}>
         <span className={complete ? "host-round-check" : "host-round-dot"} aria-hidden="true">{complete ? "✓" : focus === round.id ? "●" : "○"}</span>
         <span className="round-menu-label">{round.label}<small>{round.id === "final" ? `Final Champions Pour · ${status}` : status}</small></span>
       </button>;
     })}
+    {!host && <button type="button" disabled={!event.revealed} aria-pressed={revealSelected}
+      onClick={onReveal} className={!event.revealed ? "reveal-waiting" : undefined}>
+      <span className={event.revealed ? "host-round-check" : "host-status-started"} aria-hidden="true">{event.revealed ? "☑" : "●"}</span>
+      <span className="round-menu-label">The Reveal<small>{event.revealed ? "Results ready" : "Host to Soon Reveal Results"}</small></span>
+    </button>}
   </nav>;
 }

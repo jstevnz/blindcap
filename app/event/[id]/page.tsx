@@ -246,7 +246,7 @@ export default function EventPage({
           this event.
         </p>
       )}
-      <nav className="tabs" aria-label="Event views">
+      {e.admin && <nav className="tabs" aria-label="Event views">
         {["taste", ...(e.admin ? ["host"] : []), "results"].map((t) => (
           <button
             key={t}
@@ -260,8 +260,8 @@ export default function EventPage({
                 : !e.revealed && recaps.length ? "Round comparisons" : "The reveal"}
           </button>
         ))}
-      </nav>
-      {!e.admin && <RoundNavigation event={e} selected={viewedStage} onSelect={section => {
+      </nav>}
+      {!e.admin && <RoundNavigation event={e} selected={viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
         if (section !== "edit") { setTasterRound(section); setTab("taste"); }
       }} />}
       {error && (
@@ -728,7 +728,7 @@ export default function EventPage({
             onSection={setHostSection} onResults={() => setTab("results")} />}
         </>
       )}
-      {tab === "results" && (
+      {tab === "results" && (e.admin || e.revealed) && (
         <div className="results-dashboard">
           {!e.results ? (
             <section className="panel">

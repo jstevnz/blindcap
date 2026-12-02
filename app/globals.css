@@ -1610,3 +1610,6 @@ body:has(.member-portal) > footer {
 .revealed-owner-name { display:block; font-size:.9rem; line-height:1.4; overflow-wrap:anywhere; color:#435769; }
 .flight-recap td, .flight-recap tbody th { padding-top:20px; padding-bottom:20px; vertical-align:top; }
 @media(max-width:520px) { .revealed-bottle { min-width:210px; gap:12px; } }
+
+.host-event-menu button.reveal-waiting:disabled { opacity:1; color:#586359; background:#fffdf7; cursor:default; }
+.host-event-menu .reveal-waiting .host-status-started { color:#b47a13; }
