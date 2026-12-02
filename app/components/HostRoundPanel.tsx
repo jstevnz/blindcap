@@ -46,6 +46,27 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
   const waiting = people.filter(person => person.status === "waiting").length;
   const labels = { done: "Submitted", started: "In progress", waiting: "Not started" };
   const symbols = { done: "☑", started: "●", waiting: "✕" };
+  if (group.status === "waiting" && !group.runoff && !open && (stage === event.phase)) {
+    const guide = group.pourGuide ?? group.bottleIds.map(id => {
+      const bottle = event.bottles.find(bottle => bottle.id === id);
+      return { cup: group.cupNumbers?.[id] ?? bottle?.number, name: bottle && "name" in bottle ? bottle.name : "Bourbon", owner: bottle && "ownerId" in bottle ? event.participants.find(person => person.id === bottle.ownerId)?.name ?? "" : "" };
+    });
+    return <div className="host-round-view">
+      <section className="panel">
+        <p className="eyebrow">READY TO BEGIN</p><h2>{title}</h2>
+        <h3>Tasters · {event.participants.length}</h3>
+        <ul className="host-ready-tasters">{event.participants.map(person => <li key={person.id}><ResultPerson {...(event.resultPeople[person.id] ?? { name: person.name })} /></li>)}</ul>
+        <details><summary>Event setup & other controls</summary><p>Return to Edit event to review the event team, invitations, and bottle details.</p><button className="secondary" onClick={() => onSection("edit")}>Edit event</button></details>
+      </section>
+      <section className="panel pour-sheet">
+        <p className="eyebrow">HOST ONLY</p><h2>Pour sheet</h2>
+        <p>Keep bottles and this sheet hidden. Pour the same bourbon into each matching numbered cup for every taster, using equal pours.</p>
+        <ol>{guide.map(row => <li key={row.cup}><strong>Cup {row.cup}</strong> · {row.name} · {row.owner}</li>)}</ol>
+        <p>Serve the numbered cups to everyone, then press START to open scoring.</p>
+        <button disabled={busy} onClick={() => send({ type: "open", groupId: group.id })}>START · {roundTitle(event, stage)}</button>
+      </section>
+    </div>;
+  }
   return <div className="host-round-view">
     {groups.length > 1 && <nav className="host-flight-menu" aria-label="Flights and tie-breaks in this round">
       {groups.map((flight, index) => <button type="button" key={flight.id} aria-pressed={flight.id === group.id} onClick={() => setSelectedId(flight.id)}>

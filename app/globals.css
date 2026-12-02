@@ -1613,3 +1613,7 @@ body:has(.member-portal) > footer {
 
 .host-event-menu button.reveal-waiting:disabled { opacity:1; color:#586359; background:#fffdf7; cursor:default; }
 .host-event-menu .reveal-waiting .host-status-started { color:#b47a13; }
+
+.host-ready-tasters { list-style:none; padding:0; margin:16px 0 24px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+.host-ready-tasters li { padding:10px; border:1px solid var(--line); border-radius:10px; }
+.host-ready-tasters .result-person { white-space:normal; }
