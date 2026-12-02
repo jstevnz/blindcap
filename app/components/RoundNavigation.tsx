@@ -18,7 +18,7 @@ export default function RoundNavigation({ event, selected, onSelect, host = fals
     menu.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected, revealSelected]);
   return <nav ref={menu} className="host-event-menu" aria-label={host ? "Host event menu" : "Tasting rounds"}>
-    {host && <button type="button" aria-pressed={selected === "edit"} onClick={() => onSelect("edit")}>Edit event</button>}
+    {host && <button type="button" aria-pressed={!revealSelected && selected === "edit"} onClick={() => onSelect("edit")}>Edit event</button>}
     {eventRounds(event).map(round => {
       const complete = roundComplete(event, round.id);
       const available = event.groups.some(group => group.stage === round.id);
@@ -29,10 +29,10 @@ export default function RoundNavigation({ event, selected, onSelect, host = fals
         <span className="round-menu-label">{round.label}<small>{round.id === "final" ? `Final Champions Pour · ${status}` : status}</small></span>
       </button>;
     })}
-    {!host && <button type="button" disabled={!event.revealed} aria-pressed={revealSelected}
+    {<button type="button" disabled={host ? event.phase !== "complete" : !event.revealed} aria-pressed={revealSelected}
       onClick={onReveal} className={!event.revealed ? "reveal-waiting" : undefined}>
       <span className={event.revealed ? "host-round-check" : "host-status-started"} aria-hidden="true">{event.revealed ? "☑" : "●"}</span>
-      <span className="round-menu-label">The Reveal<small>{event.revealed ? "Results ready" : "Host to Soon Reveal Results"}</small></span>
+      <span className="round-menu-label">The Reveal<small>{event.revealed ? "Results ready" : host ? event.phase === "complete" ? "Preview & reveal results" : "Finish all rounds first" : "Host to Soon Reveal Results"}</small></span>
     </button>}
   </nav>;
 }

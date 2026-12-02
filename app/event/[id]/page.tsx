@@ -247,7 +247,7 @@ export default function EventPage({
         </p>
       )}
       {e.admin && <nav className="tabs" aria-label="Event views">
-        {["taste", ...(e.admin ? ["host"] : []), "results"].map((t) => (
+        {["taste", "host"].map((t) => (
           <button
             key={t}
             className={tab === t ? "active" : ""}
@@ -261,6 +261,7 @@ export default function EventPage({
           </button>
         ))}
       </nav>}
+      {e.admin && (tab === "host" || tab === "results") && <HostRoundMenu event={e} selected={hostSection} revealSelected={tab === "results"} onReveal={() => setTab("results")} onSelect={section => { setHostSection(section); setTab("host"); }} />}
       {!e.admin && <RoundNavigation event={e} selected={viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
         if (section !== "edit") { setTasterRound(section); setTab("taste"); }
       }} />}
@@ -337,7 +338,6 @@ export default function EventPage({
       )}
       {tab === "host" && e.admin && (
         <>
-          <HostRoundMenu event={e} selected={hostSection} onSelect={setHostSection} />
           {hostSection === "edit" && <>
           <EventTeam id={id} onChanged={load} />
           {e.workflowVersion === 2 && (
@@ -743,10 +743,10 @@ export default function EventPage({
           ) : (
             <>
               {!e.revealed && (
-                <p className="notice">
-                  Host preview. Tasters cannot see these results until you
-                  reveal.
-                </p>
+                <section className="panel">
+                  <p className="notice">Private host preview. Tasters cannot see these results until you reveal.</p>
+                  <button disabled={busy} onClick={() => setConfirm({ type: "reveal" })}>Reveal bottles & rankings to tasters</button>
+                </section>
               )}
               <Awards
                 results={e.results}

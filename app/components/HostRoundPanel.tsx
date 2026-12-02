@@ -8,10 +8,10 @@ import FlightRecap from "./FlightRecap";
 import ResultPerson from "./ResultPerson";
 import HostFinalStandings from "./HostFinalStandings";
 
-export function HostRoundMenu({ event, selected, onSelect }: {
-  event: Snapshot; selected: HostSection; onSelect: (section: HostSection) => void;
+export function HostRoundMenu({ event, selected, onSelect, revealSelected, onReveal }: {
+  event: Snapshot; selected: HostSection; onSelect: (section: HostSection) => void; revealSelected?: boolean; onReveal?: () => void;
 }) {
-  return <RoundNavigation event={event} selected={selected} onSelect={onSelect} host />;
+  return <RoundNavigation event={event} selected={selected} onSelect={onSelect} host revealSelected={revealSelected} onReveal={onReveal} />;
 }
 
 export default function HostRoundPanel({ event, stage, busy, send, confirm, onSection, onResults }: {
