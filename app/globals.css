@@ -1617,3 +1617,8 @@ body:has(.member-portal) > footer {
 .host-ready-tasters { list-style:none; padding:0; margin:16px 0 24px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
 .host-ready-tasters li { padding:10px; border:1px solid var(--line); border-radius:10px; }
 .host-ready-tasters .result-person { white-space:normal; }
+
+.host-view-links { display:flex; flex-wrap:wrap; gap:16px; margin:0 0 20px; }
+.host-view-links .text-button { background:transparent; color:var(--ink); padding:6px 0; text-decoration:underline; box-shadow:none; border:0; font-size:.9rem; }
+.host-preview-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:16px; border:1px solid var(--line); border-radius:12px; margin-bottom:16px; background:#fff; }
+.host-preview-toolbar p { margin:6px 0 0; }
