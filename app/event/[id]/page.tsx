@@ -772,10 +772,8 @@ export default function EventPage({
                 <section className="panel">
                   <p className="eyebrow">YOUR BOTTLE’S NIGHT</p>
                   <h2>{e.cupNumbering === "fixed" ? `Cup ${myBottle.number} · ` : ""}{label(myBottle.id)}</h2>
-                  <p>
-                    Place {ownResult.place} · {ownResult.score.toFixed(2)}{" "}
-                    points · Reached {ownResult.tier === "opening" ? "Round 1" : ownResult.tier === "semifinal" ? "Round 2" : "the championship"}
-                  </p>
+                  <p>Place {ownResult.place}</p>
+                  <FinalScore result={ownResult} modern={e.scoringVersion === 2} />
                 </section>
               )}
               <section className="panel">

@@ -2,7 +2,7 @@ import type { Result } from "@/lib/engine";
 
 export default function FinalScore({ result, modern }: { result: Result; modern: boolean }) {
   return <details className="final-score-details">
-    <summary aria-label={`Final score ${result.score.toFixed(2)} out of 100. How this score was calculated`}><strong>{result.score.toFixed(2)}</strong><span> / 100</span><small>How was this calculated?</small></summary>
+    <summary aria-label={`Final score ${result.score.toFixed(2)} out of 100. How this score was calculated`}><strong>{result.score.toFixed(2)}</strong><span> / 100</span></summary>
     <div className="final-score-explanation">
       <strong>How this score was calculated</strong>
       {modern && result.scoreBand && result.roundScore !== undefined ? <>

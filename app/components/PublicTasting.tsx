@@ -1,12 +1,12 @@
 import Image from "next/image";
+import RevealedBottle from "./RevealedBottle";
+import FinalScore from "./FinalScore";
 
 const sampleResults = [
-  { bottle: "Maple Ridge Reserve", pour: "2", rank: "1.33", score: "94.94", round: "84.67", ratings: [5, 5, 4, 4] },
-  { bottle: "Stillwater Small Batch", pour: "1", rank: "1.67", score: "90.21", round: "70.33", ratings: [4, 4, 5, 4] },
-  { bottle: "Red Oak Single Barrel", pour: "3", rank: "3.00", score: "71.62", round: "14.00", ratings: [4, 4, 3, 3] },
+  { bottle: "Maple Ridge Reserve", pour: 2, name: "Alex Morgan", score: 94.94, round: 84.67 },
+  { bottle: "Stillwater Small Batch", pour: 1, name: "Jamie Carter", score: 90.21, round: 70.33 },
+  { bottle: "Red Oak Single Barrel", pour: 3, name: "Taylor Brooks", score: 71.62, round: 14 },
 ];
-
-const tastingCriteria = ["Aroma", "Flavor", "Smoothness", "Overall enjoyment"];
 
 export function SampleScorecard() {
   return (
@@ -15,25 +15,13 @@ export function SampleScorecard() {
       <h2>Friday bourbon flight</h2>
       <p className="scorecard-note">Round 3 of 3 · Final Champions Pour · Three finalists</p>
       <ol className="sample-results">
-        {sampleResults.map(({ bottle, pour, rank, score, round, ratings }, index) => (
+        {sampleResults.map(({ bottle, pour, name, score, round }, index) => (
           <li key={pour} className="sample-result">
+            <p className="sample-place">{index === 0 ? "1st · Winner" : index === 1 ? "2nd place" : "3rd place"}</p>
             <div className="sample-result-heading">
-              <div>
-                <p className="sample-place">{index === 0 ? "1st · Winner" : index === 1 ? "2nd place" : "3rd place"}</p>
-                <h3>{bottle}</h3>
-                <p className="scorecard-note">Cup {pour}</p>
-              </div>
-              <p className="sample-total"><strong>{score}</strong><span> / 100</span></p>
+              <RevealedBottle cup={pour} bottle={bottle} person={{ name }} />
+              <FinalScore modern result={{ bottleId: String(pour), place: index+1, tier: "final", score, roundScore:round, scoreBand:[67,100], preference:0, enjoyment:0, stages:{final:round} }} />
             </div>
-            <details><summary>How was this score calculated?</summary><p className="scorecard-note">Tasting score {round} / 100 · Championship band 67–100</p>
-            <dl className="sample-ratings">
-              {tastingCriteria.map((criterion, ratingIndex) => (
-                <div key={criterion}>
-                  <dt>{criterion}</dt>
-                  <dd>{ratings[ratingIndex]}<span>/5</span></dd>
-                </div>
-              ))}
-            </dl></details>
           </li>
         ))}
       </ol>

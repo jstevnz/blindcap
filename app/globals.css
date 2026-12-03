@@ -1634,3 +1634,20 @@ body:has(.member-portal) > footer {
 .host-final-score .final-score-explanation strong { font-size:.9rem; }
 .sample-result details { margin-top:12px; font-size:.8rem; }
 .sample-result summary { cursor:pointer; }
+
+.final-score-details > summary { list-style:none; }
+.final-score-details > summary::-webkit-details-marker { display:none; }
+.final-score-details > summary:hover strong { text-decoration:underline; text-underline-offset:4px; }
+.final-score-details > summary:focus-visible { outline:2px solid #b47a13; outline-offset:5px; border-radius:3px; }
+.sample-result-heading { align-items:flex-start; }
+.sample-result .revealed-bottle { min-width:0; }
+.sample-result .final-score-details { min-width:85px; flex-shrink:0; }
+.sample-result .final-score-explanation { min-width:0; max-width:240px; }
+@media(max-width:600px) {
+  .sample-result-heading { flex-wrap:wrap; gap:16px; }
+  .sample-result .revealed-bottle { flex:1 1 190px; }
+  .sample-result .final-score-details { margin-left:auto; }
+}
+
+.final-score-details { border:0; padding:0; margin:0; background:transparent; }
+.sample-result .final-score-details { margin:0; }

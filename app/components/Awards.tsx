@@ -1,3 +1,4 @@
+import FinalScore from "./FinalScore";
 import ResultPerson from "./ResultPerson";
 import type { Result } from "@/lib/engine";
 export default function Awards({
@@ -25,7 +26,7 @@ export default function Awards({
         <span className="award-mark">✦</span>
         <h2>{label(winner.bottleId)}</h2>
         {winnerOwner && <ResultPerson {...winnerOwner} />}
-        <p>First place · {winner.score.toFixed(2)} points</p>
+        <p>First place</p><FinalScore result={winner} modern={!!winner.scoreBand} />
       </section>
       <section className="award swill">
         <p className="eyebrow">{swillAward.toUpperCase()}</p>
