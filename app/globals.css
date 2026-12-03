@@ -1670,3 +1670,12 @@ body:has(.member-portal) > footer {
 .portal-award-totals > div { display:flex; align-items:center; gap:10px; }
 .portal-award-totals .cabinet-icon { width:56px; height:56px; flex-basis:56px; }
 .portal-award-totals span { font-size:.95rem; }
+
+.comparison-matrix { min-width:100%; border-collapse:separate; border-spacing:0; }
+.comparison-matrix td, .comparison-matrix th { padding:16px; vertical-align:top; }
+.comparison-matrix th[scope="col"] .result-person { display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; min-width:130px; text-transform:none; letter-spacing:normal; }
+.comparison-matrix th[scope="row"] { position:sticky; left:0; z-index:1; background:#edf4f8; min-width:230px; max-width:320px; }
+.comparison-matrix td { min-width:110px; }
+.comparison-matrix .comparison-rank { display:block; font-size:1.25rem; white-space:nowrap; }
+.comparison-matrix small { display:block; margin-top:7px; white-space:normal; font-size:.75rem; }
+.comparison-matrix td.taster-first-choice { background:#fff0b5; color:#563d04; box-shadow:inset 0 0 0 2px #d1a12c; }

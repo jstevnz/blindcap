@@ -1,4 +1,6 @@
 "use client";
+import TasterRankCell from "@/app/components/TasterRankCell";
+import ResultPerson from "@/app/components/ResultPerson";
 import FinalScore from "@/app/components/FinalScore";
 import RevealedBottle from "@/app/components/RevealedBottle";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
@@ -14,7 +16,6 @@ import EventWelcome from "@/app/components/EventWelcome";
 import PhysicalMailingList from "@/app/components/PhysicalMailingList";
 import EventTeam from "@/app/components/EventTeam";
 import FlightRecap from "@/app/components/FlightRecap";
-import ResultPerson from "@/app/components/ResultPerson";
 import Awards from "@/app/components/Awards";
 import { championshipLabel } from "@/lib/tournament";
 import { request } from "@/lib/browser";
@@ -294,7 +295,7 @@ export default function EventPage({
               </>
             )}
           </section>
-          {!tastingFlight && viewedRecaps.map(flight => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={tab === "preview" ? null : e.participantId} roundLabel={roundTitle(e, flight.stage)} />)}
+          {!tastingFlight && viewedRecaps.map(flight => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={tab === "preview" ? null : e.participantId} roundLabel={roundTitle(e, flight.stage)} finalResults={e.revealed ? e.results : null} />)}
           {tastingFlight && tab === "preview" ? <section className="panel"><h2>Tasters are scoring these cups</h2><p>Each taster sees their own ballot here. This preview cannot submit scores.</p><ul>{tastingFlight.bottleIds.map(bid => <li key={bid}>Cup {tastingFlight.cupNumbers?.[bid] ?? bottle(bid)?.number} · Mystery pour</li>)}</ul></section> : tastingFlight && e.participantId ? (
             <Ballot
               key={tastingFlight.id}
@@ -779,13 +780,15 @@ export default function EventPage({
               <section className="panel">
                 <p className="eyebrow">THE FULL FIELD</p>
                 <h2>From first sip to final place.</h2>
+                <p className="fine">Each taster’s column shows their rank and tasting score from the bottle’s last competitive round. Round 1 uses score order because tasters chose Another Round or Pass. First choices are highlighted; rankings from different rounds use different field sizes.</p>
                 <div className="table-scroll">
-                  <table>
+                  <table className="comparison-matrix">
                     <thead>
                       <tr>
                         <th>Place</th>
                         <th>Bourbon / owner</th>
                         <th>Final score / 100</th>
+                        {e.revealed && e.participants.map(person => <th scope="col" key={person.id}><ResultPerson {...(e.resultPeople[person.id] ?? {name:person.name})} /></th>)}
                       </tr>
                     </thead>
                     <tbody>
@@ -793,10 +796,16 @@ export default function EventPage({
                         return (
                           <tr key={r.bottleId}>
                             <td className="place">{r.place}</td>
-                            <td>
+                            <th scope="row">
                               <RevealedBottle cup={r.cupNumber} bottle={label(r.bottleId)} person={ownerForBottle(r.bottleId) ?? undefined} />
-                            </td>
+                            </th>
                             <td><FinalScore result={r} modern={e.scoringVersion === 2} /></td>
+                            {e.revealed && e.participants.map(person => {
+                              const group = e.groups.find(group => group.stage === r.tier && !group.runoff && group.bottleIds.includes(r.bottleId));
+                              const ballot = group?.recap?.rankings.find(ballot => ballot.participantId === person.id);
+                              const cup = group?.cupNumbers?.[r.bottleId] ?? r.cups?.[r.tier];
+                              return <TasterRankCell key={person.id} entry={cup !== undefined ? ballot?.entries[cup] : undefined} entries={ballot?.entries ?? {}} decisions={e.scoringVersion === 2 && r.tier === "opening"} roundLabel={group ? roundTitle(e, group.stage) : undefined} />;
+                            })}
                           </tr>
                         );
                       })}
@@ -861,7 +870,7 @@ export default function EventPage({
           {recaps.length > 0 && (
             <section aria-labelledby="flight-recaps-heading">
               <h2 id="flight-recaps-heading">{e.revealed ? "Round-by-round results" : "Blind round comparisons"}</h2>
-              {recaps.map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} roundLabel={roundTitle(e, flight.stage)} />)}
+              {recaps.map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} roundLabel={roundTitle(e, flight.stage)} finalResults={e.revealed ? e.results : null} />)}
             </section>
           )}
         </div>
