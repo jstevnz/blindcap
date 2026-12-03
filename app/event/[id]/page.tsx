@@ -168,6 +168,10 @@ export default function EventPage({
     if (openFlightId && isTaster) { setTab("taste"); setTasterRound(openFlightStage ?? null); }
   }, [openFlightId, openFlightStage, isTaster]);
 
+  useEffect(() => {
+    if (e?.phase === "complete" && e.revealed && !e.admin) setTab("results");
+  }, [e?.id, e?.phase, e?.revealed, e?.admin]);
+
   if (!e)
     return (
       <main className="narrow">
