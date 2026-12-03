@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
 import type { EventSummary } from "@/lib/event-management";
 import Avatar from "./Avatar";
+import AwardIcon from "./AwardIcon";
 import BlindcapLoading from "./BlindcapLoading";
 import LoadingLink from "./LoadingLink";
 
@@ -227,22 +228,14 @@ export default function MemberPortal({
               <LoadingLink href="/members/directory">Browse all participants →</LoadingLink>
             </section>
           ) : (
-          <section className="portal-card">
-            <div className="portal-card-heading">
-              <h2>At your table</h2>
-              <LoadingLink href="/events">All events →</LoadingLink>
-            </div>
-            {otherEvents.length ? (
-              <ul className="portal-list">
-                {otherEvents.map((event) => (
-                  <li key={event.id}>
-                    <LoadingLink href={`/event/${event.id}`}>{event.title}</LoadingLink>
-                    <small>{event.managing ? "Host" : "Taster"} · {event.phase === "setup" ? "Setup" : "In progress"}</small>
-                  </li>
-                ))}
-              </ul>
-            ) : <p>Open Events to check invitations, manage tastings, and browse event series.</p>}
-          </section>
+          <LoadingLink className="portal-card portal-awards-link" href="/events/history">
+            <div className="portal-card-heading"><h2>History &amp; Awards</h2><span aria-hidden="true">→</span></div>
+            <p>Revisit your bottles, final standings, and awards.</p>
+            {awards?.length ? <div className="portal-award-totals">
+              {awards.reduce((total, award) => total + award.wins, 0) > 0 && <div><AwardIcon kind="winner" /><span><strong>{awards.reduce((total, award) => total + award.wins, 0)}</strong> Tumbler {awards.reduce((total, award) => total + award.wins, 0) === 1 ? "win" : "wins"}</span></div>}
+              {awards.reduce((total, award) => total + award.swills, 0) > 0 && <div><AwardIcon kind="swill" /><span><strong>{awards.reduce((total, award) => total + award.swills, 0)}</strong> Swill {awards.reduce((total, award) => total + award.swills, 0) === 1 ? "Award" : "Awards"}</span></div>}
+            </div> : <p className="fine">{awards ? "Your trophy cabinet is ready for your first award." : "View your history and trophy cabinet."}</p>}
+          </LoadingLink>
           )}
           <section className="portal-card portal-host">
             <h2>Host a tasting</h2>
