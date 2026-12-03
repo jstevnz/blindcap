@@ -1,5 +1,5 @@
 import EventSteps from "@/app/components/EventSteps";
-import { championshipLabel, tournamentPlan } from "@/lib/tournament";
+import { tournamentPlan } from "@/lib/tournament";
 import { roundTitle } from "@/lib/rounds";
 import LegacyBourbonRules from "./LegacyBourbonRules";
 
@@ -19,7 +19,6 @@ export default function BourbonRules(props: Props) {
       <p>Give every remaining pour a unique rank, favorite first. Used ranks are disabled. First earns 80 preference points, last earns zero, and intermediate ranks are evenly spaced. The original profile ratings carry forward for the remaining 20 points. Enter rankings only.</p></>}
       <h2>{roundTitle({ plan }, "final")}</h2>
       <p>Rank the finalists once each. The scoring remains 80 preference points plus the original 20 profile points.</p>
-      <ol>{Array.from({ length: plan.final }, (_, i) => <li key={i}>{championshipLabel(i + 1, plan.final)}</li>)}</ol>
       <h2>Sharing the suspense</h2>
       <p>All tasters must submit before a round can close. You may edit your ballot until then. Closing the round automatically shows a blind comparison to every taster. Your cups and the group’s cups are listed by score from highest to lowest. See your decisions or ranks beside each cup’s group place and score, plus how many people ranked it first or last. Round 1 shows Another Round and Pass counts. Additional score details and other tasters’ comparisons can be expanded. Only Cup # identifies bottles. The next round begins when the host opens it.</p>
       <h2>Overall standings and awards</h2>
