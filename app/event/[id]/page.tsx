@@ -755,19 +755,19 @@ export default function EventPage({
                 swillAward={e.series?.swillAward}
               />
               <section className="panel">
-                <h2>{e.cupNumbering === "fixed" ? "The cup reveal" : "The bottles"}</h2>
-                {[...e.bottles].sort((a, b) => a.number - b.number).map(
-                  (b) =>
-                    "name" in b && (
-                      <p key={b.id}>
-                        <strong>{e.cupNumbering === "fixed" ? `Cup ${b.number} · ` : ""}{b.name}</strong>{(() => { const owner = ownerForBottle(b.id); return owner && <ResultPerson {...owner} />; })()}
-                        {b.distillery ? ` · ${b.distillery}` : ""}
-                        {b.proof
-                          ? ` · ${b.proof} proof · ${b.proof / 2}% ABV`
-                          : ""}
-                      </p>
-                    ),
-                )}
+                <h2>The bottles</h2>
+                <ul className="bottle-reveal-list">
+                  {[...e.bottles].sort((a,b)=>a.number-b.number).map(b => {
+                    if (!("name" in b)) return null;
+                    const owner=ownerForBottle(b.id);
+                    return <li key={b.id}>
+                      <strong className="bottle-reveal-name">{b.name}</strong>
+                      <span className="bottle-reveal-distillery">{b.distillery || "Distillery not recorded"}</span>
+                      <span className="bottle-reveal-proof">{b.proof ? `${b.proof} proof` : "Proof not recorded"}</span>
+                      <span className="bottle-reveal-owner">{owner && <ResultPerson {...owner} />}</span>
+                    </li>;
+                  })}
+                </ul>
               </section>
               {myBottle && ownResult && (
                 <section className="panel">
