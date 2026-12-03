@@ -1,4 +1,5 @@
 "use client";
+import EventSteps from "@/app/components/EventSteps";
 import TasterRankCell from "@/app/components/TasterRankCell";
 import ResultPerson from "@/app/components/ResultPerson";
 import FinalScore from "@/app/components/FinalScore";
@@ -261,6 +262,7 @@ export default function EventPage({
       {!e.admin && <RoundNavigation event={e} selected={viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
         if (section !== "edit") { setTasterRound(section); setTab("taste"); }
       }} />}
+      <details className="event-directions"><summary>How this event works · rounds &amp; The Reveal</summary><EventSteps plan={e.plan} modern={e.scoringVersion === 2} /></details>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -318,9 +320,9 @@ export default function EventPage({
             <p className="eyebrow">THE ROAD TO THE TUMBLER</p>
             <p className="fine">
               {e.scoringVersion === 2 ? <>Profile ratings carry forward for 20% of each round. Decisions or ranks contribute 80%. Advancement earns a higher scoring band; overall scores stay within 0–100.</> : <>{e.plan.opening.length
-                ? `Opening ${(e.plan.weights.opening * 100).toFixed(2)}% · `
+                ? `Round 1 ${(e.plan.weights.opening * 100).toFixed(2)}% · `
                 : ""}
-              {e.plan.semifinal.length ? "Semifinal 30% · " : ""}Final{" "}
+              {e.plan.semifinal.length ? "Round 2 30% · " : ""}Final{" "}
               {(e.plan.weights.final * 100).toFixed(2)}%. Preference contributes
               80% of each round.</>}
             </p>
@@ -352,10 +354,10 @@ export default function EventPage({
                 <h2>Set the table for {e.tasterCount}.</h2>
                 <p className="notice">
                   {e.plan.opening.length
-                    ? `Opening groups: ${e.plan.opening.join(" + ")} → `
+                    ? `Round 1 groups: ${e.plan.opening.join(" + ")} → `
                     : ""}
                   {e.plan.semifinal.length
-                    ? `Semifinals: ${e.plan.semifinal.join(" + ")} → `
+                    ? `Round 2: ${e.plan.semifinal.join(" + ")} → `
                     : ""}
                   {e.plan.final === 2
                     ? "Head-to-head final"

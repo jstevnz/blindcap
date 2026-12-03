@@ -70,7 +70,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
   return <div className="host-round-view">
     {groups.length > 1 && <nav className="host-flight-menu" aria-label="Flights and tie-breaks in this round">
       {groups.map((flight, index) => <button type="button" key={flight.id} aria-pressed={flight.id === group.id} onClick={() => setSelectedId(flight.id)}>
-        {flight.status === "closed" && <span className="host-round-check" aria-hidden="true">✓ </span>}{flight.runoff ? `Tie-break ${index + 1}` : flight.name}
+        {flight.status === "closed" && <span className="host-round-check" aria-hidden="true">✓ </span>}{flight.runoff ? `Tie-break ${index + 1}` : `${roundTitle(event, flight.stage)} · Group ${index + 1}`}
       </button>)}
     </nav>}
     <section className="panel host-progress-panel">
@@ -80,7 +80,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
         {group.status === "waiting" && (stage === event.phase || group.runoff) && <button disabled={busy || !!open} onClick={() => send({ type: "open", groupId: group.id })}>Begin {group.runoff ? "tie-break" : "round"}</button>}
         {group.status === "open" && <button disabled={busy || submitted !== event.tasterCount} onClick={() => confirm({ type: "close", groupId: group.id })}>Close round & show comparison</button>}
         {group.status === "closed" && nextFlight && <button disabled={busy} onClick={() => setSelectedId(nextFlight.id)}>Go to next flight</button>}
-        {allClosed && stage === event.phase && !pendingTie && event.phase !== "final" && <button disabled={busy} onClick={() => send({ type: "advance" })}>Advance to {stage === "opening" && event.plan.semifinal.length ? "Semifinal" : "Final"}</button>}
+        {allClosed && stage === event.phase && !pendingTie && event.phase !== "final" && <button disabled={busy} onClick={() => send({ type: "advance" })}>Prepare {roundTitle(event, stage === "opening" && event.plan.semifinal.length ? "semifinal" : "final")}</button>}
         {allClosed && stage === "final" && event.phase === "final" && !pendingTie && <button disabled={busy} onClick={() => send({ type: "finish" })}>Finalize results & check ties</button>}
         {pendingTie && pendingTie.stage !== stage && <button disabled={busy} onClick={() => onSection(pendingTie.stage)}>Go to required tie-break</button>}
         {stage === "final" && event.phase === "complete" && !event.revealed && <button disabled={busy} onClick={() => confirm({ type: "reveal" })}>Reveal cups, bottles & awards</button>}

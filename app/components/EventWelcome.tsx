@@ -68,7 +68,7 @@ export default function EventWelcome({ id }: { id: string }) {
           <section className="panel">
             <h2>Bring a bottle. Keep the mystery.</h2>
             <p>
-              Each participant brings one bottle and judges every flight. {data.cupNumbering === "fixed" && "Each bottle keeps the same Cup # throughout this tasting."}
+              Each participant brings one bottle and judges every round. {data.cupNumbering === "fixed" && "Each bottle keeps the same Cup # throughout this tasting."}
               You judge every round, including your own anonymous bottle. Your bottle details stay
               hidden from the other tasters.
             </p>
@@ -77,8 +77,8 @@ export default function EventWelcome({ id }: { id: string }) {
                 <summary>Bourbon Tasting rules</summary>
                 {data.scoringVersion === 2 ? <>
                   <p>Everyone tastes every bottle in Round 1. Rate aroma, flavor, smoothness and enjoyment from 1–5, contributing up to 20 points. Choose Another Round for 80 points or Pass for zero. Any number of pours can receive either decision.</p>
-                  <p>Qualifying bottles advance to a ranking round and the championship. Rank each remaining pour once. Preference ranking contributes up to 80 points, and your original profile ratings carry forward for 20. Smaller fields go directly to a two-bottle championship.</p>
-                  <p>Advancement earns a higher scoring band within 0–100. The championship winner earns {data.winnerAward}, and last across the full field earns {data.swillAward}. Closing each round automatically shows blind cup scores and your choices compared with the group between rounds. Bottle identities and owners appear at the final reveal.</p>
+                  <p>With 2–4 bottles, Round 2 of 2 is the Final Champions Pour with two bottles. With 5–16 bottles, Round 2 of 3 keeps the top half (rounded up), and Round 3 of 3 is the Final Champions Pour with the top half again (at least two). Rank each remaining pour once. Preference ranking contributes up to 80 points, and your original profile ratings carry forward for 20. </p>
+                  <p>Advancement earns a higher scoring band within 0–100. The Final Champions Pour winner earns {data.winnerAward}, and last across the full field earns {data.swillAward}. Closing each round automatically shows blind cup scores and your choices compared with the group between rounds. The Reveal stays locked with a yellow waiting icon until the host reveals the results. It then shows a green check; open it to see bottle names, owners, final rankings and awards.</p>
                 </> : <p>Rank every pour once and rate each attribute from 1 to 10. Preference contributes 80%, with 20% for the four tasting attributes. Your host controls round advancement and the final reveal.</p>}
                 {data.accepted && (
                   <a href={`/event/${id}/rules`}>

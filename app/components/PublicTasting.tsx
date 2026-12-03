@@ -38,11 +38,11 @@ export function PublicTasting() {
       <section className="public-section round-walkthrough" id="play-a-round" aria-labelledby="round-heading">
         <div>
           <h2 id="round-heading">How a round is played</h2>
-          <p>From the first mystery pour to the championship, everyone gets a say.</p>
+          <p>From Round 1 to the Final Champions Pour, everyone gets a say.</p>
           <ol className="round-steps">
             <li><h3>Taste every bottle.</h3><p>Everyone samples the full field in Round 1. Each bottle keeps the same Cup # throughout the tasting. Your host serves numbered cups while bottle names and owners stay hidden.</p></li>
             <li><h3>Another Round or Pass?</h3><p>Rate aroma, flavor, smoothness and enjoyment from 1 to 5. Those ratings contribute up to 20 points. Another Round adds 80 points; Pass adds zero. Choose either for as many pours as you like.</p></li>
-            <li><h3>Rank the contenders.</h3><p>The highest opening scores advance. Rank the remaining pours once each, favorite first. Ranking contributes up to 80 points; your original profile ratings carry forward for 20.</p></li>
+            <li><h3>Rank the contenders.</h3><p>The highest Round 1 scores advance. Rank the remaining pours once each, favorite first. Ranking contributes up to 80 points; your original profile ratings carry forward for 20.</p></li>
             <li><h3>Compare notes between rounds.</h3><p>Once the host closes a round, your blind cup comparison appears automatically. See your scores beside the group’s order, compare everyone’s decisions or rankings, and discuss the surprises while the host prepares the next round.</p></li>
             <li><h3>Crown a champion. Reveal the field.</h3><p>Rank the finalists with choices from “Promoted and Laid” to “Long Day Solid Pour.” Advancement earns a higher scoring band within 0–100, keeping finalists above earlier eliminations. The reveal connects every pour to its bottle and owner, with complete standings and awards.</p></li>
           </ol>
@@ -72,7 +72,7 @@ export function PublicTasting() {
       <section className="public-section public-questions" id="questions" aria-labelledby="questions-heading">
         <h2 id="questions-heading">Common questions</h2>
         <div>
-          <details><summary>How many tasters can join?</summary><p>Bourbon events support 2 to 16 tasters. Everyone starts with the full field. Groups of 2–4 then have a two-bottle championship; larger fields narrow through a ranking round first.</p></details>
+          <details><summary>How many tasters can join?</summary><p>Bourbon events support 2 to 16 tasters. Everyone starts with the full field. With 2–4 bottles, Round 2 of 2 is the two-bottle Final Champions Pour. With 5–16 bottles, Round 2 of 3 keeps the top half (rounded up), then Round 3 of 3 is the Final Champions Pour. The Reveal is the final step, unlocked by the host.</p></details>
           <details><summary>Do guests need to install anything?</summary><p>BlindCap runs in a browser. Open your invitation on your phone to join.</p></details>
           <details><summary>How do I host?</summary><p>Create a profile. Once an administrator approves it, you can create an event and invite your group.</p></details>
         </div>

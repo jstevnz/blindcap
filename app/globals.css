@@ -1693,3 +1693,9 @@ body:has(.member-portal) > footer {
   .bottle-reveal-name { grid-column:1 / -1; }
   .bottle-reveal-owner { grid-column:1 / -1; }
 }
+
+.event-directions { margin:0 0 20px; padding:12px 16px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+.event-directions summary { cursor:pointer; font-size:.9rem; }
+.event-step-guide { padding-left:24px; margin:20px 0; }
+.event-step-guide li { padding:6px 0 14px 8px; }
+.event-step-guide p { margin:8px 0; line-height:1.5; }
