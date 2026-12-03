@@ -43,6 +43,12 @@ export function championshipLabel(rank: number, count: number) {
   return ["Pre-Vacation Cheers", "Friday Night Favorite", "Good Company Pour"][rank - 2] ?? "Worth Breaking Out";
 }
 
-export function advancementBonus(stage: Stage, hasRankingRound: boolean) {
-  return stage === "opening" ? 0 : stage === "semifinal" ? 101 : hasRankingRound ? 202 : 101;
+export function competitionBand(stage: Stage, hasRankingRound: boolean, hasOpeningRound = true): [number, number] {
+  if (!hasOpeningRound) return [0, 100];
+  if (hasRankingRound) return stage === "opening" ? [0, 33] : stage === "semifinal" ? [34, 66] : [67, 100];
+  return stage === "final" ? [50, 100] : [0, 49];
+}
+
+export function competitionScore(roundScore: number, band: [number, number]) {
+  return band[0] + (band[1] - band[0]) * Math.max(0, Math.min(100, roundScore)) / 100;
 }

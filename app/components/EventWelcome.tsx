@@ -78,7 +78,7 @@ export default function EventWelcome({ id }: { id: string }) {
                 {data.scoringVersion === 2 ? <>
                   <p>Everyone tastes every bottle in Round 1. Rate aroma, flavor, smoothness and enjoyment from 1–5, contributing up to 20 points. Choose Another Round for 80 points or Pass for zero. Any number of pours can receive either decision.</p>
                   <p>Qualifying bottles advance to a ranking round and the championship. Rank each remaining pour once. Preference ranking contributes up to 80 points, and your original profile ratings carry forward for 20. Smaller fields go directly to a two-bottle championship.</p>
-                  <p>Each advancement earns 101 overall points. The championship winner earns {data.winnerAward}, and last across the full field earns {data.swillAward}. Closing each round automatically shows blind cup scores and your choices compared with the group between rounds. Bottle identities and owners appear at the final reveal.</p>
+                  <p>Advancement earns a higher scoring band within 0–100. The championship winner earns {data.winnerAward}, and last across the full field earns {data.swillAward}. Closing each round automatically shows blind cup scores and your choices compared with the group between rounds. Bottle identities and owners appear at the final reveal.</p>
                 </> : <p>Rank every pour once and rate each attribute from 1 to 10. Preference contributes 80%, with 20% for the four tasting attributes. Your host controls round advancement and the final reveal.</p>}
                 {data.accepted && (
                   <a href={`/event/${id}/rules`}>

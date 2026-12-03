@@ -1,6 +1,6 @@
 import {isBlindLocked} from "./blind-access.ts";
 import {requireEventType,eventTypeFor,type EventType} from "./event-types.ts";
-import { tournamentPlan, validCount, advancementBonus } from "./tournament.ts";
+import { tournamentPlan, validCount, competitionBand, competitionScore } from "./tournament.ts";
 import { randomInt, randomUUID } from "node:crypto";
 export type Stage = "opening" | "semifinal" | "final";
 export type Participant = {
@@ -72,7 +72,7 @@ export type Result = {
   cupNumber?: number;
   cups?: Partial<Record<Stage, number>>;
   roundScore?: number;
-  advancementPoints?: number;
+  scoreBand?: [number, number];
   profileScore?: number;
   bottleId: string;
   place: number;
@@ -320,10 +320,10 @@ export function results(e: Event): Result[] {
         if (e.scoringVersion === 2) {
           const current = stageMetrics[tier];
           assert(current, "Close all rounds before calculating final standings.");
-          const advancementPoints = advancementBonus(tier, semis.size > 0);
+          const scoreBand = competitionBand(tier, semis.size > 0, normalGroups(e, "opening").length > 0);
           return {
-            bottleId: id, tier, score: advancementPoints + current.score,
-            roundScore: current.score, advancementPoints,
+            bottleId: id, tier, score: competitionScore(current.score, scoreBand),
+            roundScore: current.score, scoreBand,
             profileScore: current.profileScore,
             preference: current.preference, enjoyment: current.enjoyment,
             stages: Object.fromEntries(Object.entries(stageMetrics).map(([stage, metric]) => [stage, metric.score])),
@@ -706,8 +706,8 @@ function flightRecap(event: Event, flight: Group) {
       profileScore: standing.profileScore,
       preferencePoints: score - (flight.runoffKey ? 0 : standing.profileScore),
       ratings: standing.ratings,
-      advancementPoints: event.scoringVersion === 2 && !flight.runoffKey
-        ? advancementBonus(flight.stage, normalGroups(event, "semifinal").length > 0) : 0,
+      scoreBand: competitionBand(flight.stage, tournamentPlan(eventSize(event), event.scoringVersion).semifinal.length > 0, normalGroups(event, "opening").length > 0),
+      overallScore: competitionScore(score, competitionBand(flight.stage, tournamentPlan(eventSize(event), event.scoringVersion).semifinal.length > 0, normalGroups(event, "opening").length > 0)),
       anotherRounds: flight.ballots.filter(b => b.entries.find(x => x.bottleId === bottleId)?.anotherRound === true).length,
       passes: flight.ballots.filter(b => b.entries.find(x => x.bottleId === bottleId)?.anotherRound === false).length,
       first: ranks.filter((rank) => rank === 1).length,

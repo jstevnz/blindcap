@@ -315,7 +315,7 @@ export default function EventPage({
           <section className="panel">
             <p className="eyebrow">THE ROAD TO THE TUMBLER</p>
             <p className="fine">
-              {e.scoringVersion === 2 ? <>Profile ratings carry forward for 20% of each round. Decisions or ranks contribute 80%. Each advancement adds 101 overall points.</> : <>{e.plan.opening.length
+              {e.scoringVersion === 2 ? <>Profile ratings carry forward for 20% of each round. Decisions or ranks contribute 80%. Advancement earns a higher scoring band; overall scores stay within 0–100.</> : <>{e.plan.opening.length
                 ? `Opening ${(e.plan.weights.opening * 100).toFixed(2)}% · `
                 : ""}
               {e.plan.semifinal.length ? "Semifinal 30% · " : ""}Final{" "}
@@ -782,7 +782,7 @@ export default function EventPage({
                 <h2>From first sip to final place.</h2>
                 <p>
                   {e.scoringVersion === 2
-                    ? "Overall points equal the last round score plus 101 points per advancement. Finalists finish above earlier eliminations. Blind runoffs settle remaining ties."
+                    ? "Overall scores stay within 0–100. Advancement determines the scoring band; the last round’s tasting score determines the score within it. The championship decides the winner. Blind runoffs settle remaining ties."
                     : "Stage reached determines placement. Scores compare bottles within each tier, with shared places where ties remain."}
                 </p>
                 <div className="table-scroll">
@@ -795,7 +795,7 @@ export default function EventPage({
                         <th>{e.scoringVersion === 2 ? "Round 1" : "Opening"}</th>
                         <th>{e.scoringVersion === 2 ? "Round 2" : "Semifinal"}</th>
                         <th>Championship</th>
-                        {e.scoringVersion === 2 && <><th>Last round</th><th>Advancement</th></>}
+                        {e.scoringVersion === 2 && <><th>Last round</th><th>Scoring band</th></>}
                       </tr>
                     </thead>
                     <tbody>
@@ -815,7 +815,7 @@ export default function EventPage({
                                 </td>
                               ),
                             )}
-                            {e.scoringVersion === 2 && <><td>{r.roundScore?.toFixed(2)}</td><td>+{r.advancementPoints}</td></>}
+                            {e.scoringVersion === 2 && <><td>{r.roundScore?.toFixed(2)}</td><td>{r.scoreBand?.join("–")}</td></>}
                           </tr>
                         );
                       })}

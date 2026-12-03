@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEvent, applyCommand, metrics, results, snapshot, type Event, type Group, type Entry } from "../lib/engine";
-import { tournamentPlan, championshipLabel } from "../lib/tournament";
+import { tournamentPlan, championshipLabel, competitionBand, competitionScore } from "../lib/tournament";
 
 const host = { id: "host", email: "host@example.com" };
 function setup(count: number, fixed = false) {
@@ -80,7 +80,7 @@ test("all 2–16 formats finish with monotonic advancement totals, original prof
     }
     const standings = results(event);
     assert.deepEqual(standings.map(r => r.place), Array.from({ length: count }, (_, i) => i + 1));
-    assert.ok(standings.every(r => Math.abs(r.score - (r.roundScore! + r.advancementPoints!)) < 1e-8));
+    assert.ok(standings.every(r => Math.abs(r.score - competitionScore(r.roundScore!, r.scoreBand!)) < 1e-8));
     assert.ok(standings.every((r, i) => !i || standings[i - 1].score >= r.score));
     assert.equal(standings[0].tier, "final");
     const final = event.groups.find(g => g.stage === "final" && !g.runoffKey)!;
@@ -91,7 +91,8 @@ test("all 2–16 formats finish with monotonic advancement totals, original prof
         for (const entry of ballot.entries) assert.equal(entry.aroma, opening.entries.find(x => x.bottleId === entry.bottleId)!.aroma);
       }
     }
-    assert.equal(standings[0].advancementPoints, count > 4 ? 202 : 101);
+    assert.deepEqual(standings[0].scoreBand, count > 4 ? [67,100] : [50,100]);
+    assert.ok(standings.every(r => r.score >= 0 && r.score <= 100));
     if (count > 2) assert.equal(standings.at(-1)!.tier, "opening");
     const r1 = event.groups[0];
     event = applyCommand(event, host, { type: "share-flight", groupId: r1.id });
@@ -215,4 +216,14 @@ test("older round assignments remain recorded independently in final results", (
     assert.equal(result.cupNumber, undefined);
     for (const group of event.groups.filter(g => !g.runoffKey && g.bottleIds.includes(result.bottleId))) assert.equal(result.cups![group.stage], group.cupNumbers![result.bottleId]);
   }
+});
+
+ test("competition bands strictly separate stages even at extreme tasting scores", () => {
+  for (const hasRanking of [false, true]) {
+    const stages = hasRanking ? ["opening", "semifinal", "final"] as const : ["opening", "final"] as const;
+    for (let i=1;i<stages.length;i++) assert.ok(competitionScore(100, competitionBand(stages[i-1],hasRanking)) < competitionScore(0,competitionBand(stages[i],hasRanking)));
+  }
+  assert.equal(competitionScore(90,[67,100]),96.7);
+  assert.equal(competitionScore(0,[0,100]),0);
+  assert.equal(competitionScore(100,[0,100]),100);
 });

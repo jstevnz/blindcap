@@ -77,11 +77,11 @@ export default function FlightRecap({ flight, people, participantId, roundLabel 
           <TasterComparison ballot={ballot} cups={cups} decisions={decisions} people={people} />
         </details>)}
       </details>
-      {modern && !flight.runoff && <details><summary>Score breakdown and advancement points</summary>
-        <p>{decisions ? "Another Round earns 80 points; Pass earns zero. " : "Unique preference ranks contribute up to 80 points. "}Original profile ratings contribute up to 20 points. The group score is the average of all tasters’ scores.</p>
+      {modern && !flight.runoff && <details><summary>Score breakdown and competition band</summary>
+        <p>{decisions ? "Another Round earns 80 points; Pass earns zero. " : "Unique preference ranks contribute up to 80 points. "}Original profile ratings contribute up to 20 points. The group score is the average of all tasters’ scores. Advancement determines the competition band; this round’s score determines the points within it.</p>
         <div className="table-scroll"><table>
-          <thead><tr><th scope="col">Cup</th><th scope="col">{decisions ? "Decision / 80" : "Ranking / 80"}</th><th scope="col">Profile / 20</th><th scope="col">Advancement</th><th scope="col">Overall points</th></tr></thead>
-          <tbody>{cups.map(cup => <tr key={cup.cup}><th scope="row"><CupIdentity cup={cup} people={people} /></th><td>{cup.preferencePoints.toFixed(2)}</td><td>{cup.profileScore.toFixed(2)}</td><td>+{cup.advancementPoints}</td><td>{(cup.score + cup.advancementPoints).toFixed(2)}</td></tr>)}</tbody>
+          <thead><tr><th scope="col">Cup</th><th scope="col">{decisions ? "Decision / 80" : "Ranking / 80"}</th><th scope="col">Profile / 20</th><th scope="col">Scoring band</th><th scope="col">Overall points</th></tr></thead>
+          <tbody>{cups.map(cup => <tr key={cup.cup}><th scope="row"><CupIdentity cup={cup} people={people} /></th><td>{cup.preferencePoints.toFixed(2)}</td><td>{cup.profileScore.toFixed(2)}</td><td>{cup.scoreBand.join("–")}</td><td>{cup.overallScore.toFixed(2)}</td></tr>)}</tbody>
         </table></div>
       </details>}
       {!flight.runoff && <details><summary>Compare average profile ratings</summary><div className="table-scroll"><table>

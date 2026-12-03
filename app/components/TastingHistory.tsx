@@ -8,7 +8,7 @@ type History = {
   host: boolean;
   participating: boolean;
   participants: {id:string;name:string}[];
-  results: {bottleId:string;bottleName:string;ownerName:string;place:number;score:number;roundScore?:number;advancementPoints?:number;cupNumber?:number;cups?:Partial<Record<"opening"|"semifinal"|"final",number>>;distillery?:string;proof?:number}[];
+  results: {bottleId:string;bottleName:string;ownerName:string;place:number;score:number;roundScore?:number;scoreBand?:[number,number];cupNumber?:number;cups?:Partial<Record<"opening"|"semifinal"|"final",number>>;distillery?:string;proof?:number}[];
   bottle: {
     name: string;
     number: number;
