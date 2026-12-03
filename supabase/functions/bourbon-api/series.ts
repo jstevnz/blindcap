@@ -163,20 +163,37 @@ export async function seriesAction(
   }
   if (input.operation === "achievements") {
     const data = [];
+    const awards: { id:string; seriesId:string|null; eventId:string|null; title:string; year:number; kind:"winner"|"swill"; awardName:string; bottle:string }[] = [];
     for (const s of visible) {
       const d = await detail(s);
       const row = d.leaderboard.find((r) => r.profileId === a.id);
-      if (row)
-        data.push({
-          seriesId: s.id,
-          title: s.title,
-          winnerAward: s.winner_award,
-          swillAward: s.swill_award,
-          ...row,
-        });
+      if (row) data.push({ seriesId:s.id, title:s.title, winnerAward:s.winner_award, swillAward:s.swill_award, ...row });
+      for (const edition of d.editions) {
+        const own = edition.entries?.find(entry => entry.profileId === a.id && entry.award);
+        if (own?.award) awards.push({ id:`series:${s.id}:${edition.year}:${own.award}`, seriesId:s.id, eventId:edition.eventId, title:s.title, year:edition.year, kind:own.award, awardName:own.award === "winner" ? s.winner_award : s.swill_award, bottle:own.bottle });
+      }
     }
-    return { achievements: data };
+    const [{data:events,error:eventsError},{data:editions,error:editionsError}] = await Promise.all([
+      db.from("bourbon_events").select("id,state,created_at"),
+      db.from("bourbon_editions").select("event_id"),
+    ]);
+    check(eventsError || editionsError);
+    const linked = new Set((editions ?? []).map(edition => edition.event_id));
+    for (const row of events ?? []) {
+      if (linked.has(row.id)) continue;
+      const event = row.state as Event;
+      if (event.phase !== "complete" || !event.revealed) continue;
+      const own = revealedEntries(event)?.find(entry => entry.profileId === a.id && entry.award);
+      if (!own?.award) continue;
+      const year = new Date(row.created_at).getUTCFullYear();
+      if (!Number.isFinite(year)) continue;
+      awards.push({ id:`event:${row.id}:${own.award}`, seriesId:null, eventId:row.id, title:event.title, year, kind:own.award, awardName:own.award === "winner" ? "The Yorktown Tumbler" : "The Swill Award", bottle:own.bottle });
+      data.push({ seriesId:null, eventId:row.id, title:event.title, winnerAward:"The Yorktown Tumbler", swillAward:"The Swill Award", wins:Number(own.award === "winner"), swills:Number(own.award === "swill") });
+    }
+    awards.sort((a,b) => b.year-a.year || a.title.localeCompare(b.title));
+    return { achievements: data, awards };
   }
+
   const s = visible.find((s) => s.id === input.seriesId);
   if (!s) throw new Error("You are not invited to this event series.");
   if (input.operation === "detail") return await detail(s);

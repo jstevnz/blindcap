@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createEvent, applyCommand } from "../lib/engine";
 import { seriesAction } from "../supabase/functions/bourbon-api/series";
 import { photoAction } from "../supabase/functions/bourbon-api/photos";
 const actor = (id: string) => ({ id, email: id + "@example.com" });
@@ -317,4 +318,25 @@ test("series managers can rename both awards without changing edition records", 
   assert.equal(tables.bourbon_series[0].winner_award, "The Yorktown Tumbler");
   assert.equal(tables.bourbon_series[0].swill_award, "The Swill Award");
   assert.deepEqual(tables.bourbon_editions, originalEditions);
+});
+
+
+test("standalone revealed events award the winner and last-place profiles exactly once", async () => {
+  const {db,tables}=fixture();
+  let event=createEvent("host","Standalone tasting",2);
+  event=applyCommand(event,actor("host"),{type:"setup",participants:[{name:"Winner",email:"invited@example.com"},{name:"Last",email:"outsider@example.com"}],bottles:[{name:"Winning bottle",ownerIndex:0},{name:"Last bottle",ownerIndex:1}]});
+  event.participants[0].accountId="invited";event.participants[1].accountId="outsider";
+  event=applyCommand(event,actor("host"),{type:"start"});
+  const group=event.groups[0];event=applyCommand(event,actor("host"),{type:"open",groupId:group.id});
+  for(const person of event.participants)event=applyCommand(event,{...actor(person.accountId!),guestParticipantId:person.id},{type:"ballot",groupId:group.id,entries:group.bottleIds.map(id=>({bottleId:id,rank:id===event.bottles[0].id?1:2,aroma:8,flavor:8,smoothness:8,enjoyment:8}))});
+  event=applyCommand(event,actor("host"),{type:"close",groupId:group.id});event=applyCommand(event,actor("host"),{type:"finish"});
+  tables.bourbon_events.push({id:event.id,state:event,created_at:"2026-12-02T10:00:00Z"});
+  assert.equal((await seriesAction({operation:"achievements"},db,actor("invited")) as any).awards.length,0);
+  event=applyCommand(event,actor("host"),{type:"reveal"});tables.bourbon_events.at(-1).state=event;
+  const winner:any=await seriesAction({operation:"achievements"},db,actor("invited"));
+  assert.equal(winner.awards.length,1);assert.equal(winner.awards[0].kind,"winner");assert.equal(winner.awards[0].year,2026);assert.equal(winner.awards[0].title,"Standalone tasting");assert.equal(winner.achievements[0].wins,1);
+  const last:any=await seriesAction({operation:"achievements"},db,actor("outsider"));assert.equal(last.awards[0].kind,"swill");
+  const host:any=await seriesAction({operation:"achievements"},db,actor("host"));assert.equal(host.awards.length,0);
+  tables.bourbon_editions.push({id:"linked",series_id:"series",year:2023,event_id:event.id,revision:0});tables.bourbon_series_members.push({series_id:"series",user_id:"invited"});
+  const linked:any=await seriesAction({operation:"achievements"},db,actor("invited"));assert.equal(linked.awards.length,1);assert.equal(linked.awards[0].year,2023);assert.equal(linked.awards[0].awardName,"Tumbler");assert.equal(linked.awards[0].title,"Yorktown");
 });

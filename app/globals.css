@@ -1651,3 +1651,14 @@ body:has(.member-portal) > footer {
 
 .final-score-details { border:0; padding:0; margin:0; background:transparent; }
 .sample-result .final-score-details { margin:0; }
+
+.trophy-cabinet { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:20px; margin-top:20px; }
+.cabinet-award { display:flex; align-items:flex-start; gap:16px; padding:20px; border:1px solid #dac79b; border-radius:16px; background:#fffaf0; }
+.cabinet-award.swill { background:#faf3ec; border-color:#d8bda6; }
+.cabinet-icon { width:80px; height:80px; flex:0 0 80px; }
+.cabinet-award h3 { margin:6px 0 12px; font-size:1.35rem; }
+.cabinet-award p { margin:8px 0; overflow-wrap:anywhere; }
+.cabinet-award .eyebrow { font-size:.65rem; }
+@media(max-width:400px) { .cabinet-award { padding:14px; gap:10px; } .cabinet-icon { width:60px; height:60px; flex-basis:60px; } }
+.cabinet-award { color:#203e34; }
+.cabinet-award.winner .eyebrow { color:#926620; }

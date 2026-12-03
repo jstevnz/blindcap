@@ -30,6 +30,7 @@ type Invitation = {
 };
 
 type Award = {
+  eventId?: string;
   seriesId: string;
   title: string;
   winnerAward: string;
@@ -192,8 +193,8 @@ export default function MemberPortal({
             {awards?.length ? (
               <ul className="portal-list">
                 {awards.slice(0, 3).map((award) => (
-                  <li key={award.seriesId}>
-                    <a href={`/events?series=${award.seriesId}`}>{award.title}</a>
+                  <li key={award.eventId ?? award.seriesId}>
+                    <a href={award.eventId ? `/event/${award.eventId}` : `/events?series=${award.seriesId}`}>{award.title}</a>
                     {award.wins > 0 && <small>{award.winnerAward} · {award.wins}</small>}
                     {award.swills > 0 && <small>{award.swillAward} · {award.swills}</small>}
                   </li>
