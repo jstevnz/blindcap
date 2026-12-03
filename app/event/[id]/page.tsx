@@ -1,4 +1,5 @@
 "use client";
+import FinalScore from "@/app/components/FinalScore";
 import RevealedBottle from "@/app/components/RevealedBottle";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import { use, useCallback, useEffect, useRef, useState } from "react";
@@ -780,22 +781,13 @@ export default function EventPage({
               <section className="panel">
                 <p className="eyebrow">THE FULL FIELD</p>
                 <h2>From first sip to final place.</h2>
-                <p>
-                  {e.scoringVersion === 2
-                    ? "Overall scores stay within 0–100. Advancement determines the scoring band; the last round’s tasting score determines the score within it. The championship decides the winner. Blind runoffs settle remaining ties."
-                    : "Stage reached determines placement. Scores compare bottles within each tier, with shared places where ties remain."}
-                </p>
                 <div className="table-scroll">
                   <table>
                     <thead>
                       <tr>
                         <th>Place</th>
                         <th>Bourbon / owner</th>
-                        <th>{e.scoringVersion === 2 ? "Overall points" : "Weighted score"}</th>
-                        <th>{e.scoringVersion === 2 ? "Round 1" : "Opening"}</th>
-                        <th>{e.scoringVersion === 2 ? "Round 2" : "Semifinal"}</th>
-                        <th>Championship</th>
-                        {e.scoringVersion === 2 && <><th>Last round</th><th>Scoring band</th></>}
+                        <th>Final score / 100</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -806,16 +798,7 @@ export default function EventPage({
                             <td>
                               <RevealedBottle cup={r.cupNumber} bottle={label(r.bottleId)} person={ownerForBottle(r.bottleId) ?? undefined} />
                             </td>
-                            <td><strong>{r.score.toFixed(2)}</strong></td>
-                            {(["opening", "semifinal", "final"] as const).map(
-                              (s) => (
-                                <td key={s}>
-                                  {r.stages[s]?.toFixed(2) ?? "—"}
-                                  {r.cups?.[s] !== undefined && <small>Cup {r.cups[s]}</small>}
-                                </td>
-                              ),
-                            )}
-                            {e.scoringVersion === 2 && <><td>{r.roundScore?.toFixed(2)}</td><td>{r.scoreBand?.join("–")}</td></>}
+                            <td><FinalScore result={r} modern={e.scoringVersion === 2} /></td>
                           </tr>
                         );
                       })}

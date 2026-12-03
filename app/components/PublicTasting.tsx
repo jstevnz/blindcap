@@ -21,11 +21,11 @@ export function SampleScorecard() {
               <div>
                 <p className="sample-place">{index === 0 ? "1st · Winner" : index === 1 ? "2nd place" : "3rd place"}</p>
                 <h3>{bottle}</h3>
-                <p className="scorecard-note">Cup {pour} · Avg. rank {rank}</p>
+                <p className="scorecard-note">Cup {pour}</p>
               </div>
-              <p className="sample-total"><strong>{score}</strong><span>overall points</span></p>
+              <p className="sample-total"><strong>{score}</strong><span> / 100</span></p>
             </div>
-            <p className="scorecard-note">Tasting score {round} / 100 · Championship band 67–100</p>
+            <details><summary>How was this score calculated?</summary><p className="scorecard-note">Tasting score {round} / 100 · Championship band 67–100</p>
             <dl className="sample-ratings">
               {tastingCriteria.map((criterion, ratingIndex) => (
                 <div key={criterion}>
@@ -33,12 +33,12 @@ export function SampleScorecard() {
                   <dd>{ratings[ratingIndex]}<span>/5</span></dd>
                 </div>
               ))}
-            </dl>
+            </dl></details>
           </li>
         ))}
       </ol>
       <p className="scorecard-note">
-        Sample championship results. Original profile ratings contribute up to 20 points, ranking contributes up to 80, and advancement earns a higher scoring band within 0–100.
+        Sample final results · scores out of 100.
       </p>
     </aside>
   );

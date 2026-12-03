@@ -1622,3 +1622,15 @@ body:has(.member-portal) > footer {
 .host-view-links .text-button { background:transparent; color:var(--ink); padding:6px 0; text-decoration:underline; box-shadow:none; border:0; font-size:.9rem; }
 .host-preview-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:16px; border:1px solid var(--line); border-radius:12px; margin-bottom:16px; background:#fff; }
 .host-preview-toolbar p { margin:6px 0 0; }
+
+.final-score-details { min-width:110px; text-align:left; font-weight:400; text-transform:none; letter-spacing:normal; }
+.final-score-details > summary { cursor:pointer; white-space:nowrap; }
+.final-score-details > summary strong { display:inline; font-size:1.2rem; }
+.final-score-details > summary span { display:inline; font-size:.8rem; }
+.final-score-details > summary small { display:block; margin-top:7px; font-size:.7rem; font-weight:400; text-decoration:underline; white-space:normal; }
+.final-score-explanation { max-width:360px; min-width:190px; white-space:normal; line-height:1.5; padding:12px 0; font-size:.85rem; }
+.final-score-explanation p { margin:10px 0; }
+.final-score-explanation ul { padding-left:18px; }
+.host-final-score .final-score-explanation strong { font-size:.9rem; }
+.sample-result details { margin-top:12px; font-size:.8rem; }
+.sample-result summary { cursor:pointer; }
