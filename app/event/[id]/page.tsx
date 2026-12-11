@@ -1,4 +1,5 @@
 "use client";
+import IcebreakerPanel from "@/app/components/IcebreakerPanel";
 import EventSteps from "@/app/components/EventSteps";
 import TasterRankCell from "@/app/components/TasterRankCell";
 import ResultPerson from "@/app/components/ResultPerson";
@@ -43,6 +44,7 @@ export default function EventPage({
     [tab, setTab] = useState("taste"),
     [hostSection, setHostSection] = useState<HostSection>("edit"),
     [tasterRound, setTasterRound] = useState<Stage | null>(null),
+    [icebreakerSelected,setIcebreakerSelected] = useState(false),
     [rows, setRows] = useState<Row[]>(() => blank()),
     [confirm, setConfirm] = useState<Command | null>(null),
     [inviteLinks, setInviteLinks] = useState<Record<string, string>>({}),
@@ -57,6 +59,7 @@ export default function EventPage({
     hostRestored.current = false;
     setEvent(null);
     setTasterRound(null);
+    setIcebreakerSelected(false);
   }, [id]);
   const load = useCallback(async () => {
     const data: Snapshot = await request(`/api/events/${id}`);
@@ -114,7 +117,7 @@ export default function EventPage({
       localStorage.setItem(`blindcap:host-view:${id}`, JSON.stringify({ section: hostSection, phase: e.phase, focus: hostFocusKey(e) }));
     } catch {}
   }, [id, e, hostSection, tab]);
-  const hasOpenFlight = e?.groups.some((g) => g.status === "open") ?? false;
+  const hasOpenFlight = !!e?.groups.some((g) => g.status === "open") || e?.icebreaker?.status === "open";
   useEffect(() => {
     if (e?.phase === "complete" && e.revealed) return;
     const timer = setInterval(
@@ -165,12 +168,14 @@ export default function EventPage({
   const openFlightStage = e?.groups.find(flight => flight.id === openFlightId)?.stage;
   const isTaster = !!e?.participantId && !e.admin;
   useEffect(() => {
-    if (openFlightId && isTaster) { setTab("taste"); setTasterRound(openFlightStage ?? null); }
+    if (openFlightId && isTaster) { setTab("taste"); setTasterRound(openFlightStage ?? null); setIcebreakerSelected(false); }
   }, [openFlightId, openFlightStage, isTaster]);
 
   useEffect(() => {
     if (e?.phase === "complete" && e.revealed && !e.admin) setTab("results");
   }, [e?.id, e?.phase, e?.revealed, e?.admin]);
+
+  useEffect(()=>{if(e?.icebreaker && !e.admin && e.phase!=="setup" && e.icebreaker.status!=="revealed") {setIcebreakerSelected(true);setTab("taste");}},[e?.id,e?.phase,e?.admin,e?.icebreaker?.status]);
 
   if (!e)
     return (
@@ -196,7 +201,7 @@ export default function EventPage({
   };
   const current = e.groups.find((g) => g.status === "open");
   const focus = hostFocus(e);
-  const activeStage = focus === "edit" ? eventRounds(e)[0].id : focus;
+  const activeStage = focus === "edit" || focus === "icebreaker" ? eventRounds(e)[0].id : focus;
   const viewedStage = tasterRound ?? activeStage;
   const tastingFlight = current?.stage === viewedStage ? current : undefined;
   const viewedRecaps = recaps.filter(flight => flight.stage === viewedStage);
@@ -259,14 +264,14 @@ export default function EventPage({
       </section>}
       {e.admin && (tab === "host" || tab === "results") && <HostRoundMenu event={e} selected={hostSection} revealSelected={tab === "results"} onReveal={() => setTab("results")} onSelect={section => { setHostSection(section); setTab("host"); }} />}
       {e.admin && (tab === "host" || tab === "results") && <div className="host-view-links">
-        <button className="text-button" onClick={() => { setTasterRound(activeStage); setTab("preview"); }}>Preview taster view</button>
-        {e.participantId && <button className="text-button" onClick={() => { setTasterRound(activeStage); setTab("taste"); }}>My tasting ballot</button>}
+        <button className="text-button" onClick={() => { setTasterRound(activeStage); setIcebreakerSelected(!!e.icebreaker && e.icebreaker.status!=="revealed"); setTab("preview"); }}>Preview taster view</button>
+        {e.participantId && <button className="text-button" onClick={() => { setTasterRound(activeStage); setIcebreakerSelected(!!e.icebreaker && e.icebreaker.status!=="revealed"); setTab("taste"); }}>My tasting ballot</button>}
       </div>}
-      {(e.admin && (tab === "preview" || tab === "preview-results" || tab === "taste")) && <RoundNavigation event={e} selected={viewedStage} revealSelected={tab === "preview-results"} onReveal={() => { if (e.revealed) setTab("preview-results"); }} onSelect={section => { if (section !== "edit") { setTasterRound(section); setTab(tab === "taste" ? "taste" : "preview"); } }} />}
-      {!e.admin && <RoundNavigation event={e} selected={viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
-        if (section !== "edit") { setTasterRound(section); setTab("taste"); }
+      {(e.admin && (tab === "preview" || tab === "preview-results" || tab === "taste")) && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "preview-results"} onReveal={() => { if (e.revealed) setTab("preview-results"); }} onSelect={section => { if(section === "icebreaker"){setIcebreakerSelected(true);setTab(tab === "taste" ? "taste":"preview");} else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab(tab === "taste" ? "taste" : "preview"); } }} />}
+      {!e.admin && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
+        if(section === "icebreaker"){setIcebreakerSelected(true);setTab("taste");}else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab("taste"); }
       }} />}
-      <details className="event-directions"><summary>How this event works · rounds &amp; The Reveal</summary><EventSteps plan={e.plan} modern={e.scoringVersion === 2} /></details>
+      <details className="event-directions"><summary>How this event works · rounds &amp; The Reveal</summary><EventSteps plan={e.plan} modern={e.scoringVersion === 2} icebreaker={!!e.icebreaker} /></details>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -277,7 +282,8 @@ export default function EventPage({
           {notice}
         </p>
       )}
-      {(tab === "taste" || tab === "preview") && (
+      {(tab === "taste" || tab === "preview") && icebreakerSelected && e.icebreaker && <IcebreakerPanel event={e} busy={busy} send={send} refresh={load} preview={tab==="preview"} />}
+      {(tab === "taste" || tab === "preview") && !icebreakerSelected && (
         <>
           <section className="flight-banner">
             <p className="eyebrow">{tastingFlight ? "NOW POURING" : "THE EVENING"}</p>
@@ -342,6 +348,7 @@ export default function EventPage({
         <>
           {hostSection === "edit" && <>
           <EventTeam id={id} onChanged={load} />
+          {e.phase==="setup" && <section className="panel"><h3>Optional icebreaker</h3><label><input type="checkbox" checked={!!e.icebreaker} disabled={busy} onChange={ev=>send({type:"icebreaker-config",enabled:ev.target.checked})} /> Include the cola icebreaker before Round 1</label><p className="fine">The same invited tasters identify three blind colas, see a separate reveal, then continue into the bourbon rounds.</p></section>}
           {e.workflowVersion === 2 && (
             <ParticipantEnrollment
               e={e}
@@ -724,7 +731,8 @@ export default function EventPage({
             </section>
           )}
           </>}
-          {hostSection !== "edit" && <HostRoundPanel
+          {hostSection === "icebreaker" && <IcebreakerPanel event={e} busy={busy} send={send} refresh={load} onContinue={()=>{setHostSection(hostFocus(e));setTab("host");}} />}
+          {hostSection !== "edit" && hostSection !== "icebreaker" && <HostRoundPanel
             key={`${hostSection}:${e.groups.map(group => group.id).join(":")}`}
             event={e} stage={hostSection} busy={busy} send={send} confirm={setConfirm}
             onSection={setHostSection} onResults={() => setTab("results")} />}

@@ -154,6 +154,7 @@ export async function enrollmentAction(
       cupNumbering: e.cupNumbering,
       scoringVersion: e.phase === "setup" ? 2 : e.scoringVersion,
       eventType: e.eventType ?? "bourbon-tasting",
+      icebreakerEnabled: !!e.icebreaker,
       phase: e.phase,
       revision: e.revision,
       participantId: seat?.id ?? null,

@@ -1,11 +1,12 @@
 import type { Snapshot, Stage } from "./engine";
 import { eventRounds } from "./rounds";
-export type HostSection = "edit" | Stage;
+export type HostSection = "edit" | "icebreaker" | Stage;
 export function hostStages(event: Snapshot): { id: Stage; label: string }[] {
   return eventRounds(event).map(round => ({ id: round.id, label: round.title }));
 }
 export function hostFocus(event: Snapshot): HostSection {
   if (event.phase === "setup") return "edit";
+  if (event.icebreaker && event.icebreaker.status !== "revealed") return "icebreaker";
   return event.groups.find(group => group.status === "open")?.stage
     ?? event.groups.find(group => group.runoff && group.status === "waiting")?.stage
     ?? (event.phase === "complete" ? "final" : event.phase);
@@ -13,13 +14,13 @@ export function hostFocus(event: Snapshot): HostSection {
 export function hostFocusKey(event: Snapshot) {
   const group = event.groups.find(group => group.status === "open")
     ?? event.groups.find(group => group.runoff && group.status === "waiting");
-  return group?.id ?? event.phase;
+  return event.icebreaker && event.icebreaker.status !== "revealed" ? `icebreaker:${event.icebreaker.status}` : group?.id ?? event.phase;
 }
 export function resumeHostSection(event: Snapshot, stored: string | null): HostSection {
   try {
     const saved = JSON.parse(stored ?? "null");
     if (saved?.phase === event.phase && saved.focus === hostFocusKey(event)
-      && (saved.section === "edit" || hostStages(event).some(stage => stage.id === saved.section && event.groups.some(group => group.stage === stage.id)))) return saved.section;
+      && (saved.section === "edit" || (saved.section === "icebreaker" && !!event.icebreaker) || hostStages(event).some(stage => stage.id === saved.section && event.groups.some(group => group.stage === stage.id)))) return saved.section;
   } catch {}
   return hostFocus(event);
 }

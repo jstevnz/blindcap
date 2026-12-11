@@ -1,3 +1,4 @@
+import { newIcebreaker } from "./icebreaker.ts";
 import { recordTastingStart, attachRoundProgress } from "./round-progress.ts";
 import {enrollmentAction,profileNames} from "./enrollment.ts";
 import {isBlindLocked,blindAccessChange} from "./blind-access.ts";
@@ -294,6 +295,7 @@ Deno.serve(async (req: Request) => {
         throw new Error("Enter an event name.");
       await rate(db, "event-create:" + a.id, 10, 86400);
       const event = createEvent(a.id, input.title, input.tasterCount ?? 12,input.eventType);
+      if(input.icebreaker === true) event.icebreaker=newIcebreaker();
       event.workflowVersion=2;
       event.scoringVersion=2;
       event.cupNumbering="fixed";

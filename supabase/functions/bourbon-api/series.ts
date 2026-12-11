@@ -1,3 +1,4 @@
+import { newIcebreaker } from "./icebreaker.ts";
 import {canDeleteEvent} from "./event-management.ts";
 import {isBlindLocked} from "./blind-access.ts";
 import {requireEventType,eventTypeFor} from "./event-types.ts";
@@ -252,6 +253,7 @@ export async function seriesAction(
       Number(input.tasterCount ?? 12),
       type,
     );
+    if(input.icebreaker === true)event.icebreaker=newIcebreaker();
     event.workflowVersion=2;event.scoringVersion=2;event.cupNumbering="fixed";
     const { error } = await db.rpc("bourbon_create_edition", {
       p_series: s.id,

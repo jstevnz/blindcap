@@ -15,6 +15,7 @@ export async function POST(req: Request) {
       action: "create",
       title: data.title,
       eventType:data.eventType,
+      icebreaker:data.icebreaker===true,
       tasterCount: data.tasterCount,
     });
   } catch (e) {

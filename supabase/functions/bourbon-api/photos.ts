@@ -56,7 +56,7 @@ export async function photoAction(
 }
 
 export async function resultPeople(db: SupabaseClient, event: Event, view: Snapshot) {
-  if (!view.admin && !view.results && !view.groups.some((group) => group.recap)) return {};
+  if (!view.admin && !view.results && !view.icebreaker?.results && !view.groups.some((group) => group.recap)) return {};
   const accountIds = [...new Set(event.participants.flatMap((seat) => seat.accountId ? [seat.accountId] : []))];
   const { data } = accountIds.length
     ? await db.from("bourbon_profiles").select("id,full_name,first_name,last_name,avatar_path").in("id", accountIds).eq("status", "active")

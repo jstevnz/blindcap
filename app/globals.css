@@ -1699,3 +1699,12 @@ body:has(.member-portal) > footer {
 .event-step-guide { padding-left:24px; margin:20px 0; }
 .event-step-guide li { padding:6px 0 14px 8px; }
 .event-step-guide p { margin:8px 0; line-height:1.5; }
+
+.icebreaker-choice { display:block; margin:18px 0; }
+.icebreaker-results small { display:block; margin-top:8px; }
+.icebreaker-results th, .icebreaker-results td { padding:18px; min-width:130px; vertical-align:top; }
+.icebreaker-correct { background:#e5f4e9; color:#1b5c32; }
+.icebreaker-incorrect { background:#fff0e4; color:#6e3a15; }
+.icebreaker-steve-row > th { box-shadow:inset 4px 0 #ad853a; }
+.icebreaker-spotlight { margin:24px 0; padding:20px; border:2px solid #b99140; border-radius:14px; background:#fff8e5; }
+.icebreaker-panel select { min-height:48px; font-size:16px; }

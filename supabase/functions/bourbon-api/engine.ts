@@ -1,3 +1,4 @@
+import { icebreakerCommand, icebreakerView, type IcebreakerState } from "./icebreaker.ts";
 import {isBlindLocked} from "./blind-access.ts";
 import {requireEventType,eventTypeFor,type EventType} from "./event-types.ts";
 import { tournamentPlan, validCount, competitionBand, competitionScore } from "./tournament.ts";
@@ -46,6 +47,7 @@ export type Group = {
   runoffKey?: string;
 };
 export type Event = {
+  icebreaker?: IcebreakerState;
   cupNumbering?: "fixed";
   scoringVersion?: 2;
   workflowVersion?: 2;
@@ -431,6 +433,10 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
   const e = structuredClone(original);
   const admin = isEventAdmin(e, actor);
   const count = eventSize(e);
+  if(c.type.startsWith("icebreaker-")) {
+    icebreakerCommand(e,actor,c,admin,member(e,actor)?.id);e.revision++;return e;
+  }
+  if(c.type === "open") assert(!e.icebreaker || e.icebreaker.status === "revealed", "Reveal the icebreaker before starting Round 1.");
   if(c.type==="bottle-entry") {
     assert(e.workflowVersion===2&&(e.phase==="setup"||(admin&&e.groups.length>0&&e.groups.every(g=>g.status==="waiting"))),"Bottle details lock when tasting begins.");
     const seat=admin?e.participants.find(p=>p.id===c.participantId):member(e,actor);
@@ -741,6 +747,7 @@ export function snapshot(e: Event, a: Actor) {
     (admin || e.revealed) && e.phase === "complete" ? results(e) : null;
   return {
     id: e.id,
+    icebreaker: icebreakerView(e,admin,p?.id),
     workflowVersion:e.workflowVersion,
     cupNumbering:e.cupNumbering,
     scoringVersion:e.scoringVersion,
