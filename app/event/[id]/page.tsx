@@ -117,7 +117,7 @@ export default function EventPage({
       localStorage.setItem(`blindcap:host-view:${id}`, JSON.stringify({ section: hostSection, phase: e.phase, focus: hostFocusKey(e) }));
     } catch {}
   }, [id, e, hostSection, tab]);
-  const hasOpenFlight = !!e?.groups.some((g) => g.status === "open") || e?.icebreaker?.status === "open";
+  const hasOpenFlight = !!e?.groups.some((g) => g.status === "open") || (!!e?.icebreaker && e.icebreaker.status !== "revealed");
   useEffect(() => {
     if (e?.phase === "complete" && e.revealed) return;
     const timer = setInterval(
@@ -348,7 +348,7 @@ export default function EventPage({
         <>
           {hostSection === "edit" && <>
           <EventTeam id={id} onChanged={load} />
-          {e.phase==="setup" && <section className="panel"><h3>Optional icebreaker</h3><label><input type="checkbox" checked={!!e.icebreaker} disabled={busy} onChange={ev=>send({type:"icebreaker-config",enabled:ev.target.checked})} /> Include the cola icebreaker before Round 1</label><p className="fine">The same invited tasters identify three blind colas, see a separate reveal, then continue into the bourbon rounds.</p></section>}
+          {e.phase==="setup" && <section className="panel"><h3>Optional Ice Breaker</h3><label><input type="checkbox" checked={!!e.icebreaker} disabled={busy} onChange={ev=>send({type:"icebreaker-config",enabled:ev.target.checked})} /> Include the Ice Breaker before Round 1</label><p className="fine">The same invited tasters identify three blind colas, see a separate reveal, then continue into the bourbon rounds.</p></section>}
           {e.workflowVersion === 2 && (
             <ParticipantEnrollment
               e={e}

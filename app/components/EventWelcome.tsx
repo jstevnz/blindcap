@@ -73,7 +73,7 @@ export default function EventWelcome({ id }: { id: string }) {
               You judge every round, including your own anonymous bottle. Your bottle details stay
               hidden from the other tasters.
             </p>
-            {data.icebreakerEnabled && <p className="notice">This event begins with a three-cup cola icebreaker using the same tasters. The host reveals the cola guesses and results, then starts the bourbon rounds. Enter your bourbon details below as usual.</p>}
+            {data.icebreakerEnabled && <p className="notice">This event includes an Ice Breaker before bourbon Round 1. Your host will introduce the challenge when it begins. Enter your bourbon details below as usual.</p>}
             {data.eventType === "bourbon-tasting" && (
               <details>
                 <summary>Bourbon Tasting rules</summary>

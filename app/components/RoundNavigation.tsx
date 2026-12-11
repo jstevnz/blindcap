@@ -19,7 +19,7 @@ export default function RoundNavigation({ event, selected, onSelect, host = fals
   }, [selected, revealSelected]);
   return <nav ref={menu} className="host-event-menu" aria-label={host ? "Host event menu" : "Tasting rounds"}>
     {host && <button type="button" aria-pressed={!revealSelected && selected === "edit"} onClick={() => onSelect("edit")}>Edit event</button>}
-    {event.icebreaker && <button type="button" disabled={event.phase === "setup"} aria-pressed={!revealSelected && selected === "icebreaker"} onClick={() => onSelect("icebreaker")}><span className={event.icebreaker.status === "revealed" ? "host-round-check" : "host-status-started"} aria-hidden="true">{event.icebreaker.status === "revealed" ? "☑" : "●"}</span><span className="round-menu-label">Icebreaker<small>{event.icebreaker.status === "revealed" ? "Results ready" : event.icebreaker.status === "open" ? "Tasting" : "Before Round 1"}</small></span></button>}
+    {event.icebreaker && <button type="button" disabled={event.phase === "setup"} aria-pressed={!revealSelected && selected === "icebreaker"} onClick={() => onSelect("icebreaker")}><span className={event.icebreaker.status === "revealed" ? "host-round-check" : "host-status-started"} aria-hidden="true">{event.icebreaker.status === "revealed" ? "☑" : "●"}</span><span className="round-menu-label">Ice Breaker<small>{event.icebreaker.status === "revealed" ? "Results ready" : event.icebreaker.status === "open" ? "Tasting" : "Before Round 1"}</small></span></button>}
     {eventRounds(event).map(round => {
       const complete = roundComplete(event, round.id);
       const available = event.groups.some(group => group.stage === round.id);
