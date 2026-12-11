@@ -10,6 +10,8 @@ import BlindcapLoading from "./BlindcapLoading";
 import LoadingLink from "./LoadingLink";
 
 type PortalProfile = {
+  firstName?: string;
+  lastName?: string;
   displayName: string;
   avatarUrl?: string | null;
   role: string;
@@ -96,7 +98,7 @@ export default function MemberPortal({
   const averagePlace = placements?.length
     ? (placements.reduce((total, place) => total + place, 0) / placements.length).toFixed(1)
     : "—";
-  const firstName = profile.displayName.trim().split(/\s+/)[0] || "taster";
+  const firstName = profile.firstName || profile.displayName.trim().split(/\s+/)[0] || "taster";
   const formattedDate = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
   const owner = profile.role === "owner";
   const hasDataError = !loading && (events === null || recaps === null || invitations === null || awards === null);

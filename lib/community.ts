@@ -1,3 +1,4 @@
+import {profileName,eventNames} from "./names.ts";
 import type { Event, Actor } from "./engine";
 import { snapshot, member } from "./engine";
 export type Profile = {
@@ -21,12 +22,9 @@ export type Profile = {
   status: "pending" | "active" | "suspended";
 };
 export function profileFields(input: Record<string, unknown>) {
-  const display_name = String(input.displayName ?? "")
-      .trim()
-      .replace(/\s+/g, " "),
-    bio = String(input.bio ?? "").trim();
-  if (!display_name || display_name.length > 80)
-    throw new Error("Enter a display name of 1–80 characters.");
+  const privateFields = privateProfileFields(input, true);
+  const display_name = privateFields.full_name.slice(0,80);
+  const bio = String(input.bio ?? "").trim();
   if (bio.length > 500)
     throw new Error("Keep your profile description under 500 characters.");
   return {
@@ -82,23 +80,24 @@ export function checkPassword(value: unknown): asserts value is string {
 export function publicProfile(p: Profile) {
   return {
     id: p.id,
-    displayName: p.display_name,
+    displayName: profileName(p),
     bio: p.bio,
   };
 }
 export function historyFor(e: Event, a: Actor) {
   if (e.phase !== "complete" || !e.revealed) return null;
   const s = snapshot(e, a);
+  const names=eventNames(e.participants);
   const ownBottle = e.bottles.find((b) => b.ownerId === s.participantId);
   return {
     id: e.id,
     title: e.title,
     host: e.ownerId === a.id,
     participating: Boolean(s.participantId),
-    participants: e.participants.map(p=>({id:p.id,name:p.name})),
+    participants: e.participants.map(p=>({id:p.id,name:names[p.id]})),
     results: (s.results ?? []).map(r=>{
       const bottle=e.bottles.find(b=>b.id===r.bottleId);
-      return {...r,bottleName:bottle?.name ?? "Unknown bottle",distillery:bottle?.distillery,proof:bottle?.proof,ownerName:e.participants.find(p=>p.id===bottle?.ownerId)?.name ?? "Participant"};
+      return {...r,bottleName:bottle?.name ?? "Unknown bottle",distillery:bottle?.distillery,proof:bottle?.proof,ownerName:names[bottle?.ownerId ?? ""] ?? "Participant"};
     }),
     bottle: ownBottle
       ? {

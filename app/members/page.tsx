@@ -128,9 +128,6 @@ export default function Members() {
             <article className="managed-event" key={p.id} id={`review-${p.id}`} tabIndex={-1}>
               <h3>{p.full_name || p.display_name}</h3>
               <p>
-                {p.display_name}
-              </p>
-              <p>
                 {p.email} ·{" "}
                 {p.status === "suspended"
                   ? "Account disabled — deletion pending"

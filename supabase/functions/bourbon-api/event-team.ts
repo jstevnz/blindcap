@@ -1,3 +1,4 @@
+import {profileName} from "./names.ts";
 import { isBlindLocked } from "./blind-access.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isEventAdmin, type Event, type Actor } from "./engine.ts";
@@ -53,7 +54,7 @@ export async function eventTeam(
     throw new Error("Only event admins can view the host team.");
   const { data, error } = await db
     .from("bourbon_profiles")
-    .select("id,display_name,status")
+    .select("id,display_name,first_name,last_name,full_name,status")
     .in("id", [
       e.ownerId,
       ...(e.adminIds ?? []),
@@ -66,7 +67,7 @@ export async function eventTeam(
     primaryHostId: e.ownerId,
     admins: (data ?? []).map((r) => ({
       id: r.id,
-      name: r.display_name,
+      name: profileName(r),
       status: r.status,
       primary: r.id === e.ownerId,
       blind: isBlindLocked(e, r.id),

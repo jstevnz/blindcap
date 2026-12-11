@@ -89,13 +89,10 @@ export default function ParticipantProfilePage() {
               </label>
               <p className="fine">Email is used for sign-in and invitations. This editor preserves the account email and its connections to events and awards.</p>
               <label>First name
-                <input value={profile.firstName} maxLength={100} onChange={(event) => change("firstName", event.target.value)} />
+                <input required value={profile.firstName} maxLength={100} onChange={(event) => change("firstName", event.target.value)} />
               </label>
               <label>Last name
-                <input value={profile.lastName} maxLength={100} onChange={(event) => change("lastName", event.target.value)} />
-              </label>
-              <label>Display name
-                <input value={profile.displayName} required maxLength={80} onChange={(event) => change("displayName", event.target.value)} />
+                <input required value={profile.lastName} maxLength={100} onChange={(event) => change("lastName", event.target.value)} />
               </label>
               <label>Phone (optional)
                 <input type="tel" value={profile.phone} maxLength={30} onChange={(event) => change("phone", event.target.value)} />

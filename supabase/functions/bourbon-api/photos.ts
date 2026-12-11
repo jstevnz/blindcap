@@ -1,3 +1,4 @@
+import {eventNames} from "./names.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getProfile, rate } from "./community.ts";
 import type { Actor, Event, Snapshot } from "./engine.ts";
@@ -56,18 +57,27 @@ export async function photoAction(
 }
 
 export async function resultPeople(db: SupabaseClient, event: Event, view: Snapshot) {
-  if (!view.admin && !view.results && !view.icebreaker?.results && !view.groups.some((group) => group.recap)) return {};
   const accountIds = [...new Set(event.participants.flatMap((seat) => seat.accountId ? [seat.accountId] : []))];
   const { data } = accountIds.length
     ? await db.from("bourbon_profiles").select("id,full_name,first_name,last_name,avatar_path").in("id", accountIds).eq("status", "active")
     : { data: [] };
   const profiles = new Map(data?.map((profile) => [profile.id, profile]));
-  return Object.fromEntries(await Promise.all(event.participants.map(async (seat) => {
+  const rows = event.participants.map(seat => {
     const profile = seat.accountId ? profiles.get(seat.accountId) : undefined;
     const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim()
       || profile?.full_name?.trim()
       || [seat.firstName, seat.lastName].filter(Boolean).join(" ").trim()
       || seat.name;
-    return [seat.id, { name: fullName, avatarUrl: await avatarUrl(db, profile?.avatar_path) }] as const;
-  })));
+    return {id:seat.id,name:fullName,firstName:profile?.first_name || fullName.split(/\s+/)[0],lastName:profile?.last_name || fullName.split(/\s+/).slice(1).join(" "),avatarPath:profile?.avatar_path};
+  });
+  const names=eventNames(rows);
+  return Object.fromEntries(await Promise.all(rows.map(async row=>[row.id,{name:names[row.id],fullName:row.name,avatarUrl:await avatarUrl(db,row.avatarPath)}])));
+}
+
+export function applyParticipantNames(view:Snapshot,event:Event,people:Record<string,{name:string}>) {
+  view.participants=view.participants.map(p=>({...p,name:people[p.id]?.name ?? p.name}));
+  for(const group of view.groups)for(const pour of group.pourGuide ?? []) {
+    const bottle=event.bottles.find(b=>b.number===pour.bottleNumber);
+    pour.owner=people[bottle?.ownerId ?? ""]?.name ?? pour.owner;
+  }
 }

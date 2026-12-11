@@ -192,5 +192,7 @@ test("separate first and last names preserve compound names and the combined mai
     full_name: "Private First Private Last",
   };
   const visible = JSON.stringify(publicProfile(p));
-  assert.ok(!visible.includes("Private"));
+  assert.ok(visible.includes("Private First Private Last"));
+  assert.ok(!visible.includes("first_name"));
+  assert.ok(!visible.includes("last_name"));
 });

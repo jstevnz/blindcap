@@ -1,3 +1,4 @@
+import {profileName} from "./names.ts";
 import { newIcebreaker } from "./icebreaker.ts";
 import {canDeleteEvent} from "./event-management.ts";
 import {isBlindLocked} from "./blind-access.ts";
@@ -115,6 +116,13 @@ export async function seriesAction(
       ? await db.from("bourbon_events").select("id,state").in("id", eventIds)
       : { data: [], error: null };
     check(events.error);
+    const profileIds=[...new Set([
+      ...(people ?? []).flatMap(person=>person.profile_id ? [person.profile_id] : []),
+      ...(events.data ?? []).flatMap(row=>(row.state as Event).participants.flatMap(seat=>seat.accountId?[seat.accountId]:[])),
+    ])];
+    const profiles=profileIds.length ? await db.from("bourbon_profiles").select("id,first_name,last_name,full_name,display_name").in("id",profileIds) : {data:[],error:null};
+    check(profiles.error);
+    const canonical=new Map((profiles.data ?? []).map(person=>[person.id,profileName(person)]));
     const rows = (editions ?? []).map((e) => {
       const ev = events.data?.find((x) => x.id === e.event_id)?.state as
         | Event
@@ -141,14 +149,14 @@ export async function seriesAction(
         canOpen: ev?.ownerId === a.id || ids.includes(e.event_id),
         phase: ev?.phase ?? "complete",
         revealed: ev ? ev.revealed : true,
-        entries,
+        entries:entries?.map(entry=>({...entry,name:canonical.get(entry.profileId ?? "") ?? entry.name})) ?? null,
       };
     });
     return {
       ...(await summary(s)),
       editions: rows,
       leaderboard: leaderboard(rows),
-      people: manage(s) ? people : [],
+      people: manage(s) ? people?.map(person=>({...person,name:canonical.get(person.profile_id ?? "") ?? person.name})) : [],
     };
   }
   if (input.operation === "personal-history") {

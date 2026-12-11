@@ -1,3 +1,4 @@
+import {profileName} from "./names.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   profileFields,
@@ -39,7 +40,7 @@ export async function notifyOwner(
     await deliver(
       owner.email,
       "Blindcap: a new signup needs your review",
-      `A new Blindcap signup is awaiting your review.\n\nName: ${p.full_name || p.display_name}\nDisplay name: ${p.display_name}\nEmail: ${p.email}\nPhone: ${p.phone || "Not provided"}\nCity/state: ${p.location || "Not provided"}\n\nReview the profile, check email verification, then approve or delete it:\nhttps://blindcap.net/members\n\nThis account cannot host events or appear in member searches until you approve it.`,
+      `A new Blindcap signup is awaiting your review.\n\nName: ${profileName(p)}\nEmail: ${p.email}\nPhone: ${p.phone || "Not provided"}\nCity/state: ${p.location || "Not provided"}\n\nReview the profile, check email verification, then approve or delete it:\nhttps://blindcap.net/members\n\nThis account cannot host events or appear in member searches until you approve it.`,
       id + ":signup-review",
     );
     const { error: saved } = await db
@@ -138,7 +139,7 @@ export async function applyForMembership(
     await services.deliver(
       email,
       "Verify your Blindcap signup",
-      `Hi ${existing?.display_name ?? fields.display_name},\n\nVerify your email to finish your Blindcap signup:\nhttps://blindcap.net/account/confirm#token_hash=${link.properties.hashed_token}&type=email\n\nYour profile will stay pending until the community owner approves it. After verifying your email, you can sign in and see your approval status.\n\nIf you did not request this account, ignore this message.`,
+      `Hi ${existing ? profileName(existing) : fields.display_name},\n\nVerify your email to finish your Blindcap signup:\nhttps://blindcap.net/account/confirm#token_hash=${link.properties.hashed_token}&type=email\n\nYour profile will stay pending until the community owner approves it. After verifying your email, you can sign in and see your approval status.\n\nIf you did not request this account, ignore this message.`,
       id + ":verify:" + link.properties.hashed_token,
     );
   };

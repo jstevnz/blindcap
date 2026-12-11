@@ -1,3 +1,4 @@
+import {eventNames} from "./names.ts";
 import { icebreakerCommand, icebreakerView, type IcebreakerState } from "./icebreaker.ts";
 import {isBlindLocked} from "./blind-access.ts";
 import {requireEventType,eventTypeFor,type EventType} from "./event-types.ts";
@@ -740,6 +741,7 @@ export function snapshot(e: Event, a: Actor) {
   assert(authorized(e, a), "You are not invited to this event.");
   const admin = isEventAdmin(e, a);
   const p = member(e, a);
+  const names = eventNames(e.participants);
   const hiddenCups=e.workflowVersion===2&&!admin&&!e.revealed;
   const ownBottle=e.bottles.find(b=>b.ownerId===p?.id);
   const initialCups = e.cupNumbering === "fixed" ? normalGroups(e, "opening")[0]?.cupNumbers : undefined;
@@ -752,7 +754,7 @@ export function snapshot(e: Event, a: Actor) {
     cupNumbering:e.cupNumbering,
     scoringVersion:e.scoringVersion,
     rosterInvited:!!e.rosterInvited,
-    resultPeople: {} as Record<string, { name: string; avatarUrl: string | null }>,
+    resultPeople: {} as Record<string, { name: string; fullName?: string; avatarUrl: string | null }>,
     ownBottle:e.workflowVersion===2&&ownBottle?{name:ownBottle.name,distillery:ownBottle.distillery??"",proof:ownBottle.proof??null}:null,
     series: null as {id:string;title:string;year:number;logoUrl?:string|null;winnerAward:string;swillAward:string}|null,
     title: e.title,
@@ -767,8 +769,8 @@ export function snapshot(e: Event, a: Actor) {
     memberInvitations:[] as {participantId:string;status:string}[],
     participantId: p?.id ?? null,
     participants: admin
-      ? e.participants
-      : e.participants.map((p) => ({ id: p.id, name: p.name })),
+      ? e.participants.map(p=>({...p,name:names[p.id]}))
+      : e.participants.map((p) => ({ id: p.id, name: names[p.id] })),
     bottles: (hiddenCups ? e.groups.flatMap(g=>g.bottleIds.map(id=>({id:g.publicIds![id],number:g.cupNumbers![id]}))) : e.bottles.map((b) => {
       const number = initialCups?.[b.id] ?? b.number;
       return admin || e.revealed ? { ...b, number } : { id: b.id, number };
@@ -781,7 +783,7 @@ export function snapshot(e: Event, a: Actor) {
       status: g.status,
       bottleIds: hiddenCups?g.bottleIds.map(id=>g.publicIds![id]):g.bottleIds,
       cupNumbers:e.workflowVersion===2||e.cupNumbering==="fixed"?Object.fromEntries(g.bottleIds.map(id=>[hiddenCups?g.publicIds![id]:id,g.cupNumbers![id]])):undefined,
-      pourGuide:admin&&(e.workflowVersion===2||e.cupNumbering==="fixed")?g.bottleIds.map(id=>{const b=e.bottles.find(b=>b.id===id)!;return {cup:g.cupNumbers![id],bottleNumber:b.number,name:b.name,owner:e.participants.find(p=>p.id===b.ownerId)?.name??""};}).sort((a,b)=>a.cup-b.cup):undefined,
+      pourGuide:admin&&(e.workflowVersion===2||e.cupNumbering==="fixed")?g.bottleIds.map(id=>{const b=e.bottles.find(b=>b.id===id)!;return {cup:g.cupNumbers![id],bottleNumber:b.number,name:b.name,owner:names[b.ownerId]??""};}).sort((a,b)=>a.cup-b.cup):undefined,
       recap: flightRecap(e, g),
       runoff: !!g.runoffKey,
       submitted: g.ballots.length,

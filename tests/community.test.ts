@@ -42,11 +42,13 @@ test("profile validation ignores user-supplied usernames and rejects invalid fie
   assert.deepEqual(
     profileFields({
       username: " Bourbon_One ",
-      displayName: " Alice ",
+      displayName: "Nickname",
+      firstName: " Alice ",
+      lastName: " Smith ",
       bio: " Rye ",
     }),
     {
-      display_name: "Alice",
+      display_name: "Alice Smith",
       bio: "Rye",
       discoverable: true,
     },
@@ -55,14 +57,16 @@ test("profile validation ignores user-supplied usernames and rejects invalid fie
   assert.throws(() =>
     profileFields({
       username: "alice",
-      displayName: "Alice",
+      firstName: "Alice",
+      lastName: "Smith",
       bio: "x".repeat(501),
     }),
   );
   assert.equal(
     profileFields({
       username: "alice",
-      displayName: "Alice",
+      firstName: "Alice",
+      lastName: "Smith",
       discoverable: false,
     }).discoverable,
     false,
@@ -217,7 +221,8 @@ test("private profile contacts stay out of searchable member data", () => {
     location: "Private City",
   } as Profile;
   const data = JSON.stringify(publicProfile(p));
-  for (const secret of [p.email, p.full_name!, p.phone!, p.location!])
+  assert.ok(data.includes(p.full_name!));
+  for (const secret of [p.email, p.phone!, p.location!])
     assert.equal(data.includes(secret), false);
 });
 

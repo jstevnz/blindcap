@@ -76,7 +76,7 @@ export default function Account() {
               not grant event access.
             </p>
           )}
-          <ProfilePhoto name={p.displayName} initialUrl={p.avatarUrl} />
+          <ProfilePhoto name={[p.firstName,p.lastName].filter(Boolean).join(" ")} initialUrl={p.avatarUrl} />
           <section className="panel" id="profile-details">
             <h2>My profile</h2>
             <form
@@ -98,6 +98,7 @@ export default function Account() {
               <label>
                 First name
                 <input
+                  required
                   autoComplete="given-name"
                   value={p.firstName ?? ""}
                   maxLength={100}
@@ -109,6 +110,7 @@ export default function Account() {
               <label>
                 Last name
                 <input
+                  required
                   autoComplete="family-name"
                   value={p.lastName ?? ""}
                   maxLength={100}
@@ -133,17 +135,6 @@ export default function Account() {
                   setProfile({ ...p, mailingAddress })
                 }
               />
-              <label>
-                Display name
-                <input
-                  value={p.displayName}
-                  onChange={(e) =>
-                    setProfile({ ...p, displayName: e.target.value })
-                  }
-                  maxLength={80}
-                  required
-                />
-              </label>
               <label className="checkbox-label">
                 <input
                   type="checkbox"

@@ -8,6 +8,8 @@ type Self = {
   profile: {
     avatarUrl?: string | null;
     displayName: string;
+    firstName?: string;
+    lastName?: string;
     status: string;
     role: string;
   } | null;

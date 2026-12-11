@@ -244,7 +244,9 @@ const register = {
   operation: "register",
   token,
   username: "new_member",
-  displayName: "New Member",
+  displayName: "Ignored Nickname",
+  firstName: "New",
+  lastName: "Member",
   password: "a sufficiently long password",
 };
 test("registration requires a valid invitation and sends verification only to its bound email", async () => {
@@ -400,7 +402,9 @@ test("membership roles and email cannot be changed through profile editing", asy
     {
       operation: "profile",
       username: "new_name",
-      displayName: "Renamed",
+      displayName: "Ignored Nickname",
+      firstName: "Renamed",
+      lastName: "Member",
       role: "owner",
       email: "changed@example.com",
       status: "active",

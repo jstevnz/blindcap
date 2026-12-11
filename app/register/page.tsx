@@ -9,7 +9,6 @@ export default function Register() {
     [email, setEmail] = useState(""),
     [firstName, setFirstName] = useState(""),
     [lastName, setLastName] = useState(""),
-    [name, setName] = useState(""),
     [phone, setPhone] = useState(""),
     [locationText, setLocation] = useState(""),
     [mailingAddress, setMailingAddress] = useState<MailingAddress>({}),
@@ -47,7 +46,6 @@ export default function Register() {
         operation: token ? (signedIn ? "enroll" : "register") : "apply",
         token,
         email,
-        displayName: name,
         firstName,
         lastName,
         phone,
@@ -123,16 +121,6 @@ export default function Register() {
                 maxLength={100}
                 onChange={(e) => setLastName(e.target.value)}
               />
-            </label>
-            <label>
-              Display name
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={80}
-                required
-              />
-              <small>The name other members see.</small>
             </label>
             {!signedIn && (
               <label>

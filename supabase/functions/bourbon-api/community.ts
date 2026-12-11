@@ -1,3 +1,4 @@
+import {profileName} from "./names.ts";
 import {linkReserved,notifyEnrollmentForUser} from "./enrollment.ts";
 import { seriesLogoUrl } from "./series-logos.ts";
 import { avatarUrl } from "./photos.ts";
@@ -197,7 +198,7 @@ export async function communityAction(
         req,
         i.email,
         "Verify your Blindcap account",
-        `Hi ${existing?.display_name ?? fields.display_name},\n\nVerify your email to finish joining the private Blindcap community:\n${url}\n\nAfter verifying, your profile stays pending until the community owner approves it. You can sign in and edit your profile while waiting.\n\nIf you did not request this account, ignore this email.`,
+        `Hi ${existing ? profileName(existing) : fields.display_name},\n\nVerify your email to finish joining the private Blindcap community:\n${url}\n\nAfter verifying, your profile stays pending until the community owner approves it. You can sign in and edit your profile while waiting.\n\nIf you did not request this account, ignore this email.`,
         userId + ":verify:" + link.properties.hashed_token,
       );
     } finally {
@@ -365,7 +366,7 @@ export async function communityAction(
       .select("*")
       .eq("status", "active")
       .eq("discoverable", true)
-      .or(`display_name.ilike.${pattern},full_name.ilike.${pattern}`)
+      .or(`first_name.ilike.${pattern},last_name.ilike.${pattern},full_name.ilike.${pattern}`)
       .limit(10);
     if (error) throw new Error("Unable to search community profiles.");
     return { profiles: await Promise.all((data ?? []).map(async (x) => ({...publicProfile(x as Profile),avatarUrl:await avatarUrl(db,x.avatar_path)}))) };
@@ -386,7 +387,7 @@ export async function communityAction(
     const list = await Promise.all((data ?? []).map(async (invite) => {
       const [{ data: event }, { data: host }, { data: edition }] = await Promise.all([
         db.from("bourbon_events").select("state").eq("id", invite.event_id).maybeSingle(),
-        db.from("bourbon_profiles").select("display_name").eq("id", invite.invited_by).maybeSingle(),
+        db.from("bourbon_profiles").select("display_name,first_name,last_name,full_name").eq("id", invite.invited_by).maybeSingle(),
         input.includeLogo === true
           ? db.from("bourbon_editions").select("series_id").eq("event_id", invite.event_id).maybeSingle()
           : { data: null },
@@ -398,7 +399,7 @@ export async function communityAction(
       return {
         ...invite,
         title: event.state.title,
-        host: host?.display_name ?? "Your host",
+        host: host ? profileName(host) : "Your host",
         logoUrl: await seriesLogoUrl(db, series?.logo_path),
       };
     }));
@@ -508,6 +509,7 @@ export async function communityAction(
     return {
       participants: await Promise.all(participants.map(async ({ avatar_path, ...person }) => ({
         ...person,
+        display_name: profileName(person),
         avatarUrl: await avatarUrl(db, avatar_path),
       }))),
     };
@@ -542,9 +544,10 @@ export async function communityAction(
       applications: [
         ...(data ?? []).map((x: Record<string, unknown>) => ({
           ...x,
+          display_name: profileName(x as Profile),
           status: "pending",
         })),
-        ...(retry ?? []).map((x) => ({ ...x, verified: false })),
+        ...(retry ?? []).map((x) => ({ ...x, display_name:profileName(x), verified: false })),
       ],
     };
   }

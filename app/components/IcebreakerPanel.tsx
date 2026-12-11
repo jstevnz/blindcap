@@ -16,7 +16,7 @@ export default function IcebreakerPanel({event,busy,send,refresh,onContinue,prev
  const complete=guesses.every(guess=>COLAS.includes(guess as Cola))&&new Set(guesses).size===3;
  function change(index:number,value:string){setGuesses(current=>current.map((guess,i)=>i===index?value:guess));if(!reported.current && event.participantId && !preview){reported.current=true;request(`/api/events/${event.id}`,{type:"icebreaker-progress",revision:event.revision}).then(()=>refresh()).catch(()=>{reported.current=false;});}}
  const person=(id:string)=>event.resultPeople[id] ?? {name:event.participants.find(p=>p.id===id)?.name ?? "Taster"};
- const steve=event.participants.find(p=>person(p.id).name.trim().replace(/\s+/g," ").toLowerCase()==="steve barth");
+ const steve=event.participants.find(p=>(event.resultPeople[p.id]?.fullName ?? person(p.id).name).trim().replace(/\s+/g," ").toLowerCase()==="steve barth");
  const steveResult=ice.results?.find(row=>row.participantId===steve?.id);
  return <div className="icebreaker-panel">
  <section className="panel"><p className="eyebrow">ICE BREAKER</p><h2>{ice.status === "waiting" && !admin ? "A surprise before Round 1" : "Ice Breaker"}</h2>

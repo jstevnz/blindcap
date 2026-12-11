@@ -1,3 +1,5 @@
+import {applyParticipantNames} from "./photos.ts";
+import {profileName} from "./names.ts";
 import { newIcebreaker } from "./icebreaker.ts";
 import { recordTastingStart, attachRoundProgress } from "./round-progress.ts";
 import {enrollmentAction,profileNames} from "./enrollment.ts";
@@ -210,7 +212,7 @@ Deno.serve(async (req: Request) => {
         const hosts = ownerIds.length
           ? await db
               .from("bourbon_profiles")
-              .select("id,display_name")
+              .select("id,display_name,first_name,last_name,full_name")
               .in("id", ownerIds)
           : { data: [], error: null };
         if (hosts.error) throw new Error("Unable to load event hosts.");
@@ -221,8 +223,7 @@ Deno.serve(async (req: Request) => {
             ...eventSummary(
               row.state as Event,
               row.created_at,
-              hosts.data?.find((h) => h.id === row.state.ownerId)
-                ?.display_name ?? "Event host",
+              profileName(hosts.data?.find((h) => h.id === row.state.ownerId) ?? {}),
               {
                 ...a,
                 guestParticipantId: guest.data?.find(
@@ -263,7 +264,12 @@ Deno.serve(async (req: Request) => {
           if (!authorized(row.state as Event, actor)) continue;
           const pending=currentParticipation(row.state as Event,actor);if(pending)upcoming.push(pending);
           const result = historyFor(row.state as Event, actor);
-          if (result) histories.push(result);
+          if (result) {
+            const people=await resultPeople(db,row.state as Event,snapshot(row.state as Event,actor));
+            result.participants=result.participants.map(p=>({...p,name:people[p.id]?.name ?? p.name}));
+            result.results=result.results.map(r=>{const bottle=(row.state as Event).bottles.find(b=>b.id===r.bottleId);return {...r,ownerName:people[bottle?.ownerId ?? ""]?.name ?? r.ownerName};});
+            histories.push(result);
+          }
         }
         return json({ events: histories, upcoming });
       }
@@ -418,10 +424,12 @@ Deno.serve(async (req: Request) => {
       const {data:edition} = await db.from("bourbon_editions").select("series_id,year").eq("event_id",event.id).maybeSingle();
       const series = edition ? (await db.from("bourbon_series").select("id,title,winner_award,swill_award,logo_path").eq("id",edition.series_id).single()).data : null;
       const view = snapshot(event, a);
+      const people = await resultPeople(db,event,view);
+      applyParticipantNames(view,event,people);
       await attachRoundProgress(db, event, a, view);
       return json({
         ...view,
-        resultPeople: await resultPeople(db, event, view),
+        resultPeople: people,
         enrollmentProgress:event.workflowVersion===2?{confirmed:(memberInvites??[]).filter(i=>i.status==="accepted").length,complete:event.bottles.filter(b=>b.name&&b.distillery&&b.proof).length}:null,
         series:series ? {id:series.id,title:series.title,year:edition!.year,logoUrl:await seriesLogoUrl(db,series.logo_path),winnerAward:series.winner_award,swillAward:series.swill_award} : null,
         memberInvitations:
@@ -538,7 +546,7 @@ Deno.serve(async (req: Request) => {
         eventId: event.id,
         participantId: participant.id,
         eventTitle: event.title,
-        name: target.display_name,
+        name: profileName(target),
         email: target.email,
       });
     }
@@ -574,7 +582,7 @@ Deno.serve(async (req: Request) => {
             if (profile?.status !== "active")
               throw new Error("Select an active community member.");
             participant.email = profile.email;
-            participant.name = profile.display_name;
+            participant.name = profileName(profile);
           }
         }
     }
@@ -599,8 +607,10 @@ Deno.serve(async (req: Request) => {
         409,
       );
     const view = snapshot(next, a);
+    const people = await resultPeople(db,next,view);
+    applyParticipantNames(view,next,people);
     await attachRoundProgress(db, next, a, view);
-    return json({ ...view, resultPeople: await resultPeople(db, next, view) });
+    return json({ ...view, resultPeople: people });
   } catch (error) {
     return json(
       {

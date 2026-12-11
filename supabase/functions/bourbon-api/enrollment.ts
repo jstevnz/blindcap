@@ -1,3 +1,4 @@
+import {profileName} from "./names.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isEventAdmin, member, type Event, type Actor } from "./engine.ts";
 export type Deliver = (
@@ -182,14 +183,14 @@ export async function enrollmentAction(
       .eq("status", "active")
       .eq("discoverable", true)
       .or(
-        `display_name.ilike.${pattern},full_name.ilike.${pattern},first_name.ilike.${pattern},last_name.ilike.${pattern}`,
+        `full_name.ilike.${pattern},first_name.ilike.${pattern},last_name.ilike.${pattern}`,
       )
       .limit(10);
     if (error) throw new Error("Unable to search member profiles.");
     return {
       profiles: (data ?? []).map((p) => ({
         id: p.id,
-        displayName: p.display_name,
+        displayName: profileName(p),
         ...profileNames(p),
       })),
     };
