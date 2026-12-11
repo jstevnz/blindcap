@@ -104,9 +104,6 @@ export default function ParticipantProfilePage() {
                 <input value={profile.location} maxLength={120} onChange={(event) => change("location", event.target.value)} />
               </label>
               <MailingAddressFields value={profile.mailingAddress} onChange={(value) => change("mailingAddress", value)} />
-              <label>About their tastes
-                <textarea value={profile.bio} maxLength={500} onChange={(event) => change("bio", event.target.value)} />
-              </label>
               <label className="checkbox-label">
                 <input type="checkbox" checked={profile.discoverable} onChange={(event) => change("discoverable", event.target.checked)} />
                 Show this profile in private community searches

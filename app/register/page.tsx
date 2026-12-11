@@ -13,7 +13,6 @@ export default function Register() {
     [phone, setPhone] = useState(""),
     [locationText, setLocation] = useState(""),
     [mailingAddress, setMailingAddress] = useState<MailingAddress>({}),
-    [bio, setBio] = useState(""),
     [password, setPassword] = useState(""),
     [website, setWebsite] = useState(""),
     [error, setError] = useState(""),
@@ -54,7 +53,6 @@ export default function Register() {
         phone,
         location: locationText,
         mailingAddress,
-        bio,
         password,
         website,
       });
@@ -165,14 +163,6 @@ export default function Register() {
               value={mailingAddress}
               onChange={setMailingAddress}
             />
-            <label>
-              About your tastes (optional)
-              <textarea
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                maxLength={500}
-              />
-            </label>
             <div className="signup-trap" aria-hidden="true">
               <label>
                 Website

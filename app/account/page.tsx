@@ -144,14 +144,6 @@ export default function Account() {
                   required
                 />
               </label>
-              <label>
-                About your tastes
-                <textarea
-                  value={p.bio}
-                  onChange={(e) => setProfile({ ...p, bio: e.target.value })}
-                  maxLength={500}
-                />
-              </label>
               <label className="checkbox-label">
                 <input
                   type="checkbox"
