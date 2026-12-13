@@ -348,7 +348,7 @@ export default function EventPage({
         <>
           {hostSection === "edit" && <>
           <EventTeam id={id} onChanged={load} />
-          {e.phase==="setup" && <section className="panel"><h3>Optional Ice Breaker</h3><label><input type="checkbox" checked={!!e.icebreaker} disabled={busy} onChange={ev=>send({type:"icebreaker-config",enabled:ev.target.checked})} /> Include the Ice Breaker before Round 1</label><p className="fine">The same invited tasters identify three blind colas, see a separate reveal, then continue into the bourbon rounds.</p></section>}
+          {e.phase==="setup" && <section className="panel"><h3>Optional Ice Breaker</h3><label><input type="checkbox" checked={!!e.icebreaker} disabled={busy} onChange={ev=>send({type:"icebreaker-config",enabled:ev.target.checked})} /> Include the Ice Breaker before Round 1</label><p className="fine">An optional early tasting round to help everyone get comfortable using the app and kick off the night. The host introduces the challenge when it begins, then continues into the bourbon rounds. Ice Breaker results are separate from bourbon scores and awards.</p></section>}
           {e.workflowVersion === 2 && (
             <ParticipantEnrollment
               e={e}
