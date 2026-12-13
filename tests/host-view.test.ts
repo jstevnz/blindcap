@@ -50,3 +50,14 @@ test("round completion waits for all its flights and pending tie-breaks", () => 
   view.groups[1].status = "closed";
   assert.equal(roundComplete(view, "opening"), true);
 });
+
+test("home return opens the current host step instead of a previously browsed setup or older round",()=>{
+ const view=eventView();
+ const stored=JSON.stringify({phase:view.phase,section:"edit",focus:hostFocusKey(view)});
+ assert.equal(resumeHostSection(view,stored),"edit");
+ assert.equal(resumeHostSection(view,stored,true),"opening");
+ view.phase="complete";assert.equal(resumeHostSection(view,stored,true),"final");
+ view.phase="setup";assert.equal(resumeHostSection(view,stored,true),"edit");
+ view.phase="opening";view.icebreaker={status:"waiting",submitted:0,submittedIds:[],startedIds:[],myGuesses:null,pourGuide:null,results:null};
+ assert.equal(resumeHostSection(view,stored,true),"icebreaker");
+});

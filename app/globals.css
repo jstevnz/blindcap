@@ -1713,3 +1713,11 @@ body:has(.member-portal) > footer {
 .icebreaker-option .checkbox-label { gap: 10px; min-height: 44px; margin: 0; line-height: 1.5; cursor: pointer; }
 .icebreaker-option input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0; accent-color: var(--ink); }
 .icebreaker-option .fine { margin: 2px 0 0 28px; font-size: 12px; line-height: 1.5; }
+
+.portal-event-state { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:14px; font-size:13px; color:#e6e3d5; }
+.portal-event-status { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border-radius:999px; background:#fffaf01c; color:#f8d493; font-weight:600; }
+.portal-other-events { margin-top:22px; border-top:1px solid #fffaf040; padding-top:14px; }
+.portal-other-events summary { color:#fffaf0; }
+.portal-feature .portal-other-events a { color:#fffaf0; display:inline-block; padding:8px 0; }
+.portal-feature .portal-other-events small { color:#e6e3d5; }
+.portal-pending-invite .eyebrow { color:var(--gold); }

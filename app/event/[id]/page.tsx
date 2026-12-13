@@ -67,7 +67,7 @@ export default function EventPage({
     if (!hostRestored.current && data.admin) {
       let stored: string | null = null;
       try { stored = localStorage.getItem(`blindcap:host-view:${id}`); } catch {}
-      setHostSection(resumeHostSection(data, stored));
+      setHostSection(resumeHostSection(data, stored, new URLSearchParams(window.location.search).get("resume") === "current"));
       setTab("host");
       hostRestored.current = true;
     }

@@ -16,7 +16,8 @@ export function hostFocusKey(event: Snapshot) {
     ?? event.groups.find(group => group.runoff && group.status === "waiting");
   return event.icebreaker && event.icebreaker.status !== "revealed" ? `icebreaker:${event.icebreaker.status}` : group?.id ?? event.phase;
 }
-export function resumeHostSection(event: Snapshot, stored: string | null): HostSection {
+export function resumeHostSection(event: Snapshot, stored: string | null, current = false): HostSection {
+  if(current)return hostFocus(event);
   try {
     const saved = JSON.parse(stored ?? "null");
     if (saved?.phase === event.phase && saved.focus === hostFocusKey(event)

@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import {activePortalEvents} from "@/lib/portal-events";
+import EventInMotion from "./EventInMotion";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
 import type { EventSummary } from "@/lib/event-management";
@@ -80,7 +82,20 @@ export default function MemberPortal({
       }
       setLoading(false);
     });
-    return () => { active = false; };
+    async function refreshEvents() {
+      if(document.visibilityState !== "visible")return;
+      const [catalog,invited]=await Promise.allSettled([
+        request("/api/events/catalog"),
+        request("/api/community",{operation:"invitations",includeLogo:true,notify:false}),
+      ]);
+      if(!active)return;
+      if(catalog.status === "fulfilled")setEvents(catalog.value.events);
+      if(invited.status === "fulfilled")setInvitations(invited.value.invitations);
+    }
+    const timer=window.setInterval(refreshEvents,30000);
+    window.addEventListener("focus",refreshEvents);
+    document.addEventListener("visibilitychange",refreshEvents);
+    return () => { active = false;window.clearInterval(timer);window.removeEventListener("focus",refreshEvents);document.removeEventListener("visibilitychange",refreshEvents); };
   }, []);
 
   const catalogOrder = new Map(events?.map((event, index) => [event.id, index]));
@@ -89,11 +104,10 @@ export default function MemberPortal({
     (catalogOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER),
   );
   const hosted = events?.filter((event) => event.hostedByMe);
-  const activeEvents = events?.filter((event) => event.canOpen && (event.hostedByMe || event.managing || event.participating) && event.phase !== "complete");
-  const participating = activeEvents?.filter((event) => event.participating);
-  const featured = participating?.find((event) => event.phase !== "setup") ?? participating?.[0];
+  const activeEvents = activePortalEvents(events ?? []);
+  const featured = activeEvents[0];
   const invitation = invitations?.[0];
-  const otherEvents = activeEvents?.filter((event) => invitation || event.id !== featured?.id).slice(0, 3) ?? [];
+  const otherEvents = activeEvents.slice(1);
   const placements = recaps?.flatMap((event) => event.bottle?.result ? [event.bottle.result.place] : []);
   const averagePlace = placements?.length
     ? (placements.reduce((total, place) => total + place, 0) / placements.length).toFixed(1)
@@ -159,7 +173,7 @@ export default function MemberPortal({
 
         {!loading && <div className="portal-grid">
           <section className="portal-card portal-feature">
-            {invitation ? (
+            {featured ? <EventInMotion event={featured} others={otherEvents} /> : invitation ? (
               <div className="portal-invite">
                 <div>
                   <p className="eyebrow">Your newest invitation</p>
@@ -175,17 +189,22 @@ export default function MemberPortal({
               </div>
             ) : (
               <>
-                <p className="eyebrow">{featured ? "Your tasting" : "Your invitations"}</p>
-                <h2>{featured?.title ?? "Your next invitation belongs here."}</h2>
-                <p>{featured
-                  ? featured.phase === "setup" ? "Open the event to add your bottle and get ready." : "Return to the tasting room to pick up where you left off."
-                  : invitations ? "When a host invites you to a tasting, you can join from this dashboard." : "Open Events to check your invitations."}</p>
-                <LoadingLink className="button portal-pill" href={featured ? `/event/${featured.id}` : "/events"}>
-                  {featured ? "Open event" : "Browse events"} <span aria-hidden="true">→</span>
-                </LoadingLink>
+                <p className="eyebrow">Your invitations</p>
+                <h2>Your next invitation belongs here.</h2>
+                <p>{invitations ? "When a host invites you to a tasting, you can join from this dashboard." : "Open Events to check your invitations."}</p>
+                <LoadingLink className="button portal-pill" href="/events">Browse events <span aria-hidden="true">→</span></LoadingLink>
               </>
             )}
           </section>
+
+          {featured && invitation && <section className="portal-card portal-pending-invite">
+            <p className="eyebrow">Your newest invitation</p>
+            <h2>{invitation.title}</h2>
+            <p>Hosted by {invitation.host}</p>
+            <button className="portal-pill" type="button" disabled={joining} onClick={()=>joinEvent(invitation)}>{joining ? "Joining…" : "Join event"} →</button>
+            {joinError && <p role="alert">{joinError}</p>}
+            {(invitations?.length ?? 0)>1 && <p><LoadingLink href="/events">View all invitations →</LoadingLink></p>}
+          </section>}
 
           <section className="portal-card">
             <div className="portal-card-heading">
