@@ -1725,3 +1725,8 @@ body:has(.member-portal) > footer {
 .cabinet-award.pepsi-miss { background:#f2f6fc; border-color:#b4c9e2; }
 .cabinet-award.pepsi-miss .eyebrow { color:#a52731; }
 .pepsi-history-row { border-top:1px solid var(--line); padding-top:16px; margin-top:16px; }
+
+.final-results-waiting { margin-top:20px; padding:clamp(24px,5vw,44px); text-align:center; border:2px solid #c49848; background:#fffaf0; }
+.final-waiting-icon { display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:50%; background:#f5e8c9; font-size:22px; margin-bottom:12px; }
+.final-results-waiting h2 { font-size:clamp(25px,4vw,36px); }
+.championship-recaps > summary { min-height:44px; font-size:18px; font-weight:600; cursor:pointer; }

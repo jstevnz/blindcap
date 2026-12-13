@@ -1,4 +1,6 @@
 "use client";
+import FinalResultsWaiting from "@/app/components/FinalResultsWaiting";
+import {championshipAwaitingReveal} from "@/lib/final-waiting";
 import IcebreakerPanel from "@/app/components/IcebreakerPanel";
 import EventSteps from "@/app/components/EventSteps";
 import TasterRankCell from "@/app/components/TasterRankCell";
@@ -177,6 +179,11 @@ export default function EventPage({
 
   useEffect(()=>{if(e?.icebreaker && !e.admin && e.phase!=="setup" && e.icebreaker.status!=="revealed") {setIcebreakerSelected(true);setTab("taste");}},[e?.id,e?.phase,e?.admin,e?.icebreaker?.status]);
 
+  const awaitingFinalReveal = !!e && championshipAwaitingReveal(e);
+  useEffect(()=>{
+    if(awaitingFinalReveal && isTaster){setTab("taste");setTasterRound("final");setIcebreakerSelected(false);}
+  },[awaitingFinalReveal,isTaster]);
+
   if (!e)
     return (
       <main className="narrow">
@@ -284,7 +291,7 @@ export default function EventPage({
       )}
       {(tab === "taste" || tab === "preview") && icebreakerSelected && e.icebreaker && <IcebreakerPanel event={e} busy={busy} send={send} refresh={load} preview={tab==="preview"} />}
       {(tab === "taste" || tab === "preview") && !icebreakerSelected && (
-        <>
+        awaitingFinalReveal && viewedStage === "final" ? <FinalResultsWaiting /> : <>
           <section className="flight-banner">
             <p className="eyebrow">{tastingFlight ? "NOW POURING" : "THE EVENING"}</p>
             <h2>{roundTitle(e, viewedStage)}{tastingFlight?.runoff ? " · Tie-break" : ""}</h2>
@@ -884,7 +891,8 @@ export default function EventPage({
           {recaps.length > 0 && (
             <section aria-labelledby="flight-recaps-heading">
               <h2 id="flight-recaps-heading">{e.revealed ? "Round-by-round results" : "Blind round comparisons"}</h2>
-              {recaps.map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} roundLabel={roundTitle(e, flight.stage)} finalResults={e.revealed ? e.results : null} />)}
+              {recaps.filter(flight=>!e.revealed || flight.stage !== "final").map((flight) => <FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} roundLabel={roundTitle(e, flight.stage)} finalResults={e.revealed ? e.results : null} />)}
+              {e.revealed && recaps.some(flight=>flight.stage === "final") && <details className="panel championship-recaps"><summary>Championship round results</summary>{recaps.filter(flight=>flight.stage === "final").map(flight=><FlightRecap key={flight.id} flight={flight} people={e.resultPeople ?? {}} participantId={e.participantId} roundLabel={roundTitle(e,flight.stage)} finalResults={e.results} />)}</details>}
             </section>
           )}
         </div>
@@ -913,7 +921,9 @@ export default function EventPage({
                   ? "Tasters will see pour scores and each person’s decisions or ranks and scores. Bottle names and owners stay hidden until the final reveal."
                   : confirm.type === "reveal"
                   ? "Every taster will be able to see bottle identities, owners, standings and awards. This reveal is permanent."
-                  : `All ${e.tasterCount} ballots are in. Closing locks ballots and shares the blind cup comparison with every taster.`}
+                  : confirm.type === "close" && e.groups.find(group=>group.id===confirm.groupId)?.stage === "final"
+                    ? "This locks the ballots. Tasters will wait while you finalize results. Championship comparisons stay hidden until Reveal."
+                    : `All ${e.tasterCount} ballots are in. Closing locks ballots and shares the blind cup comparison with every taster.`}
             </p>
             <div className="actions">
               <button disabled={busy} onClick={() => send(confirm)}>

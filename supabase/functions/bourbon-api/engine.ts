@@ -784,7 +784,7 @@ export function snapshot(e: Event, a: Actor) {
       bottleIds: hiddenCups?g.bottleIds.map(id=>g.publicIds![id]):g.bottleIds,
       cupNumbers:e.workflowVersion===2||e.cupNumbering==="fixed"?Object.fromEntries(g.bottleIds.map(id=>[hiddenCups?g.publicIds![id]:id,g.cupNumbers![id]])):undefined,
       pourGuide:admin&&(e.workflowVersion===2||e.cupNumbering==="fixed")?g.bottleIds.map(id=>{const b=e.bottles.find(b=>b.id===id)!;return {cup:g.cupNumbers![id],bottleNumber:b.number,name:b.name,owner:names[b.ownerId]??""};}).sort((a,b)=>a.cup-b.cup):undefined,
-      recap: flightRecap(e, g),
+      recap: g.stage === "final" && !admin && !e.revealed ? null : flightRecap(e, g),
       runoff: !!g.runoffKey,
       submitted: g.ballots.length,
       startedIds: admin ? [] as string[] : undefined,
