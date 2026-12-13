@@ -775,7 +775,7 @@ export default function EventPage({
               <section className="panel">
                 <h2>The bottles</h2>
                 <ul className="bottle-reveal-list">
-                  {[...e.bottles].sort((a,b)=>a.number-b.number).map(b => {
+                  {[...e.bottles].sort((a,b)=>(e.results?.find(row=>row.bottleId===a.id)?.place ?? Infinity)-(e.results?.find(row=>row.bottleId===b.id)?.place ?? Infinity) || a.number-b.number).map(b => {
                     if (!("name" in b)) return null;
                     const owner=ownerForBottle(b.id);
                     return <li key={b.id}>
