@@ -1708,3 +1708,8 @@ body:has(.member-portal) > footer {
 .icebreaker-steve-row > th { box-shadow:inset 4px 0 #ad853a; }
 .icebreaker-spotlight { margin:24px 0; padding:20px; border:2px solid #b99140; border-radius:14px; background:#fff8e5; }
 .icebreaker-panel select { min-height:48px; font-size:16px; }
+
+.icebreaker-option { margin: 0 0 18px; }
+.icebreaker-option .checkbox-label { gap: 10px; min-height: 44px; margin: 0; line-height: 1.5; cursor: pointer; }
+.icebreaker-option input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0; accent-color: var(--ink); }
+.icebreaker-option .fine { margin: 2px 0 0 28px; font-size: 12px; line-height: 1.5; }
