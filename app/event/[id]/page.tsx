@@ -71,7 +71,7 @@ export default function EventPage({
       let stored: string | null = null;
       try { stored = localStorage.getItem(`blindcap:host-view:${id}`); } catch {}
       setHostSection(resumeHostSection(data, stored, new URLSearchParams(window.location.search).get("resume") === "current"));
-      setTab("host");
+      setTab(data.revealed ? "results" : "host");
       hostRestored.current = true;
     }
     setEvent((prev) => (!prev || data.revision >= prev.revision ? data : prev));
@@ -144,7 +144,8 @@ export default function EventPage({
       setEvent(data);
       if (data.admin && ["start", "open", "close", "advance", "finish", "reveal"].includes(c.type)) {
         setHostSection(hostFocus(data));
-        setTab("host");
+        setTab(c.type === "reveal" && data.revealed ? "results" : "host");
+        if(c.type === "reveal" && data.revealed)window.scrollTo({top:0,behavior:"auto"});
       }
       setNotice(
         c.type === "ballot"
