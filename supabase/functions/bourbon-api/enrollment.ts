@@ -1,3 +1,5 @@
+import {emailPresentation,type EmailPresentation} from "./email-presentation.ts";
+import {invitationBranding} from "./event-branding.ts";
 import {profileName} from "./names.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isEventAdmin, member, type Event, type Actor } from "./engine.ts";
@@ -6,6 +8,7 @@ export type Deliver = (
   subject: string,
   text: string,
   key: string,
+  presentation?:EmailPresentation,
 ) => Promise<unknown>;
 export function profileNames(p: {
   first_name?: string | null;
@@ -38,6 +41,7 @@ export async function emailEnrollment(
     sent: boolean;
     error?: string;
   }[] = [];
+  const branding=await invitationBranding(db,e.id,e.title);
   for (const p of e.participants) {
     if (onlyUser && p.accountId !== onlyUser) continue;
     try {
@@ -60,11 +64,13 @@ export async function emailEnrollment(
       const link = p.accountId
         ? `https://blindcap.net/event/${e.id}/welcome`
         : "https://blindcap.net/register";
+      const text = `Hi ${p.firstName ?? p.name},\n\nYou’re invited to ${e.title}.\n\n${p.accountId ? "Open your welcome page, sign in with this email, accept your event invitation, then enter the bottle name, distillery and proof you plan to bring." : `Create your Blindcap profile using the email address that received this message. Verify your email and wait for the community owner to approve your profile. Your event seat is reserved; once approved, you’ll receive an event invitation. Already have a profile? Sign in with this email to find the reserved invitation.`}\n\n${link}\n\nBottle identities stay hidden from other tasters. Your host can help update a bottle before the event begins.\n\nBlindcap`;
       await deliver(
         p.email,
         `Blindcap invitation: ${e.title.replace(/[\r\n]/g, " ")}`,
-        `Hi ${p.firstName ?? p.name},\n\nYou’re invited to ${e.title}.\n\n${p.accountId ? "Open your welcome page, sign in with this email, accept your event invitation, then enter the bottle name, distillery and proof you plan to bring." : `Create your Blindcap profile using the email address that received this message. Verify your email and wait for the community owner to approve your profile. Your event seat is reserved; once approved, you’ll receive an event invitation. Already have a profile? Sign in with this email to find the reserved invitation.`}\n\n${link}\n\nBottle identities stay hidden from other tasters. Your host can help update a bottle before the event begins.\n\nBlindcap`,
+        text,
         `${e.id}:${p.id}:${p.accountId ? "event" : "registration"}`,
+        emailPresentation(text,branding),
       );
       const { error: save } = await db
         .from(table)

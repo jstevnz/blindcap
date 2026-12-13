@@ -50,6 +50,7 @@ export default function EventRules({
     );
   return (
     <BourbonRules
+      logoUrl={event.series?.logoUrl}
       eventId={id}
       scoringVersion={event.scoringVersion}
       cupNumbering={event.cupNumbering}

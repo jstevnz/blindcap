@@ -1,3 +1,4 @@
+import type {EmailPresentation} from "./email-presentation.ts";
 import {profileName} from "./names.ts";
 import {linkReserved,notifyEnrollmentForUser} from "./enrollment.ts";
 import { seriesLogoUrl } from "./series-logos.ts";
@@ -52,6 +53,7 @@ export async function send(
   subject: string,
   text: string,
   key: string,
+  presentation?:EmailPresentation,
 ) {
   const secret = req.headers.get("x-blindcap-email-key");
   if (!secret) throw new Error("Account email delivery is not configured.");
@@ -68,6 +70,7 @@ export async function send(
       to: [to],
       subject,
       text,
+      ...(presentation ?? {}),
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -102,8 +105,8 @@ export async function communityAction(
   const services = {
     limit: (key: string, count: number, seconds?: number) =>
       rate(db, key, count, seconds),
-    deliver: (to: string, subject: string, text: string, key: string) =>
-      send(db, req, to, subject, text, key),
+    deliver: (to: string, subject: string, text: string, key: string, presentation?:EmailPresentation) =>
+      send(db, req, to, subject, text, key, presentation),
   };
   const op = input.operation;
   if (op === "apply") return await applyForMembership(input, db, req, services);

@@ -212,3 +212,15 @@ test("profile search returns names without email until host selects the profile;
   assert.equal(chosen.profile.email, "member@example.com");
   assert.ok(!JSON.stringify(chosen).includes("PRIVATE ADDRESS"));
 });
+
+test("bulk event invitations embed the event logo for both member and reserved signup emails",async()=>{
+ const {e,db,tables}=fixture();
+ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfXsAAAAASUVORK5CYII=","base64");
+ tables.bourbon_editions.push({event_id:e.id,series_id:"series",year:2026});tables.bourbon_series=[{id:"series",logo_path:"series/logo.png"}];
+ let downloads=0;
+ (db as any).storage={from:()=>({download:async()=>{downloads++;return {data:new Blob([png]),error:null};}})};
+ const delivered:import("../lib/email-presentation").EmailPresentation[]=[];
+ await emailEnrollment(db,e,async(to,subject,text,key,presentation)=>{assert.ok(presentation);delivered.push(presentation);});
+ assert.equal(delivered.length,2);assert.equal(downloads,1);
+ assert.ok(delivered.every(email=>email.html.includes('src="cid:blindcap-event-logo"') && email.attachments?.[0].content===png.toString("base64")));
+});

@@ -1,3 +1,4 @@
+import {emailPresentation} from "@/lib/email-presentation";
 import { backend, body, checkOrigin, failure } from "@/lib/server";
 import { createHash } from "node:crypto";
 export async function POST(
@@ -16,6 +17,7 @@ export async function POST(
     const d = await details.json();
     if (!process.env.RESEND_API_KEY)
       throw new Error("Email sending is not configured.");
+    const text = `Hi ${d.name},\n\nYou’re invited to ${d.eventTitle}. Sign in to your Blindcap account, then accept the invitation from your dashboard:\nhttps://blindcap.net/\n\nAccepting assigns you your own tasting seat and saves the event in your history.\n\nBlindcap`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -31,7 +33,8 @@ export async function POST(
         from: "Blindcap <invitations@blindcap.net>",
         to: [d.email],
         subject: `Blindcap event invitation: ${String(d.eventTitle).replace(/[\r\n]/g, " ")}`,
-        text: `Hi ${d.name},\n\nYou’re invited to ${d.eventTitle}. Sign in to your Blindcap account, then accept the invitation from your dashboard:\nhttps://blindcap.net/\n\nAccepting assigns you your own tasting seat and saves the event in your history.\n\nBlindcap`,
+        text: text,
+        ...emailPresentation(text,d.branding),
       }),
       signal: AbortSignal.timeout(15000),
     });

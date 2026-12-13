@@ -1,3 +1,4 @@
+import {eventSeriesView,invitationBranding} from "./event-branding.ts";
 import {applyParticipantNames} from "./photos.ts";
 import {profileName} from "./names.ts";
 import { newIcebreaker } from "./icebreaker.ts";
@@ -327,7 +328,7 @@ Deno.serve(async (req: Request) => {
     const event = data.state as Event;
     if (event.phase === "setup") { event.scoringVersion = 2; event.cupNumbering = "fixed"; }
     if(input.action === "enrollment") {
-      const result=await enrollmentAction(input,db,event,a,(to,subject,text,key)=>send(db,req,to,subject,text,key));
+      const result=await enrollmentAction(input,db,event,a,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation));
       if(input.operation==="welcome"){
         const {data:edition}=await db.from("bourbon_editions").select("series_id").eq("event_id",event.id).maybeSingle();
         const {data:series}=edition?await db.from("bourbon_series").select("logo_path,winner_award,swill_award").eq("id",edition.series_id).maybeSingle():{data:null};
@@ -515,6 +516,7 @@ Deno.serve(async (req: Request) => {
         name: participant.name,
         email,
         expiresAt: invite.expires_at,
+        branding:await invitationBranding(db,event.id,event.title),
       });
     }
     if (input.action === "member-email-details") {
@@ -548,6 +550,7 @@ Deno.serve(async (req: Request) => {
         eventTitle: event.title,
         name: profileName(target),
         email: target.email,
+        branding:await invitationBranding(db,event.id,event.title),
       });
     }
     if (input.action !== "command") throw new Error("Unknown action.");
@@ -610,7 +613,7 @@ Deno.serve(async (req: Request) => {
     const people = await resultPeople(db,next,view);
     applyParticipantNames(view,next,people);
     await attachRoundProgress(db, next, a, view);
-    return json({ ...view, resultPeople: people });
+    return json({ ...view, resultPeople: people, series:await eventSeriesView(db,next.id) });
   } catch (error) {
     return json(
       {

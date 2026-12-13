@@ -1,4 +1,5 @@
 "use client";
+import EventBrand from "./EventBrand";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
 import BottleEntryForm, { type BottleInput } from "./BottleEntryForm";
@@ -51,13 +52,7 @@ export default function EventWelcome({ id }: { id: string }) {
   return (
     <main className="event-main">
       <p className="eyebrow">WELCOME TO YOUR EVENT</p>
-      {data?.logoUrl && (
-        <img
-          className="series-logo"
-          src={data.logoUrl}
-          alt={`${data.title} logo`}
-        />
-      )}
+      <EventBrand logoUrl={data?.logoUrl} title={data?.title ?? "Your event"} />
       <h1>{data?.title ?? "Your invitation."}</h1>
       {error && (
         <p className="error" role="alert">

@@ -1,13 +1,15 @@
+import EventBrand from "@/app/components/EventBrand";
 import EventSteps from "@/app/components/EventSteps";
 import { tournamentPlan } from "@/lib/tournament";
 import { roundTitle } from "@/lib/rounds";
 import LegacyBourbonRules from "./LegacyBourbonRules";
 
-type Props = { eventId: string; title: string; winnerAward: string; swillAward: string; scoringVersion?: number; tasterCount: number; cupNumbering?: "fixed" };
+type Props = { logoUrl?:string|null; eventId: string; title: string; winnerAward: string; swillAward: string; scoringVersion?: number; tasterCount: number; cupNumbering?: "fixed" };
 export default function BourbonRules(props: Props) {
   if (props.scoringVersion !== 2) return <LegacyBourbonRules {...props} />;
   const plan = tournamentPlan(props.tasterCount, 2);
   return <main className="narrow">
+    <EventBrand logoUrl={props.logoUrl} title={props.title} />
     <p className="eyebrow">BOURBON TASTING RULES</p><h1>Every pour gets a chance.</h1><p>{props.title}</p>
     <section className="panel">
       <h2>The field</h2>

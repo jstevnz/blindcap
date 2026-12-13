@@ -1,4 +1,5 @@
 "use client";
+import EventBrand from "@/app/components/EventBrand";
 import FinalResultsWaiting from "@/app/components/FinalResultsWaiting";
 import {championshipAwaitingReveal} from "@/lib/final-waiting";
 import IcebreakerPanel from "@/app/components/IcebreakerPanel";
@@ -204,7 +205,8 @@ export default function EventPage({
   const ownerForBottle = (id: string) => {
     const entry = e.bottles.find((bottle) => bottle.id === id);
     if (!entry || !("ownerId" in entry)) return undefined;
-    return e.resultPeople?.[entry.ownerId] ?? e.participants.find((person) => person.id === entry.ownerId);
+    const person=e.resultPeople?.[entry.ownerId] ?? e.participants.find((person) => person.id === entry.ownerId);
+    return person && e.revealed && "fullName" in person && person.fullName ? {...person,name:person.fullName} : person;
   };
   const current = e.groups.find((g) => g.status === "open");
   const focus = hostFocus(e);
@@ -218,18 +220,13 @@ export default function EventPage({
   const ownResult = e.results?.find((r) => r.bottleId === myBottle?.id);
   return (
     <main className="event-main">
+      <EventBrand logoUrl={e.series?.logoUrl} title={e.title} />
       <div className="event-heading">
         <div>
           <p className="eyebrow">
             {e.admin ? "THE HOST’S TABLE" : "YOUR SEAT AT THE TABLE"}
           </p>
-          {e.series?.logoUrl && (
-            <img
-              className="series-logo"
-              src={e.series.logoUrl}
-              alt={`${e.series.title} logo`}
-            />
-          )}
+
           <h1>{e.title}</h1>
           {e.series && (
             <p>

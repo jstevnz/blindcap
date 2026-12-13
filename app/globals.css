@@ -1730,3 +1730,20 @@ body:has(.member-portal) > footer {
 .final-waiting-icon { display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:50%; background:#f5e8c9; font-size:22px; margin-bottom:12px; }
 .final-results-waiting h2 { font-size:clamp(25px,4vw,36px); }
 .championship-recaps > summary { min-height:44px; font-size:18px; font-weight:600; cursor:pointer; }
+
+.event-brand { position:sticky; top:8px; z-index:20; display:flex; align-items:center; gap:12px; padding:8px 12px; margin:0 0 20px; border:1px solid var(--line); border-radius:12px; background:#fffdf8; box-shadow:0 3px 12px #203e3410; }
+.event-brand img { display:block; width:76px; height:48px; flex:0 0 76px; object-fit:contain; }
+.event-brand span { font-weight:700; font-size:14px; line-height:1.3; overflow-wrap:anywhere; min-width:0; }
+.results-dashboard .award { border-radius:20px; padding:clamp(22px,4vw,38px); box-shadow:0 8px 24px #203e3414; }
+.results-dashboard .award.winner { background:radial-gradient(ellipse at top right,#fff1bc,#e2f3e9 70%); border:2px solid #c69b42; }
+.results-dashboard .award.swill { background:linear-gradient(135deg,#fff5e6,#f4e3d4); border:2px solid #bd824e; }
+.results-dashboard .award .award-mark { display:flex; margin:12px 0; }
+.results-dashboard .award .cabinet-icon { width:96px; height:96px; flex-basis:96px; filter:drop-shadow(0 5px 5px #6f4e2426); }
+.results-dashboard .award .award-title { font-size:18px; font-weight:700; color:inherit; }
+.results-dashboard .award h2, .results-dashboard .award .result-person { font-size:clamp(23px,3vw,32px); line-height:1.25; font-weight:700; }
+.results-dashboard .award .result-person { display:flex; align-items:center; white-space:normal; gap:12px; }
+.results-dashboard .revealed-cup, .results-dashboard .revealed-bottle-name, .results-dashboard .revealed-owner-name { font-size:1rem; line-height:1.4; font-weight:700; color:#18372c; }
+@media(max-width:600px) { .event-brand { top:0; gap:10px; padding:8px 10px; margin-bottom:16px; } .event-brand img { width:56px; height:40px; flex-basis:56px; } .event-brand span { font-size:13px; } }
+
+.results-dashboard .award .result-person > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.results-dashboard .bottle-reveal-owner .result-person { font-size:1rem; font-weight:700; }
