@@ -81,12 +81,13 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
         {group.status === "open" && <button disabled={busy || submitted !== event.tasterCount} onClick={() => confirm({ type: "close", groupId: group.id })}>Close round & show comparison</button>}
         {group.status === "closed" && nextFlight && <button disabled={busy} onClick={() => setSelectedId(nextFlight.id)}>Go to next flight</button>}
         {allClosed && stage === event.phase && !pendingTie && event.phase !== "final" && <button disabled={busy} onClick={() => send({ type: "advance" })}>Prepare {roundTitle(event, stage === "opening" && event.plan.semifinal.length ? "semifinal" : "final")}</button>}
-        {allClosed && stage === "final" && event.phase === "final" && !pendingTie && <button disabled={busy} onClick={() => send({ type: "finish" })}>Finalize results & check ties</button>}
+        {allClosed && stage === "final" && event.phase === "final" && !pendingTie && <button disabled={busy} aria-describedby="host-final-preview-note" onClick={() => send({ type: "finish" })}>Host-only results &amp; tie check</button>}
         {pendingTie && pendingTie.stage !== stage && <button disabled={busy} onClick={() => onSection(pendingTie.stage)}>Go to required tie-break</button>}
         {stage === "final" && event.phase === "complete" && !event.revealed && <button disabled={busy} onClick={() => confirm({ type: "reveal" })}>Reveal cups, bottles & awards</button>}
         {stage === "final" && event.revealed && <button onClick={onResults}>View final results</button>}
         {stage !== hostFocus(event) && !pendingTie && event.phase !== "complete" && <button className="secondary" onClick={() => onSection(hostFocus(event))}>Go to current round</button>}
       </div>
+      {allClosed && stage === "final" && event.phase === "final" && !pendingTie && <p id="host-final-preview-note" className="fine">Tasters stay blind. Announce the results first, then choose Reveal when ready.</p>}
       <progress max={event.tasterCount} value={submitted} aria-label={`${submitted} of ${event.tasterCount} tasters submitted`} />
       <p className="host-progress-counts"><span className="host-status-done">☑ {submitted} submitted</span><span className="host-status-started">● {started} in progress</span><span className="host-status-waiting">✕ {waiting} not started</span></p>
       <p className="fine">In progress means the taster has begun entering their ballot. Submitted ballots can be revised until you close the round.</p>

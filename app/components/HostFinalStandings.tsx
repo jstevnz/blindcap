@@ -11,7 +11,7 @@ export default function HostFinalStandings({ event, busy, onReveal, onResults }:
   return <section className="panel host-final-standings" aria-labelledby="host-final-heading">
     <p className="eyebrow">{event.revealed ? "FINAL RESULTS" : "PRIVATE HOST PREVIEW"}</p>
     <h2 id="host-final-heading">Final rankings · all {rows.length} bourbons</h2>
-    <p>{event.revealed ? "The full field, from first place to last." : "Make your announcement with the full standings below. Tasters still see anonymous cups until you reveal the results."}</p>
+    <p>{event.revealed ? "The full field, from first place to last." : "Host only. Announce the results when ready, then choose Reveal to show tasters."}</p>
 
     <ol className="host-final-list" aria-label="Final bourbon rankings">
       {rows.map(row => {
