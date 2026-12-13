@@ -1,4 +1,16 @@
-export default function AwardIcon({ kind }: {kind:"winner"|"swill"}) {
+export default function AwardIcon({ kind }: {kind:"winner"|"swill"|"pepsi-miss"}) {
+  if(kind === "pepsi-miss")return <svg className="cabinet-icon" viewBox="0 0 80 80" role="img" aria-label="Pepsi can crossed out with a red circle and slash">
+    <rect x="23" y="12" width="34" height="57" rx="7" fill="#1455a0" stroke="#123b6d" strokeWidth="2" />
+    <ellipse cx="40" cy="13" rx="16" ry="4" fill="#c9d1db" stroke="#66798e" strokeWidth="2" />
+    <ellipse cx="40" cy="14" rx="6" ry="1.5" fill="#71849a" />
+    <path d="M27 65q13 5 26 0" fill="none" stroke="#d6e0ec" strokeWidth="2" />
+    <circle cx="40" cy="36" r="12" fill="white" />
+    <path d="M28 35a12 12 0 0 1 24 0q-10-5-24 0" fill="#e5353e" />
+    <path d="M28 39q14 4 24-1a12 12 0 0 1-24 1" fill="#1663b2" />
+    <text x="40" y="57" textAnchor="middle" fill="white" fontSize="7" fontWeight="700" fontFamily="Arial, sans-serif">PEPSI</text>
+    <circle cx="40" cy="40" r="33" fill="none" stroke="#d32f36" strokeWidth="5" />
+    <path d="M17 17 63 63" stroke="#d32f36" strokeWidth="5" strokeLinecap="round" />
+  </svg>;
   return <svg className="cabinet-icon" viewBox="0 0 80 80" role="img" aria-label={kind === "winner" ? "Gold trophy" : "Bronze medal with ribbon"}>
     {kind === "winner" ? <>
       <path d="M25 14h30v19c0 13-7 21-15 21S25 46 25 33z" fill="#d3a344" stroke="#8c6420" strokeWidth="3" />

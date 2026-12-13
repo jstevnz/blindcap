@@ -42,6 +42,7 @@ type Award = {
   swillAward: string;
   wins: number;
   swills: number;
+  pepsiMisses?: number;
 };
 
 export default function MemberPortal({
@@ -78,7 +79,7 @@ export default function MemberPortal({
       }
       if (invited.status === "fulfilled") setInvitations(invited.value.invitations);
       if (achievements.status === "fulfilled") {
-        setAwards(achievements.value.achievements.filter((award: Award) => award.wins > 0 || award.swills > 0));
+        setAwards(achievements.value.achievements.filter((award: Award) => award.wins > 0 || award.swills > 0 || (award.pepsiMisses ?? 0)>0));
       }
       setLoading(false);
     });
@@ -219,6 +220,7 @@ export default function MemberPortal({
                     <a href={award.eventId ? `/event/${award.eventId}` : `/events?series=${award.seriesId}`}>{award.title}</a>
                     {award.wins > 0 && <small>{award.winnerAward} · {award.wins}</small>}
                     {award.swills > 0 && <small>{award.swillAward} · {award.swills}</small>}
+                    {(award.pepsiMisses ?? 0)>0 && <small>“Pepsi Miss” Award · {award.pepsiMisses}</small>}
                   </li>
                 ))}
               </ul>
@@ -255,6 +257,7 @@ export default function MemberPortal({
             {awards?.length ? <div className="portal-award-totals">
               {awards.reduce((total, award) => total + award.wins, 0) > 0 && <div><AwardIcon kind="winner" /><span><strong>{awards.reduce((total, award) => total + award.wins, 0)}</strong> Tumbler {awards.reduce((total, award) => total + award.wins, 0) === 1 ? "win" : "wins"}</span></div>}
               {awards.reduce((total, award) => total + award.swills, 0) > 0 && <div><AwardIcon kind="swill" /><span><strong>{awards.reduce((total, award) => total + award.swills, 0)}</strong> Swill {awards.reduce((total, award) => total + award.swills, 0) === 1 ? "Award" : "Awards"}</span></div>}
+              {awards.reduce((total, award) => total + (award.pepsiMisses ?? 0), 0) > 0 && <div><AwardIcon kind="pepsi-miss" /><span><strong>{awards.reduce((total,award)=>total+(award.pepsiMisses ?? 0),0)}</strong> Pepsi Miss {awards.reduce((total,award)=>total+(award.pepsiMisses ?? 0),0)===1?"Award":"Awards"}</span></div>}
             </div> : <p className="fine">{awards ? "Your trophy cabinet is ready for your first award." : "View your history and trophy cabinet."}</p>}
           </LoadingLink>
           )}

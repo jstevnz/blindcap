@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import AwardIcon from "./AwardIcon";
 import { request } from "@/lib/browser";
-type Award = {id:string;seriesId:string|null;eventId:string|null;title:string;year:number;kind:"winner"|"swill";awardName:string;bottle:string};
+import type {CabinetAward as Award} from "@/lib/icebreaker-awards";
 
 export default function ProfileAchievements() {
   const [rows,setRows]=useState<Award[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true);
@@ -11,7 +11,7 @@ export default function ProfileAchievements() {
     {loading && <p>Loading your awards…</p>}
     {!loading && !rows.length && !error && <p>Your awards appear here when event results are revealed or historical records are connected to your profile.</p>}
     <div className="trophy-cabinet">{rows.map(award=><article key={award.id} className={`cabinet-award ${award.kind}`}>
-      <AwardIcon kind={award.kind} /><div><p className="eyebrow">{award.kind === "winner" ? "FIRST PLACE" : "SWILL AWARD"}</p><h3>{award.awardName}</h3>
+      <AwardIcon kind={award.kind} /><div><p className="eyebrow">{award.kind === "winner" ? "FIRST PLACE" : award.kind === "pepsi-miss" ? "ICE BREAKER AWARD" : "SWILL AWARD"}</p><h3>{award.awardName}</h3>
       <p><a href={award.eventId ? `/event/${award.eventId}` : `/events?series=${award.seriesId}`}>{award.title}</a> · <strong>{award.year}</strong></p><p className="fine">{award.bottle}</p></div>
     </article>)}</div>
     {error && <p role="alert">{error}</p>}

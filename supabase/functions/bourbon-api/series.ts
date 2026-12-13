@@ -1,3 +1,4 @@
+import {isSteveBarth,missedPepsi,editHistoricalPepsiMiss,PEPSI_MISS_AWARD,type CabinetAward} from "./icebreaker-awards.ts";
 import {profileName} from "./names.ts";
 import { newIcebreaker } from "./icebreaker.ts";
 import {canDeleteEvent} from "./event-management.ts";
@@ -149,7 +150,7 @@ export async function seriesAction(
         canOpen: ev?.ownerId === a.id || ids.includes(e.event_id),
         phase: ev?.phase ?? "complete",
         revealed: ev ? ev.revealed : true,
-        entries:entries?.map(entry=>({...entry,name:canonical.get(entry.profileId ?? "") ?? entry.name})) ?? null,
+        entries:entries?.map(entry=>({...entry,name:canonical.get(entry.profileId ?? "") ?? entry.name,...(ev && entry.profileId && missedPepsi(ev,entry.profileId,canonical.get(entry.profileId) ?? entry.name)?{pepsiMiss:true}:{})})) ?? null,
       };
     });
     return {
@@ -170,9 +171,24 @@ export async function seriesAction(
     }
     return {records};
   }
+  if(input.operation === "icebreaker-history") {
+    if(!global)throw new Error("Only the site owner can edit participant Ice Breaker history.");
+    const target=await getProfile(db,String(input.profileId ?? ""));
+    if(!target || !isSteveBarth(profileName(target)))throw new Error("Choose Steve Barth’s profile.");
+    const records=[];
+    for(const series of visible.filter(manage)) {
+      const d=await detail(series);
+      for(const edition of d.editions) {
+        if(edition.eventId)continue;
+        const own=edition.entries?.find(row=>row.profileId===target.id);
+        if(own)records.push({seriesId:series.id,title:series.title,editionId:edition.id,year:edition.year,revision:edition.revision,missed:!!own.pepsiMiss});
+      }
+    }
+    return {records};
+  }
   if (input.operation === "achievements") {
-    const data = [];
-    const awards: { id:string; seriesId:string|null; eventId:string|null; title:string; year:number; kind:"winner"|"swill"; awardName:string; bottle:string }[] = [];
+    const data: {seriesId:string|null;eventId?:string;title:string;winnerAward:string;swillAward:string;wins:number;swills:number;pepsiMisses?:number}[] = [];
+    const awards: CabinetAward[] = [];
     for (const s of visible) {
       const d = await detail(s);
       const row = d.leaderboard.find((r) => r.profileId === a.id);
@@ -180,17 +196,25 @@ export async function seriesAction(
       for (const edition of d.editions) {
         const own = edition.entries?.find(entry => entry.profileId === a.id && entry.award);
         if (own?.award) awards.push({ id:`series:${s.id}:${edition.year}:${own.award}`, seriesId:s.id, eventId:edition.eventId, title:s.title, year:edition.year, kind:own.award, awardName:own.award === "winner" ? s.winner_award : s.swill_award, bottle:own.bottle });
+        const ice=edition.entries?.find(entry=>entry.profileId===a.id && entry.pepsiMiss);
+        if(!edition.eventId && ice && isSteveBarth(profileName(p ?? {})))awards.push({id:`series:${s.id}:${edition.year}:pepsi-miss`,seriesId:s.id,eventId:null,title:s.title,year:edition.year,kind:"pepsi-miss",awardName:PEPSI_MISS_AWARD,bottle:"Missed Pepsi in the Ice Breaker"});
       }
     }
     const [{data:events,error:eventsError},{data:editions,error:editionsError}] = await Promise.all([
       db.from("bourbon_events").select("id,state,created_at"),
-      db.from("bourbon_editions").select("event_id"),
+      db.from("bourbon_editions").select("event_id,series_id,year"),
     ]);
     check(eventsError || editionsError);
     const linked = new Set((editions ?? []).map(edition => edition.event_id));
     for (const row of events ?? []) {
-      if (linked.has(row.id)) continue;
       const event = row.state as Event;
+      const edition=(editions ?? []).find(edition=>edition.event_id===row.id);
+      const series=edition ? visible.find(series=>series.id===edition.series_id) : undefined;
+      if(missedPepsi(event,a.id,profileName(p ?? {})) && (!edition || series)) {
+        const year=edition?.year ?? new Date(row.created_at).getUTCFullYear();
+        if(Number.isFinite(year))awards.push({id:series?`series:${series.id}:${year}:pepsi-miss`:`event:${row.id}:pepsi-miss`,seriesId:series?.id ?? null,eventId:row.id,title:series?.title ?? event.title,year,kind:"pepsi-miss",awardName:PEPSI_MISS_AWARD,bottle:"Missed Pepsi in the Ice Breaker"});
+      }
+      if (linked.has(row.id)) continue;
       if (event.phase !== "complete" || !event.revealed) continue;
       const own = revealedEntries(event)?.find(entry => entry.profileId === a.id && entry.award);
       if (!own?.award) continue;
@@ -198,6 +222,11 @@ export async function seriesAction(
       if (!Number.isFinite(year)) continue;
       awards.push({ id:`event:${row.id}:${own.award}`, seriesId:null, eventId:row.id, title:event.title, year, kind:own.award, awardName:own.award === "winner" ? "The Yorktown Tumbler" : "The Swill Award", bottle:own.bottle });
       data.push({ seriesId:null, eventId:row.id, title:event.title, winnerAward:"The Yorktown Tumbler", swillAward:"The Swill Award", wins:Number(own.award === "winner"), swills:Number(own.award === "swill") });
+    }
+    for(const award of awards.filter(award=>award.kind === "pepsi-miss")) {
+      let row=data.find(row=>award.seriesId ? row.seriesId===award.seriesId : row.eventId===award.eventId);
+      if(!row){row={seriesId:award.seriesId,eventId:award.eventId ?? undefined,title:award.title,winnerAward:"The Yorktown Tumbler",swillAward:"The Swill Award",wins:0,swills:0};data.push(row);}
+      row.pepsiMisses=(row.pepsiMisses ?? 0)+1;
     }
     awards.sort((a,b) => b.year-a.year || a.title.localeCompare(b.title));
     return { achievements: data, awards };
@@ -210,6 +239,21 @@ export async function seriesAction(
     throw new Error(
       "Only the series creator or site owner can manage its history and editions.",
     );
+  if(input.operation === "save-icebreaker-history") {
+    const target=await getProfile(db,String(input.profileId ?? ""));
+    if(!target || target.status !== "active" || !isSteveBarth(profileName(target)))throw new Error("Choose Steve Barth’s approved profile.");
+    if(!Number.isInteger(input.revision))throw new Error("Reload this historical year before saving.");
+    const {data:edition,error:editionError}=await db.from("bourbon_editions").select("*").eq("id",input.editionId).eq("series_id",s.id).is("event_id",null).maybeSingle();
+    check(editionError);
+    if(!edition || edition.revision!==input.revision)throw new Error("History changed. Reload before editing again.");
+    const {data:people,error:peopleError}=await db.from("bourbon_series_people").select("id").eq("series_id",s.id).eq("profile_id",target.id);
+    check(peopleError);
+    const entries=editHistoricalPepsiMiss(edition.historical_entries,(people ?? []).map(person=>person.id),input.missed);
+    const {data:saved,error:saveError}=await db.from("bourbon_editions").update({historical_entries:entries,revision:edition.revision+1}).eq("id",edition.id).eq("series_id",s.id).is("event_id",null).eq("revision",input.revision).select("id").maybeSingle();
+    check(saveError);
+    if(!saved)throw new Error("History changed. Reload before editing again.");
+    return {saved:true,revision:edition.revision+1};
+  }
   if (input.operation === "rename-awards") {
     if (typeof input.winnerAward !== "string" || typeof input.swillAward !== "string") {
       throw new Error("Enter both award names.");
@@ -344,6 +388,10 @@ export async function seriesAction(
         (await getProfile(db, r.profileId))?.status !== "active"
       )
         throw new Error("Select an approved member.");
+      if(r.pepsiMiss && r.profileId) {
+        const recipient=await getProfile(db,r.profileId);
+        if(!recipient || !isSteveBarth(profileName(recipient)))throw new Error("Connect the Pepsi Miss result to Steve Barth’s profile.");
+      }
       let person = existing;
       if (!person) {
         const { data, error } = await db

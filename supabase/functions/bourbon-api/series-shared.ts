@@ -1,5 +1,7 @@
+import {isSteveBarth} from "./icebreaker-awards.ts";
 import { results, type Event } from "./engine.ts";
 export type HistoryEntry = {
+  pepsiMiss?: boolean;
   cupNumber?: number;
   cups?: Partial<Record<"opening" | "semifinal" | "final", number>>;
   personId: string;
@@ -62,7 +64,10 @@ export function historyEntries(value: unknown) {
       throw new Error("Placements must be whole numbers from 1 to 100.");
     if (r.award && !["winner", "swill"].includes(r.award))
       throw new Error("Choose a valid award.");
+    if(r.pepsiMiss !== undefined && typeof r.pepsiMiss !== "boolean")throw new Error("Choose whether Steve missed Pepsi.");
+    if(r.pepsiMiss && !isSteveBarth(name))throw new Error("The Pepsi Miss Award is for Steve Barth.");
     return {
+      ...(r.pepsiMiss ? {pepsiMiss:true} : {}),
       name,
       bottle,
       ...bottleDetails(r),

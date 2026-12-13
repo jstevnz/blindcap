@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import PepsiMissHistory from "@/app/components/PepsiMissHistory";
+import {isSteveBarth} from "@/lib/icebreaker-awards";
 import Avatar from "@/app/components/Avatar";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import LoadingLink from "@/app/components/LoadingLink";
@@ -116,6 +118,7 @@ export default function ParticipantProfilePage() {
           {profile.status === "pending" && <LoadingLink href={`/members?review=${id}#review-${id}`}>Review this signup →</LoadingLink>}
         </section>
       )}
+      {profile && isSteveBarth([profile.firstName,profile.lastName].join(" ")) && <PepsiMissHistory profileId={profile.id} />}
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
       {!profile && error && <button type="button" onClick={() => setReload((value) => value + 1)}>Try again</button>}

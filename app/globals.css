@@ -1721,3 +1721,7 @@ body:has(.member-portal) > footer {
 .portal-feature .portal-other-events a { color:#fffaf0; display:inline-block; padding:8px 0; }
 .portal-feature .portal-other-events small { color:#e6e3d5; }
 .portal-pending-invite .eyebrow { color:var(--gold); }
+
+.cabinet-award.pepsi-miss { background:#f2f6fc; border-color:#b4c9e2; }
+.cabinet-award.pepsi-miss .eyebrow { color:#a52731; }
+.pepsi-history-row { border-top:1px solid var(--line); padding-top:16px; margin-top:16px; }

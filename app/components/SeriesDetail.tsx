@@ -1,11 +1,13 @@
 "use client";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
+import {isSteveBarth} from "@/lib/icebreaker-awards";
 import EventTypePicker from "@/app/components/EventTypePicker";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
 import MemberPicker from "@/app/components/MemberPicker";
 import SeriesLogoEditor from "@/app/components/SeriesLogo";
 type Entry = {
+  pepsiMiss?: boolean;
   cupNumber?: number;
   cups?: Partial<Record<"opening" | "semifinal" | "final", number>>;
   personId?: string;
@@ -300,7 +302,8 @@ export default function SeriesPage() {
                                   ? detail.winnerAward
                                   : r.award === "swill"
                                     ? detail.swillAward
-                                    : "—"}
+                                    : r.pepsiMiss ? "" : "—"}
+                                {r.pepsiMiss && <small>“Pepsi Miss” Award</small>}
                               </td>
                             </tr>
                           ))}
@@ -564,6 +567,7 @@ export default function SeriesPage() {
                           <option value="swill">{detail.swillAward}</option>
                         </select>
                       </label>
+                      {(isSteveBarth(r.name) || r.pepsiMiss) && <label className="checkbox-label"><input type="checkbox" checked={!!r.pepsiMiss} onChange={event=>setEntries(rows=>rows.map((row,j)=>i===j?{...row,pepsiMiss:event.target.checked}:row))} /><span>Steve missed Pepsi in this year’s Ice Breaker · “Pepsi Miss” Award</span></label>}
                       {entries.length > 2 && (
                         <button
                           type="button"
