@@ -1,4 +1,5 @@
 "use client";
+import HistoryStandings from "./HistoryStandings";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
@@ -16,7 +17,7 @@ type History = {
   } | null;
 
 };
-type Historical={seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{bottle:string;award?:string};entries:{name:string;bottle:string;place?:number;award?:string}[]};
+type Historical={seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{personId?:string;bottle:string;award?:string};entries:{personId?:string;name:string;bottle:string;proof?:number;place?:number;award?:string}[]};
 export default function TastingHistory() {
   const [upcoming,setUpcoming]=useState<{id:string;title:string;phase:string;ownBottle?:{name:string;distillery?:string;proof?:number}|null}[]>([]),[historical,setHistorical]=useState<Historical[]>([]),[loading,setLoading]=useState(true);
   const [history, setHistory] = useState<History[]>([]),
@@ -45,7 +46,7 @@ export default function TastingHistory() {
         {loading&&<BlindcapLoading label="Loading your history…" />}
         {upcoming.map(e=><a className="event-link" key={e.id} href={`/event/${e.id}`}><strong>{e.title}</strong><span>{e.phase==="setup"?"Complete event profile":"Open event"} →</span>{e.ownBottle&&<small>Your bottle: {e.ownBottle.name}{e.ownBottle.proof?` · ${e.ownBottle.proof} proof`:""}</small>}</a>)}
         {!loading&&!history.length&&!historical.length&&!upcoming.length&&<p>Your participated events will appear here. Revealed results and recorded historical years are saved here.</p>}
-        {historical.map(h=><details key={`${h.seriesId}:${h.year}`}><summary>{h.title} · {h.year}</summary><p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>{h.own.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}<p><a href={`/events?series=${h.seriesId}`}>Open series, participants & outcomes →</a></p><ul>{h.entries.map((e,i)=><li key={i}>{e.name} · {e.bottle||"Bottle not recorded"}{e.place?` · Place ${e.place}`:""}{e.award?` · ${e.award==="winner"?h.winnerAward:h.swillAward}`:""}</li>)}</ul></details>)}
+        {historical.map(h=><details key={`${h.seriesId}:${h.year}`}><summary>{h.title} · {h.year}</summary><p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>{h.own.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}<p><a href={`/events?series=${h.seriesId}`}>Open series, participants & outcomes →</a></p><HistoryStandings entries={h.entries.map(e=>({...e,id:e.personId,mine:!!e.personId&&e.personId===h.own.personId}))} winnerAward={h.winnerAward} swillAward={h.swillAward}/></details>)}
         {history.map((h) => (
           <details key={h.id}>
             <summary>
@@ -72,13 +73,7 @@ export default function TastingHistory() {
               ].map(({ label, row }) => row && <p key={label}><strong>{label}: {row.ownerName}</strong><br />{row.bottleName}</p>)}
             </div>
             <h3>Final participant & bottle rankings</h3>
-            <div className="table-scroll"><table>
-              <thead><tr><th>Final place</th><th>Participant</th><th>Bottle brought</th><th>Overall score</th></tr></thead>
-              <tbody>{[...h.results].sort((a,b)=>a.place-b.place).map(r => {
-                const mine = h.bottle?.result?.bottleId === r.bottleId;
-                return <tr key={r.bottleId} className={mine ? "history-own-result" : undefined}><td><strong>#{r.place}</strong></td><td>{r.ownerName}{mine && <small>Your bottle</small>}</td><td>{r.bottleName}</td><td>{r.score.toFixed(2)}</td></tr>;
-              })}</tbody>
-            </table></div>
+            <HistoryStandings entries={h.results.map(r=>({id:r.bottleId,name:r.ownerName,bottle:r.bottleName,proof:r.proof,place:r.place,score:r.score,mine:h.bottle?.result?.bottleId===r.bottleId,award:r.place===1?"winner":r.place===h.results.length?"swill":undefined}))}/>
             <p className="fine">Individual preferences and the group’s rankings are preserved with this event’s full results.</p>
           </details>
         ))}

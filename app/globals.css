@@ -1747,3 +1747,26 @@ body:has(.member-portal) > footer {
 
 .results-dashboard .award .result-person > span:last-child { min-width:0; overflow-wrap:anywhere; }
 .results-dashboard .bottle-reveal-owner .result-person { font-size:1rem; font-weight:700; }
+
+/* Compact final standings shared by imported years and completed events. */
+.history-standings { list-style:none; padding:0; margin:20px 0; display:grid; gap:12px; }
+.history-standing { display:grid; grid-template-columns:70px minmax(0,1fr) auto; gap:20px; align-items:start; padding:20px; background:#fff; color:#203c33; border:1px solid #d8ded8; border-radius:14px; }
+.history-standing-place { display:grid; gap:6px; }
+.history-standing-place>strong { font-size:1.65rem; line-height:1.2; }
+.history-standing-identity { display:grid; gap:8px; min-width:0; overflow-wrap:anywhere; }
+.history-standing-name { font-size:1.12rem; }
+.history-standing-bottle { line-height:1.5; color:#394d45; }
+.history-standing-numbers { display:flex; gap:20px; text-align:right; }
+.history-standing-numbers>span { display:grid; gap:8px; }
+.history-standing-numbers small { color:#57695f; }
+.history-standing-own { font-size:.8rem; font-weight:700; color:#2a6351; }
+.history-standing-winner { background:#fff9e8; border:2px solid #bd9137; }
+.history-standing-swill { background:#fcf0e7; border:2px solid #bd824e; }
+.history-standing-award { display:flex; align-items:center; gap:8px; font-size:.9rem; }
+.history-standing-award .cabinet-icon { width:32px; height:36px; flex:none; }
+@media(max-width:600px) {
+ .history-standing { grid-template-columns:44px minmax(0,1fr); gap:12px; padding:14px; }
+ .history-standing-place .fine { font-size:.7rem; }
+ .history-standing-numbers { grid-column:2; text-align:left; gap:24px; }
+ .history-standing-numbers>span { display:flex; gap:8px; align-items:baseline; }
+}
