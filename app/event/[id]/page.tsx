@@ -149,14 +149,14 @@ export default function EventPage({
       }
       setNotice(
         c.type === "ballot"
-          ? "Ballot saved. You can revise it until the group closes."
+          ? ""
           : "Saved.",
       );
       if (c.type === "setup") initialized.current = false;
     } catch (x) {
       setError((x as Error).message);
       await load().catch(() => {});
-      if(c.type === "roster-save")throw x;
+      if(c.type === "roster-save" || c.type === "ballot")throw x;
     } finally {
       setBusy(false);
       setConfirm(null);
@@ -968,6 +968,11 @@ function Ballot({
       })),
   );
   const [ready, setReady] = useState(false);
+  const [editing,setEditing]=useState(!g.myBallot);
+  const receivedKey=JSON.stringify(g.myBallot?.entries??null);
+  useEffect(()=>{if(g.myBallot){setEntries(g.myBallot.entries);setEditing(false);}},[receivedKey]);
+  const submitted=!!g.myBallot&&!editing;
+  const locked=g.status!=="open"||submitted;
   const startedReported = useRef(!!g.myBallot);
   const startedReporting = useRef(false);
   function markStarted() {
@@ -982,7 +987,7 @@ function Ballot({
   useEffect(() => {
     try {
       const draft = localStorage.getItem(storageKey);
-      if (draft) {
+      if (draft && !g.myBallot) {
         const parsed = JSON.parse(draft);
         if (
           Array.isArray(parsed) &&
@@ -1028,10 +1033,10 @@ function Ballot({
     ) && (decisionRound || new Set(entries.map(x => x.rank)).size === entries.length);
   return (
     <form
-      onSubmit={(ev) => {
+      onSubmit={async (ev) => {
         ev.preventDefault();
-        if (!valid) return;
-        send({
+        if (!valid || busy || locked) return;
+        try { await send({
           type: "ballot",
           groupId: g.id,
           entries: entries.map((x) =>
@@ -1039,7 +1044,7 @@ function Ballot({
               ? { ...x, aroma: 1, flavor: 1, smoothness: 1, enjoyment: 1 }
               : x,
           ),
-        });
+        }); setEditing(false); } catch { /* Parent displays the save error; keep edits available. */ }
       }}
     >
       <div className="row-between">
@@ -1070,7 +1075,7 @@ function Ballot({
       {[...entries]
         .sort((a, b) => cupNumber(a.bottleId) - cupNumber(b.bottleId))
         .map((x) => (
-          <fieldset className="bottle-card" key={x.bottleId}>
+          <fieldset className="bottle-card" key={x.bottleId} disabled={busy||locked}>
             <legend>
               Cup <span className="bottle-number">
                 {String(cupNumber(x.bottleId)).padStart(2, "0")}
@@ -1155,21 +1160,12 @@ function Ballot({
             </label>}
           </fieldset>
         ))}
-      <div className="submit-bar">
-        <p>
-          {valid
-            ? "Every pour has its place. Ready when you are."
-            : decisionRound ? "Complete all four ratings and choose Another Round or Pass for every pour." : "Complete every score and use each rank once."}
-          <small>Your draft stays on this device until you submit.</small>
+      <div className={`submit-bar${submitted?" ballot-submitted":""}`}>
+        <p role="status" aria-live="polite">
+          {g.status!=="open"?"Submissions are closed for this round.":submitted?"Submitted. Your picks are saved for this round.":valid?editing&&g.myBallot?"Editing your picks. Resubmit to save your changes.":"Every pour has its place. Ready when you are.":decisionRound?"Complete all four ratings and choose Another Round or Pass for every pour.":"Complete every score and use each rank once."}
+          {!submitted&&g.status==="open"&&<small>Your draft stays on this device until you submit.</small>}
         </p>
-        <button disabled={busy || !valid}>
-          {busy
-            ? "Saving…"
-            : g.myBallot
-              ? "Update my ballot"
-              : "Submit my ballot"}{" "}
-          <span>↗</span>
-        </button>
+        {submitted?<div className="ballot-submit-actions"><button type="button" disabled className="ballot-submitted-label">✓ SUBMITTED</button>{g.status==="open"&&<button type="button" className="secondary" disabled={busy} onClick={()=>setEditing(true)}>Edit picks</button>}</div>:<button disabled={busy||!valid||locked}>{busy?"Saving…":g.status!=="open"?"Submissions closed":g.myBallot?"Resubmit picks":"Submit my ballot"}</button>}
       </div>
     </form>
   );

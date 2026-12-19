@@ -1835,3 +1835,8 @@ body:has(.member-portal) > footer {
 .host-preparation details { padding:14px 0; border-top:1px solid #d8d6c8; }
 .host-preparation summary { font-weight:700; cursor:pointer; }
 .host-preparation li { padding:8px 0; line-height:1.5; }
+
+.ballot-submitted { background:#edf5ed; border:1px solid #c8d8c7; border-radius:12px; padding:18px; }
+.ballot-submit-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.ballot-submitted-label:disabled { opacity:1; background:#e1e5e0; color:#425548; border-color:#b9c3b9; cursor:default; }
+@media(max-width:600px) { .ballot-submit-actions { width:100%; } .ballot-submit-actions button { flex:1; } }
