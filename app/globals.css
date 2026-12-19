@@ -1830,3 +1830,8 @@ body:has(.member-portal) > footer {
 .portal-reveals .portal-reveal-link small { font-size:.8rem; margin-top:4px; line-height:1.4; }
 .portal-reveals .portal-reveal-logo { width:44px; height:44px; flex-basis:44px; }
 @media(max-width:720px) { .portal-recap-row { grid-template-columns:1fr; align-items:start; } .portal-reveals .portal-list { flex:initial; } }
+
+.host-preparation { border:2px solid #af8a44; background:#fffaf0; scroll-margin-top:90px; }
+.host-preparation details { padding:14px 0; border-top:1px solid #d8d6c8; }
+.host-preparation summary { font-weight:700; cursor:pointer; }
+.host-preparation li { padding:8px 0; line-height:1.5; }

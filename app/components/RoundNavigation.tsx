@@ -22,7 +22,7 @@ export default function RoundNavigation({ event, selected, onSelect, host = fals
     {event.icebreaker && <button type="button" disabled={event.phase === "setup"} aria-pressed={!revealSelected && selected === "icebreaker"} onClick={() => onSelect("icebreaker")}><span className={event.icebreaker.status === "revealed" ? "host-round-check" : "host-status-started"} aria-hidden="true">{event.icebreaker.status === "revealed" ? "☑" : "●"}</span><span className="round-menu-label">Ice Breaker<small>{event.icebreaker.status === "revealed" ? "Results ready" : event.icebreaker.status === "open" ? "Tasting" : "Before Round 1"}</small></span></button>}
     {eventRounds(event).map(round => {
       const complete = roundComplete(event, round.id);
-      const available = event.groups.some(group => group.stage === round.id);
+      const available = event.phase !== "setup" && event.groups.some(group => group.stage === round.id);
       const status = complete ? "Complete" : focus === round.id ? "Current" : available ? "Available" : "Upcoming";
       return <button type="button" key={round.id} disabled={!available || (!!event.icebreaker && event.icebreaker.status !== "revealed")} aria-pressed={!revealSelected && selected === round.id}
         aria-current={focus === round.id ? "step" : undefined} onClick={() => onSelect(round.id)}>

@@ -428,6 +428,17 @@ function finish(e: Event) {
   if (!pending) e.phase = "complete";
 }
 export type Command = { type: string; [key: string]: unknown };
+export function preparePours(e: Event) {
+  if(e.workflowVersion!==2||e.phase!=="setup")return false;
+  const count=eventSize(e);
+  const ready=e.participants.length===count&&e.bottles.length===count&&e.participants.every(p=>e.bottles.some(b=>b.ownerId===p.id&&b.name&&b.distillery&&b.proof));
+  if(!ready){const changed=e.groups.length>0;e.groups=[];return changed;}
+  const existing=e.groups.flatMap(g=>g.bottleIds);
+  if(existing.length===count&&new Set(existing).size===count&&e.bottles.every(b=>existing.includes(b.id)))return false;
+  const plan=tournamentPlan(count,e.scoringVersion),ids=shuffle(e.bottles.map(b=>b.id));let offset=0;
+  e.groups=plan.opening.length?plan.opening.map((size,i)=>{const g=group("opening",i,ids.slice(offset,offset+size),e.scoringVersion);offset+=size;return g;}):[group("final",0,ids,e.scoringVersion)];
+  return true;
+}
 export function applyCommand(original: Event, actor: Actor, c: Command): Event {
   assert(authorized(original, actor), "You are not invited to this event.");
   const e = structuredClone(original);
@@ -446,7 +457,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
     const previous=e.bottles.find(b=>b.ownerId===seat.id);
     e.bottles=e.bottles.filter(b=>b.ownerId!==seat.id);
     e.bottles.push({id:previous?.id??randomUUID(),ownerId:seat.id,number:(seat.slot??e.participants.indexOf(seat))+1,name,distillery,proof});
-    e.revision++;return e;
+    preparePours(e);e.revision++;return e;
   }
 
   e.tasterCount = count;
@@ -627,6 +638,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           `Save all ${count} tasters and bottles first.`,
         );
         if(e.workflowVersion===2)assert(e.rosterInvited&&e.participants.length===count&&e.participants.every(p=>p.accountId)&&e.bottles.every(b=>b.name&&b.distillery&&b.proof),"Every participant must join and complete their bottle before preparation.");
+        if(!e.groups.length){
         const plan = tournamentPlan(count, e.scoringVersion),
           ids = shuffle(e.bottles.map((b) => b.id));
         let offset = 0;
@@ -637,7 +649,8 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
               return g;
             })
           : [group("final", 0, ids)];
-        e.phase = plan.opening.length ? "opening" : "final";
+        }
+        e.phase = e.groups[0].stage;
         break;
       }
       case "open": {
@@ -704,6 +717,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
         throw new Error("Unknown action.");
     }
   }
+  preparePours(e);
   e.revision++;
   return e;
 }

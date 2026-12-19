@@ -70,8 +70,8 @@ export default function EventPage({
     if (!hostRestored.current && data.admin) {
       let stored: string | null = null;
       try { stored = localStorage.getItem(`blindcap:host-view:${id}`); } catch {}
-      setHostSection(resumeHostSection(data, stored, new URLSearchParams(window.location.search).get("resume") === "current"));
-      setTab(data.revealed ? "results" : "host");
+      setHostSection(new URLSearchParams(window.location.search).has("pourSheet") ? "edit" : resumeHostSection(data, stored, new URLSearchParams(window.location.search).get("resume") === "current"));
+      setTab(new URLSearchParams(window.location.search).has("pourSheet") ? "host" : data.revealed ? "results" : "host");
       hostRestored.current = true;
     }
     setEvent((prev) => (!prev || data.revision >= prev.revision ? data : prev));
@@ -163,6 +163,7 @@ export default function EventPage({
     }
   }
   const bottle = (bid: string) => e?.bottles.find((b) => b.id === bid);
+  useEffect(()=>{if(e?.admin && new URLSearchParams(window.location.search).has("pourSheet") && hostSection==="edit")document.getElementById("host-pour-sheets")?.scrollIntoView({block:"start"});},[e?.revision,e?.admin,hostSection]);
   const label = (bid: string) => {
     const b = bottle(bid);
     return b && "name" in b

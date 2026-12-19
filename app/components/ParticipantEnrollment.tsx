@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { Snapshot, Command } from "@/lib/engine";
 import { request } from "@/lib/browser";
+import HostPreparation from "./HostPreparation";
 import PhysicalMailingList from "./PhysicalMailingList";
 import BottleEntryForm from "./BottleEntryForm";
 type Profile = {
@@ -65,6 +66,7 @@ export default function ParticipantEnrollment({
     confirmed = e.enrollmentProgress?.confirmed ?? 0;
   return (
     <>
+      {!editing&&!saving&&<HostPreparation event={e} />}
       <section className="panel">
         <p className="eyebrow">1 / SELECT PARTICIPANTS</p>
         <h2>Your invited group</h2>
@@ -158,13 +160,13 @@ export default function ParticipantEnrollment({
               onClick={() => {
                 if (
                   window.confirm(
-                    "Lock the participant list and prepare the random blind draw? You will review the private pour sheet before opening the first flight.",
+                    "Lock the participant list and continue to event start? Your saved cup assignments will be kept. Voting opens only when you start a round.",
                   )
                 )
                   send({ type: "start" });
               }}
             >
-              Prepare event & draw flights
+              Continue to event start
             </button>
           )}
         </section>

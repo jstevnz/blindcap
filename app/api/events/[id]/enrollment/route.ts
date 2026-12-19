@@ -9,7 +9,7 @@ export async function POST(
     const input = await body(req);
     return await backend(
       { ...input, action: "enrollment", id: (await ctx.params).id },
-      { email: input.operation === "send" },
+      { email: true },
     );
   } catch (e) {
     return failure(e);

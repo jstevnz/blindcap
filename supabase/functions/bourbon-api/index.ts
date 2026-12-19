@@ -1,3 +1,4 @@
+import {notifyPourReady} from "./pour-ready.ts";
 import {eventSeriesView,invitationBranding} from "./event-branding.ts";
 import {applyParticipantNames} from "./photos.ts";
 import {profileName} from "./names.ts";
@@ -16,6 +17,7 @@ import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import {
   applyCommand,
+  preparePours,
   createEvent,
   snapshot,
   authorized,
@@ -329,6 +331,7 @@ Deno.serve(async (req: Request) => {
     if (event.phase === "setup") { event.scoringVersion = 2; event.cupNumbering = "fixed"; }
     if(input.action === "enrollment") {
       const result=await enrollmentAction(input,db,event,a,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation));
+      if(req.headers.has("x-blindcap-email-key"))await notifyPourReady(db,event,(to,subject,text,key)=>send(db,req,to,subject,text,key)).catch(()=>console.error("Pour-sheet notification will be retried."));
       if(input.operation==="welcome"){
         const {data:edition}=await db.from("bourbon_editions").select("series_id").eq("event_id",event.id).maybeSingle();
         const {data:series}=edition?await db.from("bourbon_series").select("logo_path,winner_award,swill_award").eq("id",edition.series_id).maybeSingle():{data:null};
@@ -418,6 +421,12 @@ Deno.serve(async (req: Request) => {
       return json({ error: "You are not invited to this event." }, 403);
     if (input.action === "tasting-progress") return json(await recordTastingStart(db, event, a, input.groupId));
     if (input.action === "get") {
+      if(preparePours(event)){
+        const previousRevision=event.revision;event.revision++;
+        const {data:prepared,error:prepError}=await db.rpc("save_bourbon_enrollment_event",{p_id:event.id,p_revision:previousRevision,p_state:event,p_member_emails:event.participants.map(p=>p.email).filter(Boolean)});
+        if(prepError||!prepared)return json({error:"The event changed while preparing pour sheets. Please refresh."},409);
+      }
+      if(req.headers.has("x-blindcap-email-key"))await notifyPourReady(db,event,(to,subject,text,key)=>send(db,req,to,subject,text,key)).catch(()=>console.error("Pour-sheet notification will be retried."));
       const { data: memberInvites } = await db
         .from("bourbon_member_invites")
         .select("participant_id,status")
@@ -614,6 +623,7 @@ Deno.serve(async (req: Request) => {
         },
         409,
       );
+    if(req.headers.has("x-blindcap-email-key"))await notifyPourReady(db,next,(to,subject,text,key)=>send(db,req,to,subject,text,key)).catch(()=>console.error("Pour-sheet notification will be retried."));
     const view = snapshot(next, a);
     const people = await resultPeople(db,next,view);
     applyParticipantNames(view,next,people);
