@@ -1,5 +1,7 @@
 "use client";
 
+import PersonalTasteProfile from "./PersonalTasteProfile";
+import type {TasteHistory} from "@/lib/taste-profile";
 import Image from "next/image";
 import {activePortalEvents} from "@/lib/portal-events";
 import EventInMotion from "./EventInMotion";
@@ -19,7 +21,7 @@ type PortalProfile = {
   role: string;
 };
 
-type Recap = {
+type Recap = TasteHistory & {
   id: string;
   title: string;
   participating: boolean;
@@ -85,13 +87,15 @@ export default function MemberPortal({
     });
     async function refreshEvents() {
       if(document.visibilityState !== "visible")return;
-      const [catalog,invited]=await Promise.allSettled([
+      const [catalog,invited,history]=await Promise.allSettled([
         request("/api/events/catalog"),
         request("/api/community",{operation:"invitations",includeLogo:true,notify:false}),
+        request("/api/history"),
       ]);
       if(!active)return;
       if(catalog.status === "fulfilled")setEvents(catalog.value.events);
       if(invited.status === "fulfilled")setInvitations(invited.value.invitations);
+      if(history.status === "fulfilled")setRecaps(history.value.events.filter((event:Recap)=>event.participating));
     }
     const timer=window.setInterval(refreshEvents,30000);
     window.addEventListener("focus",refreshEvents);
@@ -207,25 +211,7 @@ export default function MemberPortal({
             {(invitations?.length ?? 0)>1 && <p><LoadingLink href="/events">View all invitations →</LoadingLink></p>}
           </section>}
 
-          <section className="portal-card">
-            <div className="portal-card-heading">
-              <h2>Taste profile</h2>
-              <LoadingLink href="/events/history">Full history →</LoadingLink>
-            </div>
-            <p>Your submitted bourbons, placements, and awards.</p>
-            {awards?.length ? (
-              <ul className="portal-list">
-                {awards.slice(0, 3).map((award) => (
-                  <li key={award.eventId ?? award.seriesId}>
-                    <a href={award.eventId ? `/event/${award.eventId}` : `/events?series=${award.seriesId}`}>{award.title}</a>
-                    {award.wins > 0 && <small>{award.winnerAward} · {award.wins}</small>}
-                    {award.swills > 0 && <small>{award.swillAward} · {award.swills}</small>}
-                    {(award.pepsiMisses ?? 0)>0 && <small>“Pepsi Miss” Award · {award.pepsiMisses}</small>}
-                  </li>
-                ))}
-              </ul>
-            ) : <p>{awards ? "Your awards will appear here after a reveal or when a historical result is linked to your profile." : "Open History & awards to see your awards."}</p>}
-          </section>
+          <PersonalTasteProfile events={recaps} loading={loading} />
 
           <section className="portal-card">
             <div className="portal-card-heading">
