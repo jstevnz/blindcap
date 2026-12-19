@@ -1807,3 +1807,7 @@ body:has(.member-portal) > footer {
 .history-series h3 { margin:0; font-size:clamp(21px,2vw,27px); }
 .history-series-year { margin:12px 0; padding:10px 0; border-top:1px solid #e1e4db; }
 .edition[id] { scroll-margin-top:24px; }
+
+.history-page-heading { flex-wrap:wrap; gap:10px 20px; margin-bottom:20px; }
+.history-page-heading h1 { font-size:clamp(22px,5vw,44px); letter-spacing:-.8px; white-space:nowrap; margin:0; }
+.history-page-heading>a { white-space:nowrap; }
