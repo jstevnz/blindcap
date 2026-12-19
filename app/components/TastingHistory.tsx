@@ -27,12 +27,17 @@ export default function TastingHistory() {
   useEffect(() => {
     let active = true;
     Promise.all([request("/api/history"),request("/api/events/catalog"),request("/api/series",{operation:"personal-history"})])
-      .then(([d,c,annual])=>{if(active){setHistory(d.events.filter((h:History)=>h.participating));setUpcoming(d.upcoming ?? c.events.filter((e:{participating:boolean;phase:string;revealed:boolean})=>e.participating&&!(e.phase==="complete"&&e.revealed)));setHistorical(annual.records.filter((r:Historical)=>!r.eventId));}})
+      .then(([d,c,annual])=>{if(active){setHistory(d.events.filter((h:History)=>h.participating));setUpcoming(d.upcoming ?? c.events.filter((e:{participating:boolean;phase:string;revealed:boolean})=>e.participating&&!(e.phase==="complete"&&e.revealed)));setHistorical(annual.records);}})
       .catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});
     return () => {
       active = false;
     };
   }, []);
+  const seriesGroups = [...historical.reduce((groups, record) => {
+    const group=groups.get(record.seriesId) ?? {id:record.seriesId,title:record.title,years:[] as Historical[]};
+    group.years.push(record);groups.set(record.seriesId,group);return groups;
+  }, new Map<string,{id:string;title:string;years:Historical[]}>()).values()].sort((a,b)=>a.title.localeCompare(b.title));
+  const linkedEvents = new Set(historical.flatMap(record=>record.eventId ? [record.eventId] : []));
   return (
     <div id="tasting-history">
       {error && (
@@ -47,10 +52,22 @@ export default function TastingHistory() {
           Revisit each year’s awards and final standings, including your bottle’s place. Individual rankings and round comparisons remain saved in the event.
         </p>
         {loading&&<BlindcapLoading label="Loading your history…" />}
+        {seriesGroups.map(series=><section className="history-series" key={series.id}>
+          <div className="row-between"><h3><a href={`/events?series=${series.id}`}>{series.title}</a></h3><a href={`/events?series=${series.id}`}>View series →</a></div>
+          <p className="fine">Open the series for all years, its leaderboard, and group insights—or choose a year below.</p>
+          {[...series.years].sort((a,b)=>b.year-a.year).map(h=><details key={h.year} className="history-series-year">
+            <summary>{h.year} · Results</summary>
+            <p><a href={`/events?series=${h.seriesId}&year=${h.year}`}>Open {h.year} in the series →</a></p>
+            <p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>
+            {h.own.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}
+            <HistoryStandings entries={h.entries.map(e=>({...e,id:e.personId,mine:!!e.personId&&e.personId===h.own.personId}))} winnerAward={h.winnerAward} swillAward={h.swillAward}/>
+            {h.eventId&&<p><a href={`/event/${h.eventId}`}>Open event reveal →</a></p>}
+          </details>)}
+        </section>)}
         {upcoming.map(e=><a className="event-link" key={e.id} href={`/event/${e.id}`}><strong>{e.title}</strong><span>{e.phase==="setup"?"Complete event profile":"Open event"} →</span>{e.ownBottle&&<small>Your bottle: {e.ownBottle.name}{e.ownBottle.proof?` · ${e.ownBottle.proof} proof`:""}</small>}</a>)}
         {!loading&&!history.length&&!historical.length&&!upcoming.length&&<p>Your participated events will appear here. Revealed results and recorded historical years are saved here.</p>}
-        {historical.map(h=><details key={`${h.seriesId}:${h.year}`}><summary>{h.title} · {h.year}</summary><p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>{h.own.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}<p><a href={`/events?series=${h.seriesId}`}>Open series, participants & outcomes →</a></p><HistoryStandings entries={h.entries.map(e=>({...e,id:e.personId,mine:!!e.personId&&e.personId===h.own.personId}))} winnerAward={h.winnerAward} swillAward={h.swillAward}/></details>)}
-        {history.map((h) => (
+
+        {history.filter(h=>!linkedEvents.has(h.id)).map((h) => (
           <details key={h.id}>
             <summary>
               {h.title}

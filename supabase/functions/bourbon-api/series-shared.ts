@@ -34,7 +34,7 @@ export function bottleDetails(input: Record<string, unknown>) {
     throw new Error("Proof must be greater than 0 and no more than 200.");
   return {
     ...(distillery ? { distillery } : {}),
-    ...(proof !== undefined ? { proof, abv: proof / 2 } : {}),
+    ...(proof !== undefined ? { proof } : {}),
   };
 }
 export function annualYear(value: unknown) {

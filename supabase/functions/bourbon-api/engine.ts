@@ -20,7 +20,6 @@ export type Bottle = {
   number: number;
   distillery?: string;
   proof?: number;
-  abv?: number;
   name: string;
   ownerId: string;
 };
@@ -446,7 +445,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
     assert(name.length>0&&name.length<=150&&distillery.length>0&&distillery.length<=150&&Number.isFinite(proof)&&proof>0&&proof<=200,"Enter bottle name, distillery and proof (greater than 0 and no more than 200).");
     const previous=e.bottles.find(b=>b.ownerId===seat.id);
     e.bottles=e.bottles.filter(b=>b.ownerId!==seat.id);
-    e.bottles.push({id:previous?.id??randomUUID(),ownerId:seat.id,number:(seat.slot??e.participants.indexOf(seat))+1,name,distillery,proof,abv:proof/2});
+    e.bottles.push({id:previous?.id??randomUUID(),ownerId:seat.id,number:(seat.slot??e.participants.indexOf(seat))+1,name,distillery,proof});
     e.revision++;return e;
   }
 
@@ -591,7 +590,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           number: i + 1,
           name: b.name.trim(),
           ...(b.distillery?.trim() ? {distillery:b.distillery.trim()} : {}),
-          ...(b.proof !== undefined && b.proof !== "" ? {proof:Number(b.proof), abv:Number(b.proof)/2} : {}),
+          ...(b.proof !== undefined && b.proof !== "" ? {proof:Number(b.proof)} : {}),
           ownerId: e.participants[b.ownerIndex].id,
         }));
         break;

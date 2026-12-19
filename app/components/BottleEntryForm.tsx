@@ -56,7 +56,6 @@ export default function BottleEntryForm({
           onChange={(e) => setBottle({ ...b, proof: e.target.value })}
         />
       </label>
-      {b.proof && <p className="fine">ABV: {Number(b.proof) / 2}%</p>}
       <button disabled={busy}>{label}</button>
     </form>
   );

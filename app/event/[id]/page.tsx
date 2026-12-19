@@ -508,9 +508,6 @@ export default function EventPage({
                             }
                           />
                         </label>
-                        {r.proof && (
-                          <p className="fine">ABV: {Number(r.proof) / 2}%</p>
-                        )}
                       </fieldset>
                     ))}
                   </div>

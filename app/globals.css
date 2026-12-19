@@ -1802,3 +1802,8 @@ body:has(.member-portal) > footer {
  .personal-taste-summary .personal-taste-stats>div { grid-template-columns:1fr; }
  .personal-taste-summary .personal-taste-stats small { grid-column:1; }
 }
+
+.history-series { border:1px solid #d8ded8; border-radius:14px; padding:20px; margin:20px 0; background:#fffefa; }
+.history-series h3 { margin:0; font-size:clamp(21px,2vw,27px); }
+.history-series-year { margin:12px 0; padding:10px 0; border-top:1px solid #e1e4db; }
+.edition[id] { scroll-margin-top:24px; }

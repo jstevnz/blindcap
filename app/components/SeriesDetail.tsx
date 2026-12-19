@@ -87,6 +87,8 @@ export default function SeriesPage() {
     if (id) {
       const d = await api("detail", { seriesId: id });
       setDetail(d);
+      const requestedYear = new URLSearchParams(location.search).get("year");
+      if(requestedYear && d.editions.some((e:Edition)=>String(e.year)===requestedYear))setSelectedYear(requestedYear);
       if (d.canManage) {
         const c = await request("/api/events/catalog");
         setCatalog(
@@ -100,6 +102,9 @@ export default function SeriesPage() {
   useEffect(() => {
     load().catch((e) => setError(e.message));
   }, []);
+  useEffect(()=>{
+    if(detail && selectedYear!=="all" && new URLSearchParams(location.search).get("year")===selectedYear)document.getElementById(`series-year-${selectedYear}`)?.scrollIntoView({block:"start"});
+  },[detail,selectedYear]);
   async function run(f: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -261,7 +266,7 @@ export default function SeriesPage() {
                   selectedYear === "all" || String(e.year) === selectedYear,
               )
               .map((edition) => (
-                <article className="edition" key={edition.id}>
+                <article className="edition" key={edition.id} id={`series-year-${edition.year}`}>
                   <div className="row-between"><h3>{edition.year}</h3>{edition.canDelete&&<button type="button" className="secondary danger-outline" disabled={busy} onClick={()=>removeEdition(edition)} aria-label={`Delete ${detail.title} ${edition.year}`}>Delete event</button>}</div>
                   <p className="fine">
                     {edition.source} · {edition.phase}
@@ -283,8 +288,8 @@ export default function SeriesPage() {
                             <th>Participant</th>
                             <th>Bottle</th>
                             <th>Distillery</th>
-                            <th>Proof / ABV</th>
-                            <th>Award</th>
+                            <th>Proof</th>
+                            {edition.eventId && <th>Award</th>}
                           </tr>
                         </thead>
                         <tbody>
@@ -296,17 +301,17 @@ export default function SeriesPage() {
                               <td>{r.distillery || "—"}</td>
                               <td>
                                 {r.proof
-                                  ? `${r.proof} / ${Number(r.proof) / 2}%`
+                                  ? r.proof
                                   : "—"}
                               </td>
-                              <td>
+                              {edition.eventId && <td>
                                 {r.award === "winner"
                                   ? detail.winnerAward
                                   : r.award === "swill"
                                     ? detail.swillAward
                                     : r.pepsiMiss ? "" : "—"}
                                 {r.pepsiMiss && <small>“Pepsi Miss” Award</small>}
-                              </td>
+                              </td>}
                             </tr>
                           ))}
                         </tbody>

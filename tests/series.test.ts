@@ -9,10 +9,9 @@ import {
 } from "../supabase/functions/bourbon-api/series-shared";
 import { createEvent, applyCommand, snapshot } from "../lib/engine";
 const actor = { id: "host", email: "host@example.com" };
-test("proof is optional, bounded, and ABV is derived without accepting arbitrary objects", () => {
+test("proof is optional, bounded, and stored directly without conversion", () => {
   assert.deepEqual(bottleDetails({ proof: "130", distillery: " Example " }), {
     proof: 130,
-    abv: 65,
     distillery: "Example",
   });
   assert.deepEqual(bottleDetails({ proof: "" }), {});
@@ -99,7 +98,8 @@ test("bottle details survive setup, but blind snapshots and series histories hid
       { name: "Secret B", ownerIndex: 1 },
     ],
   });
-  assert.equal(e.bottles[0].abv, 50);
+  assert.equal(e.bottles[0].proof, 100);
+  assert.equal("abv" in e.bottles[0], false);
   assert.equal(e.bottles[1].proof, undefined);
   const hidden = JSON.stringify(
     snapshot(e, { id: "ada", email: "ada@example.com" }).bottles,

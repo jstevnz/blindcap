@@ -2,7 +2,7 @@ import {distilleryLabel} from './series-insights';
 type TasteEntry={bottleId:string;rank:number;anotherRound?:boolean;aroma?:number;flavor?:number;smoothness?:number;enjoyment?:number};
 export type TasteHistory={id:string;participating:boolean;results:{bottleId:string;bottleName:string;proof?:number;distillery?:string}[];ballots?:{stage?:string;runoff?:boolean;entries:TasteEntry[]}[]};
 export function tasteProfile(events:TasteHistory[]){
- const seen=new Set<string>();let tastings=0,proofEvents=0,abvTotal=0,rounds=0;
+ const seen=new Set<string>();let tastings=0,proofEvents=0,proofTotal=0,rounds=0;
  const bottles=new Map<string,{name:string;producer:string;appearances:number;observations:number;firsts:number;preference:number}>();
  const producers=new Map<string,{name:string;appearances:number;observations:number;firsts:number;preference:number}>();
  for(const event of events){
@@ -34,8 +34,8 @@ export function tasteProfile(events:TasteHistory[]){
    const b=bottles.get(key)??{name,producer,appearances:0,observations:0,firsts:0,preference:0};b.appearances++;b.observations+=observed.scores.length;b.firsts+=first;b.preference+=preference;bottles.set(key,b);
    if(producer){const p=producers.get(producer)??{name:producer,appearances:0,observations:0,firsts:0,preference:0};p.appearances++;p.observations+=observed.scores.length;p.firsts+=first;p.preference+=preference;producers.set(producer,p);}
   }
-  if(proofWeight>0){abvTotal+=weightedProof/proofWeight/2;proofEvents++;}
+  if(proofWeight>0){proofTotal+=weightedProof/proofWeight;proofEvents++;}
  }
  const order=<T extends {name:string;appearances:number;firsts:number;preference:number}>(rows:T[])=>rows.map(r=>({...r,average:r.preference/r.appearances})).sort((a,b)=>b.average-a.average||b.firsts-a.firsts||b.appearances-a.appearances||a.name.localeCompare(b.name));
- return {tastings,rounds,proofEvents,abv:proofEvents?abvTotal/proofEvents:null,bottles:order([...bottles.values()]),producers:order([...producers.values()])};
+ return {tastings,rounds,proofEvents,proof:proofEvents?proofTotal/proofEvents:null,bottles:order([...bottles.values()]),producers:order([...producers.values()])};
 }
