@@ -242,7 +242,7 @@ export default function SeriesPage() {
               </div>
             )}
           </section>
-          <SeriesInsights editions={detail.editions} />
+          <SeriesInsights editions={detail.editions} seriesName={detail.title} />
           <section className="panel">
             <h2>Through the years</h2>
             <label>

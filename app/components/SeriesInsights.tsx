@@ -1,9 +1,9 @@
 import {seriesInsights,type InsightEdition} from "@/lib/series-insights";
 const value=(n:number|null)=>n===null?'—':n.toFixed(1);
-export default function SeriesInsights({editions}:{editions:InsightEdition[]}){
+export default function SeriesInsights({editions,seriesName}:{editions:InsightEdition[];seriesName:string}){
  const stats=seriesInsights(editions);if(!stats.bottles)return null;
  const bestBand=[...stats.bands].filter(b=>b.ranked>=3&&b.finish!==null).sort((a,b)=>b.finish!-a.finish!)[0];
- return <section className="panel series-insights"><p className="eyebrow">{stats.yearsLabel} · {stats.years} editions · {stats.bottles} bottles</p><h2>What does the table prefer?</h2><p>A look at what finishes well when the labels are hidden.</p>
+ return <section className="panel series-insights"><p className="eyebrow">{stats.yearsLabel} · {stats.years} editions · {stats.bottles} bottles</p><h2>Historical {seriesName} Stats</h2><p>A look at what finishes well when the labels are hidden.</p>
   <div className="series-insight-cards">
    <article><span>Average winning proof</span><strong>{value(stats.winnerProof)}</strong><small>{stats.winnerProofCount} winners with proof recorded</small></article>
    <article><span>Average top-three proof</span><strong>{value(stats.podiumProof)}</strong><small>Compared with {value(stats.overallProof)} across all submitted bottles</small></article>
