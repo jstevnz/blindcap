@@ -190,6 +190,9 @@ test("permanent history includes only own ballots and own bottle after reveal", 
     historyFor(e, { id: "outsider", email: "outside@example.com" }),
   );
   assert.equal(historyFor(e, actors[1])?.bottle?.name, "Host bottle");
+  const coordinator={id:"44444444-4444-4444-8444-444444444444",email:"coordinator@example.com"};
+  e.adminIds=[coordinator.id];const hostOnly=historyFor(e,coordinator)!;
+  assert.equal(hostOnly.host,true);assert.equal(hostOnly.participating,false);assert.equal(hostOnly.bottle,null);assert.equal(hostOnly.ballots.length,0);assert.equal(hostOnly.results.length,2);
 });
 test("community helpers remain identical on the server and scoring service", () => {
   const local = readFileSync(
@@ -233,5 +236,5 @@ test("unrevealed personal participation exposes only the current member’s subm
   e.bottles=[{id:"own",number:1,name:"My entry",ownerId:"seat",distillery:"My distillery",proof:100},{id:"hidden",number:2,name:"Hidden opponent",ownerId:"other"}];
   assert.equal(currentParticipation(e,member),null);
   const data=currentParticipation(e,{...member,guestParticipantId:"seat"})!;
-  assert.equal(data.ownBottle?.name,"My entry");assert.ok(!JSON.stringify(data).includes("Hidden opponent"));assert.equal(currentParticipation(e,host),null);
+  assert.equal(data.ownBottle?.name,"My entry");assert.ok(!JSON.stringify(data).includes("Hidden opponent"));const hosted=currentParticipation(e,host)!;assert.equal(hosted.host,true);assert.equal(hosted.participating,false);assert.equal(hosted.ownBottle,null);assert.ok(!JSON.stringify(hosted).includes("Hidden opponent"));
 });

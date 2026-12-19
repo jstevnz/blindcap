@@ -264,6 +264,18 @@ test("personal event history includes only linked participated years and never u
   const outside:any=await seriesAction({operation:"personal-history"},db,actor("outsider"));assert.deepEqual(outside.records,[]);
   assert.equal(data.records.some((r:any)=>r.year===2025),false);
   assert.equal("logoUrl" in data.records[0],true);
+  assert.equal(data.seriesHistory.length,2);
+  assert.equal(data.seriesHistory.find((r:any)=>r.year===2024).participating,true);
+  assert.equal(data.seriesHistory.find((r:any)=>r.year===2025).participating,false);
+  assert.equal(data.seriesHistory.find((r:any)=>r.year===2025).own,null);
+  assert.equal(data.seriesHistory.some((r:any)=>r.eventId==='event'),false);
+  assert.deepEqual(outside.seriesHistory,[]);
+  const ownerOnly:any=await seriesAction({operation:"personal-history"},db,actor("owner"));
+  assert.deepEqual(ownerOnly.seriesHistory,[]);
+  tables.bourbon_member_invites.push({event_id:"event",invitee_id:"outsider",status:"accepted"});
+  tables.bourbon_events[0].state.participants=[{id:"new-seat",accountId:"outsider",name:"New member",email:"outsider@example.com"}];
+  const newcomer:any=await seriesAction({operation:"personal-history"},db,actor("outsider"));
+  assert.equal(newcomer.records.length,0);assert.equal(newcomer.seriesHistory.length,2);assert.ok(newcomer.seriesHistory.every((r:any)=>r.own===null&&!r.participating));assert.ok(!JSON.stringify(newcomer).includes("TOP SECRET"));
 });
 
 test('series deletion controls require event ownership or site ownership and historical confirmation',async()=>{

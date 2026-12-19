@@ -1,4 +1,5 @@
 "use client";
+import SeriesInsights from "./SeriesInsights";
 import PersonalTasteProfile from "./PersonalTasteProfile";
 import type {TasteHistory} from "@/lib/taste-profile";
 import HistoryStandings from "./HistoryStandings";
@@ -19,15 +20,15 @@ type History = Omit<TasteHistory, "results"> & {
   } | null;
 
 };
-type Historical={seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{personId?:string;bottle:string;award?:string};entries:{personId?:string;name:string;bottle:string;proof?:number;place?:number;award?:string}[]};
+type Historical={seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{personId?:string;bottle:string;award?:string}|null;participating?:boolean;host?:boolean;canOpen?:boolean;entries:{personId?:string;name:string;bottle:string;distillery?:string;proof?:number;place?:number;award?:string}[]};
 export default function TastingHistory() {
-  const [upcoming,setUpcoming]=useState<{id:string;title:string;phase:string;ownBottle?:{name:string;distillery?:string;proof?:number}|null}[]>([]),[historical,setHistorical]=useState<Historical[]>([]),[loading,setLoading]=useState(true);
+  const [upcoming,setUpcoming]=useState<{id:string;title:string;phase:string;host?:boolean;participating?:boolean;ownBottle?:{name:string;distillery?:string;proof?:number}|null}[]>([]),[historical,setHistorical]=useState<Historical[]>([]),[loading,setLoading]=useState(true);
   const [history, setHistory] = useState<History[]>([]),
     [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     Promise.all([request("/api/history"),request("/api/events/catalog"),request("/api/series",{operation:"personal-history"})])
-      .then(([d,c,annual])=>{if(active){setHistory(d.events.filter((h:History)=>h.participating));setUpcoming(d.upcoming ?? c.events.filter((e:{participating:boolean;phase:string;revealed:boolean})=>e.participating&&!(e.phase==="complete"&&e.revealed)));setHistorical(annual.records);}})
+      .then(([d,c,annual])=>{if(active){setHistory(d.events.filter((h:History)=>h.participating||h.host));setUpcoming(d.upcoming ?? c.events.filter((e:{participating:boolean;managing:boolean;phase:string;revealed:boolean})=>(e.participating||e.managing)&&!(e.phase==="complete"&&e.revealed)));setHistorical(annual.seriesHistory??annual.records.map((r:Historical)=>({...r,participating:true})));}})
       .catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});
     return () => {
       active = false;
@@ -54,30 +55,32 @@ export default function TastingHistory() {
         {loading&&<BlindcapLoading label="Loading your history…" />}
         {seriesGroups.map(series=><section className="history-series" key={series.id}>
           <div className="row-between"><h3><a href={`/events?series=${series.id}`}>{series.title}</a></h3><a href={`/events?series=${series.id}`}>View series →</a></div>
-          <p className="fine">Open the series for all years, its leaderboard, and group insights—or choose a year below.</p>
+          <p className="fine">All revealed series years are shown. Your participation and hosting years are marked below.</p>
+          <details><summary>Series stats & preferences</summary><SeriesInsights seriesName={series.title} editions={series.years.map(year=>({year:year.year,revealed:true,entries:year.entries}))}/></details>
           {[...series.years].sort((a,b)=>b.year-a.year).map(h=><details key={h.year} className="history-series-year">
-            <summary>{h.year} · Results</summary>
+            <summary>{h.year} · {h.host ? h.participating ? "Hosted & participated" : "Hosted" : h.participating ? "Participated" : "Series history"}</summary>
             <p><a href={`/events?series=${h.seriesId}&year=${h.year}`}>Open {h.year} in the series →</a></p>
-            <p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>
-            {h.own.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}
-            <HistoryStandings entries={h.entries.map(e=>({...e,id:e.personId,mine:!!e.personId&&e.personId===h.own.personId}))} winnerAward={h.winnerAward} swillAward={h.swillAward}/>
-            {h.eventId&&<p><a href={`/event/${h.eventId}`}>Open event reveal →</a></p>}
+            {h.own?<p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>:<p className="fine">{h.host?"You hosted this event and did not taste. This is the event summary.":"You did not participate in this year. These are the series results."}</p>}
+            {h.own?.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}
+            <HistoryStandings entries={h.entries.map(e=>({...e,id:e.personId,mine:!!e.personId&&e.personId===h.own?.personId}))} winnerAward={h.winnerAward} swillAward={h.swillAward}/>
+            {h.eventId&&h.canOpen&&<p><a href={`/event/${h.eventId}`}>Open event reveal →</a></p>}
           </details>)}
         </section>)}
-        {upcoming.map(e=><a className="event-link" key={e.id} href={`/event/${e.id}`}><strong>{e.title}</strong><span>{e.phase==="setup"?"Complete event profile":"Open event"} →</span>{e.ownBottle&&<small>Your bottle: {e.ownBottle.name}{e.ownBottle.proof?` · ${e.ownBottle.proof} proof`:""}</small>}</a>)}
-        {!loading&&!history.length&&!historical.length&&!upcoming.length&&<p>Your participated events will appear here. Revealed results and recorded historical years are saved here.</p>}
+        {upcoming.map(e=><a className="event-link" key={e.id} href={`/event/${e.id}`}><strong>{e.title}</strong><span>{e.host?"Open host controls":e.phase==="setup"?"Complete event profile":"Open event"} →</span>{e.ownBottle&&<small>Your bottle: {e.ownBottle.name}{e.ownBottle.proof?` · ${e.ownBottle.proof} proof`:""}</small>}</a>)}
+        {!loading&&!history.length&&!historical.length&&!upcoming.length&&<p>Events you participated in or hosted will appear here. Revealed results and recorded historical years are saved here.</p>}
 
         {history.filter(h=>!linkedEvents.has(h.id)).map((h) => (
           <details key={h.id}>
             <summary>
               {h.title}
-              {h.host ? " · Host" : ""}
+              {h.host ? h.participating ? " · Hosted & participated" : " · Hosted" : " · Participated"}
             </summary>
             <p>
               <a href={`/event/${h.id}`}>
                 Open event’s full ranking history →
               </a>
             </p>
+            {h.host&&!h.participating&&<p className="fine">You hosted this event and did not taste. Below are the final event standings.</p>}
             {h.bottle && (
               <p>
                 <strong>Your bottle: {h.bottle.name}</strong>

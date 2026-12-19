@@ -1,6 +1,6 @@
 import {profileName,eventNames} from "./names.ts";
 import type { Event, Actor } from "./engine.ts";
-import { snapshot, member } from "./engine.ts";
+import { snapshot, member, isEventAdmin } from "./engine.ts";
 export type Profile = {
   avatar_path?: string | null;
   mailing_address?: Record<string,string>;
@@ -92,7 +92,7 @@ export function historyFor(e: Event, a: Actor) {
   return {
     id: e.id,
     title: e.title,
-    host: e.ownerId === a.id,
+    host: s.admin,
     participating: Boolean(s.participantId),
     participants: e.participants.map(p=>({id:p.id,name:names[p.id]})),
     results: (s.results ?? []).map(r=>{
@@ -127,7 +127,7 @@ export function historyFor(e: Event, a: Actor) {
 
 export function currentParticipation(e:Event,a:Actor){
   const seat=member(e,a);
-  if(!seat || (e.phase==="complete"&&e.revealed))return null;
-  const bottle=e.bottles.find(b=>b.ownerId===seat.id);
-  return {id:e.id,title:e.title,phase:e.phase,ownBottle:bottle?{name:bottle.name,distillery:bottle.distillery,proof:bottle.proof}:null};
+  if((!seat&&!isEventAdmin(e,a)) || (e.phase==="complete"&&e.revealed))return null;
+  const bottle=e.bottles.find(b=>b.ownerId===seat?.id);
+  return {id:e.id,title:e.title,phase:e.phase,host:isEventAdmin(e,a),participating:!!seat,ownBottle:bottle?{name:bottle.name,distillery:bottle.distillery,proof:bottle.proof}:null};
 }

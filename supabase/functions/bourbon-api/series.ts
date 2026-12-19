@@ -6,7 +6,7 @@ import {isBlindLocked} from "./blind-access.ts";
 import {requireEventType,eventTypeFor} from "./event-types.ts";
 import { logoBucket, seriesLogoUrl, seriesLogoAction } from "./series-logos.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createEvent, type Actor, type Event } from "./engine.ts";
+import { createEvent, isEventAdmin, type Actor, type Event } from "./engine.ts";
 import { getProfile, rate } from "./community.ts";
 import {
   annualYear,
@@ -148,6 +148,8 @@ export async function seriesAction(
         eventTitle:ev?.title ?? `${s.title} ${e.year}`,
         canDelete:ev ? canDeleteEvent(ev.ownerId,a.id,p) && !isBlindLocked(ev,a.id) : manage(s),
         canOpen: ev?.ownerId === a.id || ids.includes(e.event_id),
+        host: ev ? isEventAdmin(ev,a) : false,
+        participating: ev ? ev.participants.some(person=>person.accountId===a.id || (!person.accountId && person.email?.toLowerCase()===a.email.toLowerCase())) || (grants??[]).some(grant=>grant.event_id===e.event_id) : !!entries?.some(entry=>entry.profileId===a.id),
         phase: ev?.phase ?? "complete",
         revealed: ev ? ev.revealed : true,
         entries:entries?.map(entry=>({...entry,name:canonical.get(entry.profileId ?? "") ?? entry.name,...(ev && entry.profileId && missedPepsi(ev,entry.profileId,canonical.get(entry.profileId) ?? entry.name)?{pepsiMiss:true}:{})})) ?? null,
@@ -162,14 +164,17 @@ export async function seriesAction(
   }
   if (input.operation === "personal-history") {
     const records=[];
+    const seriesHistory=[];
     for(const series of visible){
       const d=await detail(series);
+      const involved=d.editions.some(edition=>edition.host || edition.participating);
       for(const edition of d.editions){
         const own=edition.entries?.find(r=>r.profileId===a.id);
+        if(involved && edition.revealed && edition.entries)seriesHistory.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own:own??null,participating:!!own,host:edition.host,canOpen:edition.canOpen,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
         if(own)records.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
       }
     }
-    return {records};
+    return {records,seriesHistory};
   }
   if(input.operation === "icebreaker-history") {
     if(!global)throw new Error("Only the site owner can edit participant Ice Breaker history.");

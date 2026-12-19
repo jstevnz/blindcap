@@ -7,7 +7,7 @@ export default function HistoryAndAwards() {
         <h1>My history & awards.</h1>
         <a href="/">← Home</a>
       </div>
-      <p>Your participated events, submitted bottles, revealed results and awards.</p>
+      <p>Your hosted events, participated tastings, series results and awards.</p>
       <TastingHistory />
       <ProfileAchievements />
     </main>
