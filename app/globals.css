@@ -1543,7 +1543,7 @@ body:has(.member-portal) > footer {
 .flight-recap h4 { margin: 24px 0 12px; color: #16232f; font-size: 20px; }
 
 .host-event-menu, .host-flight-menu { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding: 8px 0; }
-.host-event-menu { position: sticky; top: 0; z-index: 12; background: var(--paper); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.host-event-menu { position: static; z-index: 12; background: var(--paper); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
 .host-event-menu button, .host-flight-menu button { flex: 0 0 auto; justify-content: center; gap: 10px; min-height: 52px; background: #fff; color: #193629; border: 1px solid #cbd9d0; }
 .host-event-menu button[aria-pressed="true"], .host-flight-menu button[aria-pressed="true"] { background: #e1f0e8; border-color: #347250; box-shadow: inset 0 -3px #347250; }
 .host-event-menu small { display: block; font-size: 11px; font-weight: 400; }
@@ -1551,7 +1551,7 @@ body:has(.member-portal) > footer {
 .host-round-dot { color: #936714; }
 .host-progress-panel { background: #fff; color: #172a24; border: 1px solid #d3dfd8; border-radius: 14px; }
 .host-progress-panel h2 { color: #172a24; }
-.host-round-actions { position: sticky; top: 76px; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; background: #fff; border-bottom: 1px solid #d3dfd8; margin-bottom: 16px; }
+.host-round-actions { position: static; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; background: #fff; border-bottom: 1px solid #d3dfd8; margin-bottom: 16px; }
 .host-round-actions strong { font-variant-numeric: tabular-nums; }
 .host-progress-counts { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 600; }
 .host-status-done { color: #126335; }
