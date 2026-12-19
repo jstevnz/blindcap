@@ -1,3 +1,4 @@
+import { historicalProfileAction } from "./historical-profiles.ts";
 import type {EmailPresentation} from "./email-presentation.ts";
 import {profileName} from "./names.ts";
 import {linkReserved,notifyEnrollmentForUser} from "./enrollment.ts";
@@ -433,6 +434,9 @@ export async function communityAction(
     throw new Error(
       "Only the community owner can invite new community members.",
     );
+  if (op === "historical-profile" || op === "link-historical-profile") {
+    return await historicalProfileAction(db, a.id, input);
+  }
   if (op === "resend-verification") {
     if (typeof input.userId !== "string") throw new Error("Choose a pending signup.");
     const applicant = await getProfile(db, input.userId);
@@ -509,12 +513,18 @@ export async function communityAction(
       participants.push(...(data ?? []));
       if (!data || data.length < pageSize) break;
     }
+    const {data: historical, error: historicalError} = await db.from("bourbon_series_people")
+      .select("id,name,series_id").is("profile_id", null);
+    if(historicalError)throw new Error("Unable to load historical profiles.");
     return {
-      participants: await Promise.all(participants.map(async ({ avatar_path, ...person }) => ({
+      participants: [...(historical ?? []).map(person=>({
+        id:person.id, display_name:person.name, full_name:person.name,
+        first_name:null,last_name:null,email:"",status:"historical",created_at:"",historical:true,
+      })), ...await Promise.all(participants.map(async ({ avatar_path, ...person }) => ({
         ...person,
         display_name: profileName(person),
         avatarUrl: await avatarUrl(db, avatar_path),
-      }))),
+      })))],
     };
   }
   if (op === "pending-members") {

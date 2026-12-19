@@ -147,6 +147,7 @@ function fixture() {
       }
       return { data: rows, error: null };
     }
+    async single() { return this.maybeSingle(); }
     async maybeSingle() {
       const r = this.result();
       return { data: r.data[0] ?? null, error: null };
@@ -914,4 +915,18 @@ test("owner profile edits preserve identity and privileges and reject stale edit
   await assert.rejects(communityAction(
     { ...input, userId: "bad-id" }, f.db, owner, req(),
   ), /Choose a participant/);
+});
+
+test("historical profiles are owner-only, show recorded results, and require explicit account-link confirmation", async () => {
+  const f=fixture();
+  f.tables.bourbon_series_people=[{id:"historical",name:"Justin Leach",series_id:"series",profile_id:null}];
+  f.tables.bourbon_series=[{id:"series",title:"Yorktown Bourbon Night",winner_award:"The Yorktown Tumbler",swill_award:"The Swill Award"}];
+  f.tables.bourbon_editions=[{series_id:"series",year:2021,event_id:null,historical_entries:[{personId:"historical",bottle:"Rare Breed",proof:116.5,place:5}]}];
+  for(const operation of ["historical-profile","link-historical-profile"]){
+    await assert.rejects(communityAction({operation,personId:"historical"},f.db,member,req()),/Only the community owner/);
+    await assert.rejects(communityAction({operation,personId:"historical"},f.db,null,req()),/sign in/);
+  }
+  const result=await communityAction({operation:"historical-profile",personId:"historical"},f.db,owner,req()) as {history:{year:number;place:number}[]};
+  assert.equal(result.history[0].year,2021);assert.equal(result.history[0].place,5);
+  await assert.rejects(communityAction({operation:"link-historical-profile",personId:"historical",profileId:member.id,email:member.email},f.db,owner,req()),/Confirm the member/);
 });

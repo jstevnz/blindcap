@@ -6,9 +6,10 @@ import BlindcapLoading from "@/app/components/BlindcapLoading";
 import LoadingLink from "@/app/components/LoadingLink";
 import { request } from "@/lib/browser";
 
-const labels = { active: "Approved", pending: "Pending approval", suspended: "Disabled" };
+const labels = { active: "Approved", pending: "Pending approval", suspended: "Disabled", historical: "Historical only" };
 type Participant = {
   id: string;
+  historical?: boolean;
   avatarUrl?: string | null;
   first_name: string | null;
   last_name: string | null;
@@ -64,9 +65,10 @@ export default function ParticipantDirectory() {
       {participants && (
         <section className="panel" aria-label="All participant profiles">
           <p>
-            {participants.length} profiles · {participants.filter((person) => person.status === "active").length} approved · {participants.filter((person) => person.status === "pending").length} pending
+            {participants.length} profiles · {participants.filter((person) => person.status === "active").length} approved · {participants.filter((person) => person.status === "pending").length} pending · {participants.filter((person) => person.status === "historical").length} historical only
           </p>
           <LoadingLink href="/members">Review pending signups →</LoadingLink>
+          <p className="fine">Historical-only profiles are created when you record past series results. They have no email, login, or event access. Open one to connect it to an approved account later.</p>
           <div className="event-filters">
             <label>Search participants
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name or email" />
@@ -94,13 +96,13 @@ export default function ParticipantDirectory() {
                   {rows.map((person) => (
                     <tr key={person.id}>
                       <td><span className="directory-photo"><Avatar name={participantName(person)} url={person.avatarUrl} /></span></td>
-                      <th scope="row"><LoadingLink href={`/members/directory/${person.id}`}>{participantName(person)}</LoadingLink><small className="flight-recap-identity">{person.email}</small></th>
+                      <th scope="row"><LoadingLink href={person.historical ? `/members/directory/history/${person.id}` : `/members/directory/${person.id}`}>{participantName(person)}</LoadingLink><small className="flight-recap-identity">{person.historical ? "No login account" : person.email}</small></th>
                       <td>
                         {person.status === "pending"
                           ? <LoadingLink href={`/members?review=${encodeURIComponent(person.id)}#review-${encodeURIComponent(person.id)}`}>Pending approval</LoadingLink>
                           : labels[person.status]}
                       </td>
-                      <td><time dateTime={person.created_at}>{new Date(person.created_at).toLocaleDateString()}</time></td>
+                      <td>{person.historical ? "Not registered" : <time dateTime={person.created_at}>{new Date(person.created_at).toLocaleDateString()}</time>}</td>
                     </tr>
                   ))}
                 </tbody>
