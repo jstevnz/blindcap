@@ -28,6 +28,8 @@ type Recap = TasteHistory & {
   bottle: { name: string; result: { place: number; score: number } | null } | null;
 };
 
+type HistoricalRecap = {seriesId:string;title:string;logoUrl?:string|null;year:number;eventId:string|null;own:{bottle:string;place?:number}};
+
 type Invitation = {
   event_id: string;
   participant_id: string;
@@ -60,6 +62,7 @@ export default function MemberPortal({
 }) {
   const [events, setEvents] = useState<EventSummary[] | null>(null);
   const [recaps, setRecaps] = useState<Recap[] | null>(null);
+  const [historicalRecaps,setHistoricalRecaps]=useState<HistoricalRecap[]|null>(null);
   const [loading, setLoading] = useState(true);
   const [invitations, setInvitations] = useState<Invitation[] | null>(null);
   const [awards, setAwards] = useState<Award[] | null>(null);
@@ -73,7 +76,8 @@ export default function MemberPortal({
       request("/api/history"),
       request("/api/community", { operation: "invitations", includeLogo: true, notify: false }),
       request("/api/series", { operation: "achievements" }),
-    ]).then(([catalog, history, invited, achievements]) => {
+      request("/api/series", { operation: "personal-history" }),
+    ]).then(([catalog, history, invited, achievements, annual]) => {
       if (!active) return;
       if (catalog.status === "fulfilled") setEvents(catalog.value.events);
       if (history.status === "fulfilled") {
@@ -83,6 +87,7 @@ export default function MemberPortal({
       if (achievements.status === "fulfilled") {
         setAwards(achievements.value.achievements.filter((award: Award) => award.wins > 0 || award.swills > 0 || (award.pepsiMisses ?? 0)>0));
       }
+      if(annual.status === "fulfilled")setHistoricalRecaps(annual.value.records);
       setLoading(false);
     });
     async function refreshEvents() {
@@ -104,10 +109,11 @@ export default function MemberPortal({
   }, []);
 
   const catalogOrder = new Map(events?.map((event, index) => [event.id, index]));
-  const recentRecaps = [...(recaps ?? [])].sort((a, b) =>
-    (catalogOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
-    (catalogOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER),
-  );
+  const annualByEvent=new Map((historicalRecaps??[]).filter(r=>r.eventId).map(r=>[r.eventId,r]));
+  const recentRecaps = [
+    ...(recaps??[]).map(event=>({id:event.id,title:annualByEvent.get(event.id)?.title??event.title,logoUrl:annualByEvent.get(event.id)?.logoUrl,href:`/event/${event.id}`,year:annualByEvent.get(event.id)?.year??(events?.find(e=>e.id===event.id)?.createdAt ? new Date(events.find(e=>e.id===event.id)!.createdAt).getFullYear() : 0),order:catalogOrder.get(event.id)??Number.MAX_SAFE_INTEGER,bottle:event.bottle?.name,place:event.bottle?.result?.place,score:event.bottle?.result?.score})),
+    ...(historicalRecaps??[]).filter(r=>!r.eventId).map(r=>({id:`${r.seriesId}:${r.year}`,title:r.title,logoUrl:r.logoUrl,href:`/events?series=${r.seriesId}&year=${r.year}`,year:r.year,order:Number.MAX_SAFE_INTEGER,bottle:r.own.bottle,place:r.own.place,score:undefined})),
+  ].sort((a,b)=>b.year-a.year||a.order-b.order||a.title.localeCompare(b.title));
   const hosted = events?.filter((event) => event.hostedByMe);
   const activeEvents = activePortalEvents(events ?? []);
   const featured = activeEvents[0];
@@ -120,7 +126,7 @@ export default function MemberPortal({
   const firstName = profile.firstName || profile.displayName.trim().split(/\s+/)[0] || "taster";
   const formattedDate = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
   const owner = profile.role === "owner";
-  const hasDataError = !loading && (events === null || recaps === null || invitations === null || awards === null);
+  const hasDataError = !loading && (events === null || recaps === null || historicalRecaps === null || invitations === null || awards === null);
 
   async function joinEvent(invite: Invitation) {
     if (joining) return;
@@ -218,12 +224,16 @@ export default function MemberPortal({
               <h2>Recent reveals</h2>
               <LoadingLink href="/events/history">View history →</LoadingLink>
             </div>
-            {recaps?.length ? (
+            {recentRecaps.length ? (
               <ul className="portal-list">
                 {recentRecaps.slice(0, 3).map((event) => (
-                  <li key={event.id}>
-                    <LoadingLink href={`/event/${event.id}`}>{event.title}</LoadingLink>
-                    {event.bottle && <small>{event.bottle.name}{event.bottle.result && ` · Place ${event.bottle.result.place} · ${event.bottle.result.score.toFixed(1)} pts`}</small>}
+                  <li key={event.id} className="portal-reveal-item">
+                    <LoadingLink className="portal-reveal-link" href={event.href}>
+                      {event.logoUrl&&<img className="portal-reveal-logo" src={event.logoUrl} alt={`${event.title} logo`}/>}
+                      <span><strong>{event.title}{event.year&&!event.title.includes(String(event.year))?` · ${event.year}`:""}</strong>
+                        {event.bottle && <small>{event.bottle}{event.place ? ` · Place ${event.place}` : ""}{event.score!==undefined ? ` · ${event.score.toFixed(1)} pts` : ""}</small>}
+                      </span>
+                    </LoadingLink>
                   </li>
                 ))}
               </ul>
