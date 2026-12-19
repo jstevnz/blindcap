@@ -1325,6 +1325,7 @@ body:has(.member-portal) > footer {
 }
 .portal-grid {
   display: grid;
+  align-items: start;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 18px;
 }
@@ -1784,3 +1785,20 @@ body:has(.member-portal) > footer {
 .personal-taste-stats dt { font-size:.85rem; color:#52665a; }
 .personal-taste-stats dd { margin:0; font-size:1.45rem; line-height:1.3; font-weight:700; overflow-wrap:anywhere; }
 .personal-taste-stats small { line-height:1.5; color:#52665a; }
+
+/* Home taste summary should never stretch the invitation beside it. */
+.personal-taste-summary { padding:clamp(20px,2vw,28px); align-self:start; }
+.personal-taste-summary .portal-card-heading { gap:6px 12px; margin-bottom:10px; }
+.personal-taste-summary .portal-card-heading h2 { font-size:clamp(22px,2vw,28px); }
+.personal-taste-summary .personal-taste-caption { font-size:.85rem; margin:0 0 14px; }
+.personal-taste-summary .personal-taste-stats { gap:12px; margin:0; }
+.personal-taste-summary .personal-taste-stats>div { grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr); column-gap:14px; row-gap:4px; padding-bottom:12px; }
+.personal-taste-summary .personal-taste-stats>div:last-child { padding-bottom:0; border:0; }
+.personal-taste-summary .personal-taste-stats dt { align-self:center; font-size:.8rem; line-height:1.4; }
+.personal-taste-summary .personal-taste-stats dd { font-size:1.05rem; line-height:1.4; }
+.personal-taste-summary .personal-taste-stats small { grid-column:2; font-size:.75rem; line-height:1.4; }
+#tasting-history>.personal-taste-profile { margin-bottom:20px; }
+@media(max-width:380px) {
+ .personal-taste-summary .personal-taste-stats>div { grid-template-columns:1fr; }
+ .personal-taste-summary .personal-taste-stats small { grid-column:1; }
+}

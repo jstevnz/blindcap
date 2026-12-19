@@ -1,9 +1,11 @@
 "use client";
+import PersonalTasteProfile from "./PersonalTasteProfile";
+import type {TasteHistory} from "@/lib/taste-profile";
 import HistoryStandings from "./HistoryStandings";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
-type History = {
+type History = Omit<TasteHistory, "results"> & {
   id: string;
   title: string;
   host: boolean;
@@ -38,6 +40,7 @@ export default function TastingHistory() {
           {error}
         </p>
       )}
+      <PersonalTasteProfile events={error ? null : history} loading={loading} compact={false} />
       <section className="panel">
         <h2>My Events & tasting history</h2>
         <p>
