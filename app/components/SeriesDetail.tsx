@@ -286,7 +286,7 @@ export default function SeriesPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {edition.entries.map((r, i) => (
+                          {[...edition.entries].sort((a, b) => (Number(a.place) || Infinity) - (Number(b.place) || Infinity)).map((r, i) => (
                             <tr key={r.personId ?? i}>
                               <td>{r.place ?? "—"}</td>
                               <td>{r.name}</td>
