@@ -278,7 +278,6 @@ export default function EventPage({
       {!e.admin && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
         if(section === "icebreaker"){setIcebreakerSelected(true);setTab("taste");}else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab("taste"); }
       }} />}
-      <details className="event-directions"><summary>How this event works · rounds &amp; The Reveal</summary><EventSteps plan={e.plan} modern={e.scoringVersion === 2} icebreaker={!!e.icebreaker} /></details>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -894,6 +893,7 @@ export default function EventPage({
           )}
         </div>
       )}
+      <details className="event-directions"><summary>How this event works · rounds &amp; The Reveal</summary><EventSteps plan={e.plan} modern={e.scoringVersion === 2} icebreaker={!!e.icebreaker} /></details>
       {confirm && (
         <div className="modal-backdrop">
           <section
