@@ -1,4 +1,5 @@
 "use client";
+import SeriesInsights from "./SeriesInsights";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import {isSteveBarth} from "@/lib/icebreaker-awards";
 import EventTypePicker from "@/app/components/EventTypePicker";
@@ -236,6 +237,7 @@ export default function SeriesPage() {
               </div>
             )}
           </section>
+          <SeriesInsights editions={detail.editions} />
           <section className="panel">
             <h2>Through the years</h2>
             <label>
