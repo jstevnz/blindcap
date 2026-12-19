@@ -2,7 +2,7 @@ import LoadingLink from './LoadingLink';
 import {tasteProfile,type TasteHistory} from '@/lib/taste-profile';
 export default function PersonalTasteProfile({events,loading,compact=true}:{events:TasteHistory[]|null;loading:boolean;compact?:boolean}){
  const stats=tasteProfile(events??[]),bottle=stats.bottles[0],producer=stats.producers[0];
- return <section className={`portal-card personal-taste-profile${compact?" personal-taste-summary":""}`}><div className="portal-card-heading"><h2>Your taste profile</h2><LoadingLink href="/events/history">Full history →</LoadingLink></div>
+ return <section className={`portal-card personal-taste-profile${compact?" personal-taste-summary":""}`}><div className="portal-card-heading"><h2>Your taste profile</h2>{compact&&<LoadingLink href="/events/history">Full history →</LoadingLink>}</div>
  {loading?<p>Loading your taste profile…</p>:events===null?<p>Your taste profile couldn’t be loaded. Refresh to try again.</p>:!stats.tastings?<p>Your personal preferences will appear after you score or rank pours and the host reveals the event. Historical group results stay in your history and awards.</p>:<>
  <p className="personal-taste-caption">{stats.tastings} revealed {stats.tastings===1?'tasting':'tastings'} · {stats.rounds} rounds{stats.tastings<3?' · Early profile':''}</p>
  <dl className="personal-taste-stats"><div><dt>Preferred proof</dt><dd>{stats.proof===null?'Not recorded':stats.proof.toFixed(1)}</dd>{stats.proof!==null&&<small>Preference-weighted average</small>}</div>
