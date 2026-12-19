@@ -1817,3 +1817,16 @@ body:has(.member-portal) > footer {
 .portal-reveal-link strong { display:block; line-height:1.4; text-decoration:underline; text-underline-offset:3px; }
 .portal-reveal-logo { width:56px; height:56px; flex:0 0 56px; object-fit:contain; border-radius:8px; }
 .portal-reveal-link small { margin-top:5px; line-height:1.5; }
+
+/* Keep the two recent results balanced with the adjacent dashboard card. */
+.portal-recap-row { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:18px; align-items:stretch; }
+.portal-recap-row>.portal-card { padding:clamp(20px,2vw,28px); display:flex; flex-direction:column; }
+.portal-recap-row .portal-card-heading { margin-bottom:12px; }
+.portal-recap-row h2 { font-size:clamp(24px,2.4vw,30px); }
+.portal-reveals .portal-list { flex:1; display:grid; align-content:center; }
+.portal-reveals .portal-list li { padding-block:8px; }
+.portal-reveals .portal-reveal-link { padding:2px 0; gap:12px; }
+.portal-reveals .portal-reveal-link strong { font-size:1rem; line-height:1.35; }
+.portal-reveals .portal-reveal-link small { font-size:.8rem; margin-top:4px; line-height:1.4; }
+.portal-reveals .portal-reveal-logo { width:44px; height:44px; flex-basis:44px; }
+@media(max-width:720px) { .portal-recap-row { grid-template-columns:1fr; align-items:start; } .portal-reveals .portal-list { flex:initial; } }

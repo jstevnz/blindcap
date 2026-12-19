@@ -219,14 +219,15 @@ export default function MemberPortal({
 
           <PersonalTasteProfile events={recaps} loading={loading} />
 
-          <section className="portal-card">
+          <div className="portal-recap-row">
+          <section className="portal-card portal-reveals">
             <div className="portal-card-heading">
               <h2>Recent reveals</h2>
               <LoadingLink href="/events/history">View history →</LoadingLink>
             </div>
             {recentRecaps.length ? (
               <ul className="portal-list">
-                {recentRecaps.slice(0, 3).map((event) => (
+                {recentRecaps.slice(0, 2).map((event) => (
                   <li key={event.id} className="portal-reveal-item">
                     <LoadingLink className="portal-reveal-link" href={event.href}>
                       {event.logoUrl&&<img className="portal-reveal-logo" src={event.logoUrl} alt={`${event.title} logo`}/>}
@@ -257,6 +258,7 @@ export default function MemberPortal({
             </div> : <p className="fine">{awards ? "Your trophy cabinet is ready for your first award." : "View your history and trophy cabinet."}</p>}
           </LoadingLink>
           )}
+          </div>
           <section className="portal-card portal-host">
             <h2>Host a tasting</h2>
             <p>{hosted?.length ? `${hosted.length} hosted ${hosted.length === 1 ? "event" : "events"}. ` : ""}Create an event, invite your group, and run a blind tasting.</p>
