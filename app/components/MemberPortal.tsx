@@ -189,7 +189,6 @@ export default function MemberPortal({
                 <div>
                   <p className="eyebrow">Your newest invitation</p>
                   <h2>{invitation.title}</h2>
-                  <p>Hosted by {invitation.host}</p>
                   <button className="portal-pill" type="button" disabled={joining} onClick={() => joinEvent(invitation)}>
                     {joining ? "Joining…" : "Join event"} <span aria-hidden="true">→</span>
                   </button>
@@ -211,7 +210,6 @@ export default function MemberPortal({
           {featured && invitation && <section className="portal-card portal-pending-invite">
             <p className="eyebrow">Your newest invitation</p>
             <h2>{invitation.title}</h2>
-            <p>Hosted by {invitation.host}</p>
             <button className="portal-pill" type="button" disabled={joining} onClick={()=>joinEvent(invitation)}>{joining ? "Joining…" : "Join event"} →</button>
             {joinError && <p role="alert">{joinError}</p>}
             {(invitations?.length ?? 0)>1 && <p><LoadingLink href="/events">View all invitations →</LoadingLink></p>}
