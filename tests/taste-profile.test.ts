@@ -4,3 +4,21 @@ test('preferred ABV weights personal finalist ranks and gives each event equal i
 test('opening decisions, runoffs, nonparticipants and repeated events cannot skew preferences',()=>{const first=event();first.ballots!.unshift({stage:'opening',entries:[{bottleId:'c',rank:1}]},{stage:'final',runoff:true,entries:[{bottleId:'c',rank:1},{bottleId:'a',rank:2}]});const p=tasteProfile([first,first,{...event('host'),participating:false}]);assert.equal(p.tastings,1);assert.equal(p.bottles[0].name,'Favorite');assert.equal(p.abv,55);assert.equal(tasteProfile([{...event(),ballots:[]}]).tastings,0);});
 test('missing proof does not become zero ABV; missing producers remain unknown',()=>{const e=event();e.results=e.results.map(r=>({...r,proof:undefined,distillery:undefined}));const p=tasteProfile([e]);assert.equal(p.abv,null);assert.equal(p.proofEvents,0);assert.equal(p.producers.length,0);assert.equal(p.bottles[0].name,'Favorite');});
 test('duplicate ranks or unknown bottles exclude an invalid personal ballot',()=>{const e=event();e.ballots![0].entries[1].rank=1;assert.equal(tasteProfile([e]).tastings,0);e.ballots![0].entries[1].rank=2;e.results=[];assert.equal(tasteProfile([e]).tastings,0);});
+test('Round 1 decisions and profile ratings include eliminated bottles without requiring unique ranks',()=>{
+ const e=event();e.ballots=[{stage:'opening',entries:[
+ {bottleId:'a',rank:0,anotherRound:false,aroma:1,flavor:1,smoothness:1,enjoyment:1},
+ {bottleId:'b',rank:0,anotherRound:true,aroma:5,flavor:5,smoothness:5,enjoyment:5},
+ {bottleId:'c',rank:0,anotherRound:true,aroma:4,flavor:4,smoothness:4,enjoyment:4}]}];
+ const p=tasteProfile([e]);assert.equal(p.tastings,1);assert.equal(p.rounds,1);assert.equal(p.bottles[0].name,'Second');assert.equal(p.bottles.length,3);assert.ok(p.abv!<50);
+});
+test('all regular rounds contribute while repeat pours do not multiply bottle influence',()=>{
+ const e=event();e.ballots=[{stage:'opening',entries:[{bottleId:'a',rank:1},{bottleId:'b',rank:2},{bottleId:'c',rank:3}]},{stage:'semifinal',entries:[{bottleId:'a',rank:1},{bottleId:'b',rank:2},{bottleId:'c',rank:3}]},...e.ballots!];
+ const p=tasteProfile([e]);assert.equal(p.rounds,3);assert.equal(p.abv,55);assert.equal(p.bottles[0].appearances,1);assert.equal(p.bottles[0].observations,3);
+ e.ballots![0].entries=[{bottleId:'a',rank:3},{bottleId:'b',rank:1},{bottleId:'c',rank:2}];
+ assert.ok(tasteProfile([e]).abv!<p.abv!);
+});
+test('all Pass decisions with valid profiles remain usable and a malformed Round 1 ballot is excluded',()=>{
+ const e=event();e.ballots=[{stage:'opening',entries:e.results.map(r=>({bottleId:r.bottleId,rank:0,anotherRound:false,aroma:5,flavor:5,smoothness:5,enjoyment:5}))}];
+ assert.equal(tasteProfile([e]).tastings,1);assert.ok(Math.abs(tasteProfile([e]).abv!-145/3)<1e-9);
+ e.ballots[0].entries[0].aroma=10;assert.equal(tasteProfile([e]).tastings,0);
+});
