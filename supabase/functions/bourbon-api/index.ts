@@ -568,6 +568,11 @@ Deno.serve(async (req: Request) => {
       if(error||!event.participants.every(p=>p.accountId&&invitations?.some(i=>i.participant_id===p.id&&i.invitee_id===p.accountId)))throw new Error("Every selected participant must accept their event invitation before preparation.");
       const active=await db.from("bourbon_profiles").select("id").in("id",event.participants.map(p=>p.accountId)).eq("status","active");if(active.error||active.data?.length!==event.participants.length)throw new Error("Every participant must have an active approved profile.");
     }
+    if(c.type==="roster-save"){
+      if(!isEventAdmin(event,a))throw new Error("Only event admins can save participants.");
+      if(!Array.isArray(c.seats)||c.seats.length!==event.tasterCount)throw new Error("Enter every participant.");
+      for(const seat of c.seats){if(seat.accountId){const profile=await getProfile(db,String(seat.accountId));if(profile?.status!=="active")throw new Error("Select an approved member.");Object.assign(seat,profileNames(profile),{email:profile.email});}}
+    }
     if(c.type==="roster-seat"){
       if(!isEventAdmin(event,a))throw new Error("Only event admins can save participants.");
       if(c.accountId){const profile=await getProfile(db,String(c.accountId));if(profile?.status!=="active")throw new Error("Select an approved member.");Object.assign(c,profileNames(profile),{email:profile.email});}

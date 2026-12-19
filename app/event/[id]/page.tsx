@@ -156,6 +156,7 @@ export default function EventPage({
     } catch (x) {
       setError((x as Error).message);
       await load().catch(() => {});
+      if(c.type === "roster-save")throw x;
     } finally {
       setBusy(false);
       setConfirm(null);

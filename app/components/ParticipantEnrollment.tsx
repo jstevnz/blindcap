@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Snapshot, Command } from "@/lib/engine";
 import { request } from "@/lib/browser";
 import PhysicalMailingList from "./PhysicalMailingList";
@@ -10,217 +10,14 @@ type Profile = {
   lastName: string;
   email: string;
 };
-function ParticipantSlot({
-  slot,
-  e,
-  send,
-  busy,
-  onDirty,
-}: {
-  slot: number;
-  e: Snapshot;
-  send: (c: Command) => Promise<void>;
-  busy: boolean;
-  onDirty: (slot: number, dirty: boolean) => void;
-}) {
-  const saved = e.participants.find(
-    (p, i) => ("slot" in p ? p.slot : i) === slot,
-  );
-  const [manual, setManual] = useState(
-      !!saved && !("accountId" in saved && saved.accountId),
-    ),
-    [query, setQuery] = useState(""),
-    [results, setResults] = useState<
-      { id: string; firstName: string; lastName: string; displayName: string }[]
-    >([]),
-    [profile, setProfile] = useState<Profile | null>(null),
-    [first, setFirst] = useState(
-      saved && "firstName" in saved ? String(saved.firstName ?? "") : "",
-    ),
-    [last, setLast] = useState(
-      saved && "lastName" in saved ? String(saved.lastName ?? "") : "",
-    ),
-    [email, setEmail] = useState(
-      saved && "email" in saved ? String(saved.email) : "",
-    ),
-    [error, setError] = useState("");
-  useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([]);
-      return;
-    }
-    let active = true;
-    const timer = setTimeout(
-      () =>
-        request(`/api/events/${e.id}/enrollment`, {
-          operation: "search",
-          query,
-        })
-          .then((d) => {
-            if (active) setResults(d.profiles);
-          })
-          .catch((err) => {
-            if (active) setError(err.message);
-          }),
-      300,
-    );
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [query, e.id]);
-  const dirty =
-    !!query ||
-    !!profile ||
-    first !==
-      String(saved && "firstName" in saved ? (saved.firstName ?? "") : "") ||
-    last !==
-      String(saved && "lastName" in saved ? (saved.lastName ?? "") : "") ||
-    email !== String(saved && "email" in saved ? saved.email : "");
-  useEffect(() => {
-    onDirty(slot, dirty);
-  }, [slot, dirty, onDirty]);
-  const canEdit = e.phase === "setup",
-    accountId =
-      profile?.id ??
-      (saved && "accountId" in saved
-        ? String(saved.accountId ?? "")
-        : undefined);
-  const otherProfileIds = new Set(
-    e.participants.flatMap((participant) =>
-      participant.id !== saved?.id &&
-      "accountId" in participant &&
-      participant.accountId
-        ? [participant.accountId]
-        : [],
-    ),
-  );
-  const alreadyAdded = !manual && !!accountId && otherProfileIds.has(accountId);
-  async function choose(id: string) {
-    if (otherProfileIds.has(id)) return;
-    try {
-      const d = await request(`/api/events/${e.id}/enrollment`, {
-        operation: "profile",
-        profileId: id,
-      });
-      setProfile(d.profile);
-      setFirst(d.profile.firstName);
-      setLast(d.profile.lastName);
-      setEmail(d.profile.email);
-      setResults([]);
-      setQuery("");
-      setError("");
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-  return (
-    <fieldset>
-      <legend>
-        Participant {slot + 1}
-        {dirty ? " · Unsaved changes" : saved ? " · Saved" : ""}
-      </legend>
-      {canEdit && (
-        <>
-          <label>
-            Search approved profiles
-            <input
-              value={query}
-              maxLength={80}
-              placeholder="First or last name"
-              onChange={(ev) => {
-                setManual(false);
-                setQuery(ev.target.value);
-              }}
-            />
-          </label>
-          {results.map((p) => (
-            <button
-              type="button"
-              className="secondary search-result"
-              key={p.id}
-              disabled={busy || otherProfileIds.has(p.id)}
-              onClick={() => choose(p.id)}
-            >
-              {[p.firstName, p.lastName].filter(Boolean).join(" ") ||
-                p.displayName}
-              {otherProfileIds.has(p.id) && " · Already added"}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => {
-              setManual(!manual);
-              setProfile(null);
-              setFirst("");
-              setLast("");
-              setEmail("");
-            }}
-          >
-            {manual
-              ? "Choose a profile instead"
-              : "Enter a participant manually"}
-          </button>
-        </>
-      )}
-      {(manual || profile || saved) && (
-        <form
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            if (busy || alreadyAdded) return;
-            send({
-              type: "roster-seat",
-              slot,
-              firstName: first,
-              lastName: last,
-              email,
-              ...(!manual && accountId ? { accountId } : {}),
-            });
-          }}
-        >
-          <label>
-            First name
-            <input
-              required
-              readOnly={!manual || !canEdit}
-              maxLength={100}
-              value={first}
-              onChange={(ev) => setFirst(ev.target.value)}
-            />
-          </label>
-          <label>
-            Last name
-            <input
-              required={manual}
-              readOnly={!manual || !canEdit}
-              maxLength={100}
-              value={last}
-              onChange={(ev) => setLast(ev.target.value)}
-            />
-          </label>
-          <label>
-            Email
-            <input
-              type="email"
-              required
-              readOnly={!manual || !canEdit}
-              maxLength={254}
-              value={email}
-              onChange={(ev) => setEmail(ev.target.value)}
-            />
-          </label>
-          {alreadyAdded && <p>This profile is already in another slot. Choose a different participant.</p>}
-          {canEdit && <button disabled={busy || alreadyAdded}>Save participant</button>}
-        </form>
-      )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-    </fieldset>
-  );
+type Seat={firstName:string;lastName:string;email:string;accountId?:string};
+function ParticipantSlot({slot,seat,onChange,selected,locked,eventId,busy}:{slot:number;seat:Seat;onChange:(seat:Seat)=>void;selected:Set<string>;locked:boolean;eventId:string;busy:boolean}){
+ const [query,setQuery]=useState(""),[results,setResults]=useState<Profile[]>([]),[manual,setManual]=useState(!seat.accountId&&!!seat.firstName),[error,setError]=useState("");
+ useEffect(()=>{if(query.trim().length<2){setResults([]);return;}let active=true;const timer=setTimeout(()=>request(`/api/events/${eventId}/enrollment`,{operation:"search",query}).then(d=>{if(active)setResults(d.profiles);}).catch(e=>{if(active)setError(e.message);}),300);return()=>{active=false;clearTimeout(timer);};},[query,eventId]);
+ async function choose(id:string){try{const d=await request(`/api/events/${eventId}/enrollment`,{operation:"profile",profileId:id});onChange({firstName:d.profile.firstName,lastName:d.profile.lastName,email:d.profile.email,accountId:id});setQuery("");setResults([]);setManual(false);}catch(e){setError((e as Error).message);}}
+ return <fieldset disabled={locked||busy}><legend>Participant {slot+1}</legend>
+ {!locked&&<><label>Search approved profiles<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="First or last name" maxLength={80}/></label>{results.map(p=><button type="button" key={p.id} className="secondary search-result" disabled={busy||selected.has(p.id)} onClick={()=>choose(p.id)}>{[p.firstName,p.lastName].filter(Boolean).join(" ")}{selected.has(p.id)?" · Already selected":""}</button>)}<button type="button" className="text-button" onClick={()=>{setManual(!manual);onChange({firstName:"",lastName:"",email:""});setQuery("");}}>{manual?"Choose a profile instead":"Enter a participant manually"}</button></>}
+ {(seat.accountId||manual||locked)&&<><label>First name<input required readOnly={!manual} value={seat.firstName} onChange={e=>onChange({...seat,firstName:e.target.value})} maxLength={100}/></label><label>Last name<input required readOnly={!manual} value={seat.lastName} onChange={e=>onChange({...seat,lastName:e.target.value})} maxLength={100}/></label><label>Email<input type="email" required readOnly={!manual} value={seat.email} onChange={e=>onChange({...seat,email:e.target.value})} maxLength={254}/></label></>}{error&&<p role="alert" className="error">{error}</p>}</fieldset>;
 }
 export default function ParticipantEnrollment({
   e,
@@ -235,14 +32,10 @@ export default function ParticipantEnrollment({
   refresh: () => Promise<void>;
   busy: boolean;
 }) {
-  const [dirty, setDirty] = useState<Record<number, boolean>>({});
-  const onDirty = useCallback(
-    (slot: number, value: boolean) =>
-      setDirty((previous) =>
-        previous[slot] === value ? previous : { ...previous, [slot]: value },
-      ),
-    [],
-  );
+  const initialSeats=()=>Array.from({length:e.tasterCount},(_,slot)=>{const p=e.participants.find((p,i)=>("slot" in p?p.slot:i)===slot) as any;return {firstName:p?.firstName??"",lastName:p?.lastName??"",email:p?.email??"",...(p?.accountId?{accountId:p.accountId}:{})} as Seat;});
+  const [seats,setSeats]=useState<Seat[]>(initialSeats),[editing,setEditing]=useState(e.participants.length!==e.tasterCount),[saving,setSaving]=useState(false);
+  const locked=e.phase!=="setup"||!editing;
+  async function saveRoster(){setSaving(true);setError("");try{await send({type:"roster-save",seats});setEditing(false);setNotice("All participants saved. You can now send invitations.");}catch(err){setError((err as Error).message);}finally{setSaving(false);}}
   const [emailBusy, setEmailBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [error, setError] = useState("");
@@ -276,29 +69,19 @@ export default function ParticipantEnrollment({
         <p className="eyebrow">1 / SELECT PARTICIPANTS</p>
         <h2>Your invited group</h2>
         <p>
-          Search first, select the matching profile, then save. Email is filled
+          Select your group, then save all participants below. Email is filled
           only after selection. Manual participants receive a signup invitation;
           their seat connects after email verification and community approval.
         </p>
-        <div className="setup-grid">
-          {Array.from({ length: e.tasterCount }, (_, slot) => (
-            <ParticipantSlot
-              key={`${slot}:${JSON.stringify(e.participants.find((p, i) => ("slot" in p ? p.slot : i) === slot) ?? null)}`}
-              onDirty={onDirty}
-              slot={slot}
-              e={e}
-              send={send}
-              busy={busy || emailBusy}
-            />
-          ))}
-        </div>
+        <div className="setup-grid">{seats.map((seat,slot)=><ParticipantSlot key={slot} slot={slot} seat={seat} onChange={value=>setSeats(rows=>rows.map((r,i)=>i===slot?value:r))} selected={new Set(seats.filter((_,i)=>i!==slot).flatMap(r=>r.accountId?[r.accountId]:[]))} locked={locked} eventId={e.id} busy={busy||emailBusy||saving}/>)}</div>
+        {e.phase==="setup"&&<div className="actions">{editing?<button type="button" disabled={busy||saving||emailBusy||seats.some(s=>!s.firstName.trim()||!s.lastName.trim()||!s.email.trim())} onClick={saveRoster}>{saving?"Saving…":"Save participants"}</button>:<><p role="status">✓ All participants saved</p><button type="button" className="secondary" disabled={busy||emailBusy} onClick={()=>{setSeats(initialSeats());setEditing(true);setNotice("");}}>Edit participants</button></>}</div>}
         {e.phase === "setup" && (
           <button
             disabled={
               busy ||
               emailBusy ||
               e.participants.length !== e.tasterCount ||
-              Object.values(dirty).some(Boolean)
+              editing || saving
             }
             onClick={invite}
           >
@@ -316,7 +99,7 @@ export default function ParticipantEnrollment({
           </p>
         )}
       </section>
-      {e.participants.length === e.tasterCount && !Object.values(dirty).some(Boolean) && <PhysicalMailingList id={e.id} />}
+      {e.participants.length === e.tasterCount && !editing && !saving && <PhysicalMailingList id={e.id} />}
       {e.rosterInvited && (
         <section className="panel">
           <p className="eyebrow">2 / CONFIRM BOTTLES</p>

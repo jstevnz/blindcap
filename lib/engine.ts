@@ -515,6 +515,18 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
   } else {
     assert(admin, "Only the event admin can do that.");
     switch (c.type) {
+      case "roster-save": {
+        assert(e.workflowVersion===2&&e.phase==="setup","The participant list is locked after preparation.");
+        assert(Array.isArray(c.seats)&&c.seats.length===count,"Enter every participant before saving.");
+        let candidate={...e,participants:[] as Participant[],bottles:[] as Bottle[]};
+        for(let slot=0;slot<count;slot++)candidate=applyCommand(candidate,actor,{...c.seats[slot],type:"roster-seat",slot});
+        e.participants=candidate.participants.map(p=>{
+          const old=original.participants.find(x=>x.slot===p.slot&&x.email===p.email&&x.accountId===p.accountId);
+          return old?{...p,id:old.id}:p;
+        });
+        e.bottles=e.bottles.filter(b=>e.participants.some(p=>p.id===b.ownerId));
+        break;
+      }
       case "roster-seat": {
         assert(e.workflowVersion===2&&e.phase==="setup","The participant list is locked after event preparation.");
         const slot=Number(c.slot);assert(Number.isInteger(slot)&&slot>=0&&slot<count,"Choose a valid participant slot.");

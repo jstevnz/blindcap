@@ -289,3 +289,9 @@ test("closing keeps championship comparisons host-only until the final reveal", 
   assert.ok(revealed.cups.every(cup => cup.bottle && cup.owner));
   assert.deepEqual(revealed.rankings, recap.rankings);
 });
+test('batch roster save is atomic, preserves unchanged identities and rejects duplicate people',()=>{
+ const original=setup(3);const seats=original.participants.map(p=>({firstName:p.firstName,lastName:p.lastName,email:p.email,accountId:p.accountId}));
+ const saved=applyCommand(original,host,{type:'roster-save',seats});assert.deepEqual(saved.participants.map(p=>p.id),original.participants.map(p=>p.id));assert.equal(saved.revision,original.revision+1);
+ const before=JSON.stringify(original);assert.throws(()=>applyCommand(original,host,{type:'roster-save',seats:[seats[0],seats[0],seats[2]]}),/already has a seat/);assert.equal(JSON.stringify(original),before);
+ assert.throws(()=>applyCommand(original,host,{type:'roster-save',seats:seats.slice(0,2)}),/every participant/);
+});
