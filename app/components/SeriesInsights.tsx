@@ -7,8 +7,8 @@ export default function SeriesInsights({editions}:{editions:InsightEdition[]}){
   <div className="series-insight-cards">
    <article><span>Average winning proof</span><strong>{value(stats.winnerProof)}</strong><small>{stats.winnerProofCount} winners with proof recorded</small></article>
    <article><span>Average top-three proof</span><strong>{value(stats.podiumProof)}</strong><small>Compared with {value(stats.overallProof)} across all submitted bottles</small></article>
-   {stats.mostSubmitted&&<article><span>Most submitted producer</span><strong>{stats.mostSubmitted.name}</strong><small>{stats.mostSubmitted.count} bottles · {stats.mostSubmitted.wins} wins</small></article>}
-   {stats.mostSuccessful&&<article><span>Strongest average finish</span><strong>{stats.mostSuccessful.name}</strong><small>{value(stats.mostSuccessful.finish)}% of the field beaten · {stats.mostSuccessful.ranked} ranked bottles · minimum 3</small></article>}
+   {stats.mostSubmitted&&<article><span>Most submitted distiller</span><strong>{stats.mostSubmitted.name}</strong><small>{stats.mostSubmitted.count} bottles · {stats.mostSubmitted.wins} wins</small></article>}
+   {stats.mostSuccessful&&<article><span>Strongest average finish distiller</span><strong>{stats.mostSuccessful.name}</strong><small>{value(stats.mostSuccessful.finish)}% of the field beaten · {stats.mostSuccessful.ranked} ranked bottles · minimum 3</small></article>}
   </div>
   <h3>Does proof make a difference?</h3>
   {bestBand&&<p><strong>{bestBand.label} proof</strong> has the strongest average finish among proof ranges with at least three ranked bottles: {value(bestBand.finish)}% of the field beaten. This describes these tastings; it doesn’t establish that higher or lower proof causes a better result.</p>}
