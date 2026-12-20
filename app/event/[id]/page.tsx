@@ -1105,9 +1105,9 @@ function Ballot({
                           <option key={i + 1} value={i + 1}>
                             {i + 1}
                             {i === 0
-                              ? " · Lowest"
+                              ? " · Low"
                               : i === ratingMax - 1
-                                ? " · Highest"
+                                ? " · High"
                                 : ""}
                           </option>
                         ))}
