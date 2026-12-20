@@ -1,11 +1,15 @@
 import EventBrand from "@/app/components/EventBrand";
 export default function LegacyBourbonRules({
+  seriesId,
+  seriesTitle,
   logoUrl,
   eventId,
   title,
   winnerAward,
   swillAward,
 }: {
+  seriesId?:string|null;
+  seriesTitle?:string;
   logoUrl?:string|null;
   eventId: string;
   title: string;
@@ -14,7 +18,7 @@ export default function LegacyBourbonRules({
 }) {
   return (
     <main className="narrow">
-      <EventBrand logoUrl={logoUrl} title={title} />
+      <EventBrand logoUrl={logoUrl} title={seriesTitle ?? title} seriesId={seriesId} />
       <p className="eyebrow">BOURBON TASTING RULES</p>
       <h1>A fair pour.</h1>
       <p>{title}</p>

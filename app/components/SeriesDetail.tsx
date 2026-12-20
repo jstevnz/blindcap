@@ -1,4 +1,5 @@
 "use client";
+import {activeSeriesEditions,seriesEventReturn} from "@/lib/series-navigation";
 import SeriesInsights from "./SeriesInsights";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import {isSteveBarth} from "@/lib/icebreaker-awards";
@@ -31,6 +32,7 @@ type Edition = {
   eventTitle: string;
   canDelete: boolean;
   canOpen: boolean;
+  host?: boolean;
   phase: string;
   revealed: boolean;
   entries: Entry[] | null;
@@ -150,14 +152,14 @@ export default function SeriesPage() {
       <a href="/events">← Events</a>
       <p className="eyebrow">EVENT SERIES & HISTORY</p>
       {detail?.logoUrl && (
-        <img
+        <a href={`/events?series=${encodeURIComponent(detail.id)}`} aria-label={`${detail.title} series home`}><img
           className="series-logo"
           src={detail.logoUrl}
           alt={`${detail.title} logo`}
-        />
+        /></a>
       )}
       <div className="series-title-wrap">
-        <h1>{detail?.title ?? "Event series."}</h1>
+        <h1>{detail ? <a href={`/events?series=${encodeURIComponent(detail.id)}`}>{detail.title}</a> : "Event series."}</h1>
       </div>
       {error && (
         <p role="alert" className="error">
@@ -172,6 +174,12 @@ export default function SeriesPage() {
       {!detail ? (<BlindcapLoading label="Loading series…" />) : (
         <>
           <a href="/events">← Events</a>
+          {activeSeriesEditions(detail.editions).map(edition=>{const resume=seriesEventReturn(edition);return <section className="panel series-active-event" key={edition.id} aria-label={`Active event: ${edition.eventTitle}`}>
+            <p className="eyebrow"><span aria-hidden="true">●</span> Active event · {edition.year}</p>
+            <h2>{edition.eventTitle}</h2>
+            <p>{resume.status}. Pick up where you left off.</p>
+            <a className="button" href={resume.href}>{resume.action} →</a>
+          </section>;})}
           {detail.canManage && (
             <SeriesLogoEditor
               seriesId={detail.id}

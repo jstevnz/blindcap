@@ -1849,3 +1849,12 @@ body:has(.member-portal) > footer {
 .round-timer>small { flex-basis:100%; color:#57675b; line-height:1.4; }
 .round-timing-history { margin:18px 0; }
 .round-timing-history summary { font-weight:700; cursor:pointer; }
+
+a.event-brand { color:var(--ink); text-decoration:none; }
+a.event-brand:hover { border-color:var(--ink); }
+a.event-brand:focus-visible { outline:3px solid #ba8136; outline-offset:3px; }
+.series-title-wrap h1 a { color:inherit; text-decoration:none; }
+.series-active-event { border:2px solid #31815d; background:#eef8f0; margin:20px 0; }
+.series-active-event .eyebrow { color:#236345; }
+.series-active-event h2 { margin:8px 0; overflow-wrap:anywhere; }
+@media(max-width:600px) { .series-active-event .button { display:block; text-align:center; } }

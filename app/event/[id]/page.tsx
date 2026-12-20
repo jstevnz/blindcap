@@ -224,7 +224,7 @@ export default function EventPage({
   const ownResult = e.results?.find((r) => r.bottleId === myBottle?.id);
   return (
     <main className="event-main">
-      <EventBrand logoUrl={e.series?.logoUrl} title={e.title} />
+      <EventBrand logoUrl={e.series?.logoUrl} title={e.series?.title ?? e.title} seriesId={e.series?.id} />
       <div className="event-heading">
         <div>
           <p className="eyebrow">

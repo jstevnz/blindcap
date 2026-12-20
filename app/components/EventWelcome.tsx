@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
 import BottleEntryForm, { type BottleInput } from "./BottleEntryForm";
 type Welcome = {
+  seriesId?: string|null;
   icebreakerEnabled?: boolean;
   cupNumbering?: "fixed";
   scoringVersion?: number;
@@ -53,7 +54,7 @@ export default function EventWelcome({ id }: { id: string }) {
   return (
     <main className="event-main">
       <p className="eyebrow">WELCOME TO YOUR EVENT</p>
-      <EventBrand logoUrl={data?.logoUrl} title={data?.title ?? "Your event"} />
+      <EventBrand logoUrl={data?.logoUrl} title={data?.title ?? "Your event"} seriesId={data?.seriesId} />
       <h1>{data?.title ?? "Your invitation."}</h1>
       {error && (
         <p className="error" role="alert">
