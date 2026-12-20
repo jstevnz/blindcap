@@ -1,0 +1,1 @@
+export const bottleDropOff = 'Drop off your bottle before the event, concealed in a brown bag or another opaque covering. Write your name or initials on both the bottle and the bag. Duplicate bottles are welcome—each will be included and tasted separately.';

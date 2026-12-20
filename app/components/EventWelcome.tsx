@@ -1,4 +1,5 @@
 "use client";
+import {bottleDropOff} from "@/lib/bottle-drop-off";
 import EventBrand from "./EventBrand";
 import { useEffect, useState } from "react";
 import { request } from "@/lib/browser";
@@ -114,6 +115,7 @@ export default function EventWelcome({ id }: { id: string }) {
                 at the last minute, ask the host to correct it before tasting
                 begins.
               </p>
+              <aside className="notice"><strong>Keep your bottle hidden</strong><p>{bottleDropOff}</p></aside>
               <BottleEntryForm
                 key={`${data.ownBottle?.name ?? ""}:${data.ownBottle?.proof ?? ""}`}
                 initial={data.ownBottle}
