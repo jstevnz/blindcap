@@ -1,3 +1,5 @@
+import {invitationHistory} from "./invitation-history.ts";
+import {seriesInvitationCopy} from "./series-invitation.ts";
 import {notifyPourReady} from "./pour-ready.ts";
 import {eventSeriesView,invitationBranding} from "./event-branding.ts";
 import {applyParticipantNames} from "./photos.ts";
@@ -518,7 +520,9 @@ Deno.serve(async (req: Request) => {
       const email = participant.invitationEmail ?? participant.email;
       if (!email)
         throw new Error("Save an email address for this taster first.");
+      const history=await invitationHistory(db,event.id);
       return json({
+        seriesIntroduction:history ? seriesInvitationCopy(history,participant.accountId) : undefined,
         eventId: event.id,
         participantId: participant.id,
         eventTitle: event.title,
@@ -553,7 +557,9 @@ Deno.serve(async (req: Request) => {
       if (memberInvite?.status !== "pending")
         throw new Error("This member invitation is no longer pending.");
       await rate(db, "member-email:" + a.id, 100, 86400);
+      const history=await invitationHistory(db,event.id);
       return json({
+        seriesIntroduction:history ? seriesInvitationCopy(history,participant.accountId) : undefined,
         eventId: event.id,
         participantId: participant.id,
         eventTitle: event.title,

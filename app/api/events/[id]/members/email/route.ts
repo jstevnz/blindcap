@@ -18,7 +18,7 @@ export async function POST(
     const d = await details.json();
     if (!process.env.RESEND_API_KEY)
       throw new Error("Email sending is not configured.");
-    const text = `Hi ${d.name},\n\nYou’re invited to ${d.eventTitle}. Sign in to your Blindcap account, then accept the invitation from your dashboard:\nhttps://blindcap.net/\n\nAccepting assigns you your own tasting seat and saves the event in your history.\n\n${bottleDropOff}\n\nBlindcap`;
+    const text = `Hi ${d.name},\n\n${d.seriesIntroduction ?? `You’re invited to ${d.eventTitle}.`}\n\nSign in to your Blindcap account, then accept the invitation from your dashboard:\nhttps://blindcap.net/\n\nAccepting assigns you your own tasting seat and saves the event in your history.\n\n${bottleDropOff}\n\nBlindcap`;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -33,7 +33,7 @@ export async function POST(
       body: JSON.stringify({
         from: "Blindcap <invitations@blindcap.net>",
         to: [d.email],
-        subject: `Blindcap event invitation: ${String(d.eventTitle).replace(/[\r\n]/g, " ")}`,
+        subject: `${d.seriesIntroduction ? "Your seat is reserved" : "Blindcap event invitation"}: ${String(d.eventTitle).replace(/[\r\n]/g, " ")}`,
         text: text,
         ...emailPresentation(text,d.branding),
       }),

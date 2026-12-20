@@ -74,6 +74,10 @@ function fixture() {
       this.filters.push((r) => r[k] === v);
       return this;
     }
+    lt(k: string,v: any) { this.filters.push(r=>r[k]<v); return this; }
+    order() { return this; }
+    in(k:string, values:any[]) { this.filters.push(r=>values.includes(r[k])); return this; }
+    single() { return this.maybeSingle(); }
     is(k: string, v: any) {
       return this.eq(k, v);
     }
@@ -216,7 +220,7 @@ test("profile search returns names without email until host selects the profile;
 test("bulk event invitations embed the event logo for both member and reserved signup emails",async()=>{
  const {e,db,tables}=fixture();
  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfXsAAAAASUVORK5CYII=","base64");
- tables.bourbon_editions.push({event_id:e.id,series_id:"series",year:2026});tables.bourbon_series=[{id:"series",logo_path:"series/logo.png"}];
+ tables.bourbon_editions.push({event_id:e.id,series_id:"series",year:2026});tables.bourbon_series=[{id:"series",title:"Series",winner_award:"Tumbler",swill_award:"Swill",logo_path:"series/logo.png"}];
  let downloads=0;
  (db as any).storage={from:()=>({download:async()=>{downloads++;return {data:new Blob([png]),error:null};}})};
  const delivered:import("../lib/email-presentation").EmailPresentation[]=[];
@@ -224,3 +228,20 @@ test("bulk event invitations embed the event logo for both member and reserved s
  assert.equal(delivered.length,2);assert.equal(downloads,1);
  assert.ok(delivered.every(email=>email.html.includes('src="cid:blindcap-event-logo"') && email.attachments?.[0].content===png.toString("base64")));
 });
+
+ test("series invitation emails resolve linked historical profiles and exclude hidden live results",async()=>{
+ const {e,db,tables}=fixture();
+ tables.bourbon_editions=[{event_id:e.id,series_id:"series",year:2026},{event_id:null,series_id:"series",year:2025,historical_entries:[{personId:"historical",name:"Old name",bottle:"Last winner",proof:100,place:1,award:"winner"},{personId:"other",name:"Other",bottle:"Last place",proof:90,place:2,award:"swill"}]},{event_id:"hidden",series_id:"series",year:2024}];
+ tables.bourbon_series=[{id:"series",title:"Annual Night",winner_award:"Tumbler",swill_award:"Swill"}];
+ tables.bourbon_series_people=[{id:"historical",series_id:"series",profile_id:member}];
+ tables.bourbon_events=[{id:"hidden",state:{...e,phase:"complete",revealed:false}}];
+ const sent:{to:string;text:string}[]=[];
+ await emailEnrollment(db,e,async(to,subject,text)=>{sent.push({to,text});});
+ assert.equal(sent.length,2);
+ assert.match(sent[0].text,/Last winner finished 1st of 2/);
+ assert.match(sent[0].text,/Congratulations again on Tumbler/);
+ assert.match(sent[0].text,/100.0 proof/);
+ assert.match(sent[1].text,/Welcome to the table/);
+ assert.doesNotMatch(sent[1].text,/Last winner|Congratulations again/);
+ assert.match(sent[0].text,/both the bottle and the bag/);
+ });

@@ -3,6 +3,7 @@ import {emailPresentation,type EmailBranding} from "./email-presentation";
 import { createHash } from "node:crypto";
 export type InvitationDetails = {
   branding?: EmailBranding;
+  seriesIntroduction?: string;
   eventId: string;
   participantId: string;
   eventTitle: string;
@@ -17,7 +18,7 @@ export function invitationMessage(details: InvitationDetails, token: string) {
     throw new Error("Save a valid email address for this taster first.");
   const link = `https://blindcap.net/join#invite=${token}`;
   const sender = "Blindcap <invitations@blindcap.net>";
-  const text = `Hi ${details.name},\n\nYou’re invited to ${details.eventTitle} on Blindcap.\n\nOpen your private invitation on the device you’ll use for tasting, then select “Join the tasting”:\n${link}\n\nThis link works once and expires at ${new Date(details.expiresAt).toUTCString()}. Keep it private—it signs you into your assigned seat.\n\nIf you need a replacement, contact your event host.\n\n${bottleDropOff}\n\nBlindcap\nTrust your taste.`;
+  const text = `Hi ${details.name},\n\n${details.seriesIntroduction ?? `You’re invited to ${details.eventTitle} on Blindcap.`}\n\nOpen your private invitation on the device you’ll use for tasting, then select “Join the tasting”:\n${link}\n\nThis link works once and expires at ${new Date(details.expiresAt).toUTCString()}. Keep it private—it signs you into your assigned seat.\n\nIf you need a replacement, contact your event host.\n\n${bottleDropOff}\n\nBlindcap\nTrust your taste.`;
   return {
     idempotencyKey:
       "blindcap-invite/" +
@@ -35,7 +36,7 @@ export function invitationMessage(details: InvitationDetails, token: string) {
     payload: {
       from: sender,
       to: [details.email],
-      subject: `Your Blindcap invitation: ${details.eventTitle.replace(/[\r\n]/g, " ")}`,
+      subject: `${details.seriesIntroduction ? "Your seat is reserved" : "Your Blindcap invitation"}: ${details.eventTitle.replace(/[\r\n]/g, " ")}`,
       text: text,
       ...emailPresentation(text,details.branding),
     },
