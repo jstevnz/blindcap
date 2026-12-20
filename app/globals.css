@@ -1840,3 +1840,5 @@ body:has(.member-portal) > footer {
 .ballot-submit-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .ballot-submitted-label:disabled { opacity:1; background:#e1e5e0; color:#425548; border-color:#b9c3b9; cursor:default; }
 @media(max-width:600px) { .ballot-submit-actions { width:100%; } .ballot-submit-actions button { flex:1; } }
+
+.portal-reveal-link .portal-reveal-role { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:20px; background:#e8f0e7; color:#284b3a; font-size:.72rem; font-weight:700; line-height:1.4; }

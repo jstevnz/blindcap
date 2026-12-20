@@ -25,10 +25,11 @@ type Recap = TasteHistory & {
   id: string;
   title: string;
   participating: boolean;
+  host: boolean;
   bottle: { name: string; result: { place: number; score: number } | null } | null;
 };
 
-type HistoricalRecap = {seriesId:string;title:string;logoUrl?:string|null;year:number;eventId:string|null;own:{bottle:string;place?:number}};
+type HistoricalRecap = {seriesId:string;title:string;logoUrl?:string|null;year:number;eventId:string|null;host?:boolean;participating?:boolean;own:{bottle:string;place?:number}|null};
 
 type Invitation = {
   event_id: string;
@@ -81,13 +82,13 @@ export default function MemberPortal({
       if (!active) return;
       if (catalog.status === "fulfilled") setEvents(catalog.value.events);
       if (history.status === "fulfilled") {
-        setRecaps(history.value.events.filter((event: Recap) => event.participating));
+        setRecaps(history.value.events.filter((event: Recap) => event.participating||event.host));
       }
       if (invited.status === "fulfilled") setInvitations(invited.value.invitations);
       if (achievements.status === "fulfilled") {
         setAwards(achievements.value.achievements.filter((award: Award) => award.wins > 0 || award.swills > 0 || (award.pepsiMisses ?? 0)>0));
       }
-      if(annual.status === "fulfilled")setHistoricalRecaps(annual.value.records);
+      if(annual.status === "fulfilled")setHistoricalRecaps((annual.value.seriesHistory??annual.value.records).filter((r:HistoricalRecap)=>r.host||r.participating||r.own));
       setLoading(false);
     });
     async function refreshEvents() {
@@ -100,7 +101,7 @@ export default function MemberPortal({
       if(!active)return;
       if(catalog.status === "fulfilled")setEvents(catalog.value.events);
       if(invited.status === "fulfilled")setInvitations(invited.value.invitations);
-      if(history.status === "fulfilled")setRecaps(history.value.events.filter((event:Recap)=>event.participating));
+      if(history.status === "fulfilled")setRecaps(history.value.events.filter((event:Recap)=>event.participating||event.host));
     }
     const timer=window.setInterval(refreshEvents,30000);
     window.addEventListener("focus",refreshEvents);
@@ -111,8 +112,8 @@ export default function MemberPortal({
   const catalogOrder = new Map(events?.map((event, index) => [event.id, index]));
   const annualByEvent=new Map((historicalRecaps??[]).filter(r=>r.eventId).map(r=>[r.eventId,r]));
   const recentRecaps = [
-    ...(recaps??[]).map(event=>({id:event.id,title:annualByEvent.get(event.id)?.title??event.title,logoUrl:annualByEvent.get(event.id)?.logoUrl,href:`/event/${event.id}`,year:annualByEvent.get(event.id)?.year??(events?.find(e=>e.id===event.id)?.createdAt ? new Date(events.find(e=>e.id===event.id)!.createdAt).getFullYear() : 0),order:catalogOrder.get(event.id)??Number.MAX_SAFE_INTEGER,bottle:event.bottle?.name,place:event.bottle?.result?.place,score:event.bottle?.result?.score})),
-    ...(historicalRecaps??[]).filter(r=>!r.eventId).map(r=>({id:`${r.seriesId}:${r.year}`,title:r.title,logoUrl:r.logoUrl,href:`/events?series=${r.seriesId}&year=${r.year}`,year:r.year,order:Number.MAX_SAFE_INTEGER,bottle:r.own.bottle,place:r.own.place,score:undefined})),
+    ...(recaps??[]).map(event=>({id:event.id,host:event.host,title:annualByEvent.get(event.id)?.title??event.title,logoUrl:annualByEvent.get(event.id)?.logoUrl,href:`/event/${event.id}`,year:annualByEvent.get(event.id)?.year??(events?.find(e=>e.id===event.id)?.createdAt ? new Date(events.find(e=>e.id===event.id)!.createdAt).getFullYear() : 0),order:catalogOrder.get(event.id)??Number.MAX_SAFE_INTEGER,bottle:event.bottle?.name,place:event.bottle?.result?.place,score:event.bottle?.result?.score})),
+    ...(historicalRecaps??[]).filter(r=>!r.eventId).map(r=>({id:`${r.seriesId}:${r.year}`,host:!!r.host,title:r.title,logoUrl:r.logoUrl,href:`/events?series=${r.seriesId}&year=${r.year}`,year:r.year,order:Number.MAX_SAFE_INTEGER,bottle:r.own?.bottle,place:r.own?.place,score:undefined})),
   ].sort((a,b)=>b.year-a.year||a.order-b.order||a.title.localeCompare(b.title));
   const hosted = events?.filter((event) => event.hostedByMe);
   const activeEvents = activePortalEvents(events ?? []);
@@ -230,6 +231,7 @@ export default function MemberPortal({
                     <LoadingLink className="portal-reveal-link" href={event.href}>
                       {event.logoUrl&&<img className="portal-reveal-logo" src={event.logoUrl} alt={`${event.title} logo`}/>}
                       <span><strong>{event.title}{event.year&&!event.title.includes(String(event.year))?` · ${event.year}`:""}</strong>
+                        {event.host&&<small className="portal-reveal-role">Hosted</small>}
                         {event.bottle && <small>{event.bottle}{event.place ? ` · Place ${event.place}` : ""}{event.score!==undefined ? ` · ${event.score.toFixed(1)} pts` : ""}</small>}
                       </span>
                     </LoadingLink>
