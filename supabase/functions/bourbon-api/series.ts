@@ -1,3 +1,4 @@
+import {recordedRoundTimings} from "./round-timing.ts";
 import {isSteveBarth,missedPepsi,editHistoricalPepsiMiss,PEPSI_MISS_AWARD,type CabinetAward} from "./icebreaker-awards.ts";
 import {profileName} from "./names.ts";
 import { newIcebreaker } from "./icebreaker.ts";
@@ -152,6 +153,7 @@ export async function seriesAction(
         participating: ev ? ev.participants.some(person=>person.accountId===a.id || (!person.accountId && person.email?.toLowerCase()===a.email.toLowerCase())) || (grants??[]).some(grant=>grant.event_id===e.event_id) : !!entries?.some(entry=>entry.profileId===a.id),
         phase: ev?.phase ?? "complete",
         revealed: ev ? ev.revealed : true,
+        timings:ev?.revealed ? recordedRoundTimings(ev) : [],
         entries:entries?.map(entry=>({...entry,name:canonical.get(entry.profileId ?? "") ?? entry.name,...(ev && entry.profileId && missedPepsi(ev,entry.profileId,canonical.get(entry.profileId) ?? entry.name)?{pepsiMiss:true}:{})})) ?? null,
       };
     });
@@ -170,7 +172,7 @@ export async function seriesAction(
       const involved=d.editions.some(edition=>edition.host || edition.participating);
       for(const edition of d.editions){
         const own=edition.entries?.find(r=>r.profileId===a.id);
-        if(involved && edition.revealed && edition.entries)seriesHistory.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own:own??null,participating:!!own,host:edition.host,canOpen:edition.canOpen,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
+        if(involved && edition.revealed && edition.entries)seriesHistory.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own:own??null,participating:!!own,host:edition.host,canOpen:edition.canOpen,timings:edition.timings,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
         if(own)records.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
       }
     }

@@ -21,6 +21,7 @@ type Entry = {
   award?: string;
 };
 type Edition = {
+  timings?:import("@/lib/round-timing").RecordedRoundTiming[];
   id: string;
   year: number;
   revision: number;

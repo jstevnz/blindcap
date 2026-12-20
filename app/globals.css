@@ -1842,3 +1842,10 @@ body:has(.member-portal) > footer {
 @media(max-width:600px) { .ballot-submit-actions { width:100%; } .ballot-submit-actions button { flex:1; } }
 
 .portal-reveal-link .portal-reveal-role { display:inline-block; margin-top:4px; padding:2px 8px; border-radius:20px; background:#e8f0e7; color:#284b3a; font-size:.72rem; font-weight:700; line-height:1.4; }
+
+.round-timer { display:flex; flex-wrap:wrap; gap:12px 26px; padding:14px 18px; margin:16px 0; border:1px solid #d2ded2; border-radius:12px; background:#f4f8f2; color:#294738; }
+.round-timer>span { display:grid; gap:4px; }
+.round-timer strong { font-size:1.2rem; font-variant-numeric:tabular-nums; }
+.round-timer>small { flex-basis:100%; color:#57675b; line-height:1.4; }
+.round-timing-history { margin:18px 0; }
+.round-timing-history summary { font-weight:700; cursor:pointer; }

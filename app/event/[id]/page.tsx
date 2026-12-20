@@ -1,4 +1,5 @@
 "use client";
+import RoundTimer from "@/app/components/RoundTimer";
 import EventBrand from "@/app/components/EventBrand";
 import FinalResultsWaiting from "@/app/components/FinalResultsWaiting";
 import {championshipAwaitingReveal} from "@/lib/final-waiting";
@@ -290,7 +291,7 @@ export default function EventPage({
       )}
       {(tab === "taste" || tab === "preview") && icebreakerSelected && e.icebreaker && <IcebreakerPanel event={e} busy={busy} send={send} refresh={load} preview={tab==="preview"} />}
       {(tab === "taste" || tab === "preview") && !icebreakerSelected && (
-        awaitingFinalReveal && viewedStage === "final" ? <FinalResultsWaiting /> : <>
+        awaitingFinalReveal && viewedStage === "final" ? <><RoundTimer timing={e.groups.filter(g=>g.stage==="final").at(-1)?.timing} running={false}/><FinalResultsWaiting /></> : <>
           <section className="flight-banner">
             <p className="eyebrow">{tastingFlight ? "NOW POURING" : "THE EVENING"}</p>
             <h2>{roundTitle(e, viewedStage)}{tastingFlight?.runoff ? " · Tie-break" : ""}</h2>
@@ -1051,6 +1052,7 @@ function Ballot({
         <h2>{g.runoff ? "Break the tie." : "Make each sip count."}</h2>
         {g.myBallot && <span className="pill">BALLOT RECEIVED</span>}
       </div>
+      <RoundTimer timing={g.timing} running={g.status==="open"} />
       <p>
         {g.runoff
           ? "Rank these tied pours. This runoff uses preference only."

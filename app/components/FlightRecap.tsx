@@ -1,3 +1,4 @@
+import RoundTimer from "./RoundTimer";
 import { comparisonRank } from "@/lib/round-comparison";
 import TasterRankCell from "./TasterRankCell";
 import ResultPerson from "./ResultPerson";
@@ -57,6 +58,7 @@ export default function FlightRecap({ flight, people, participantId, roundLabel,
       <p className="eyebrow">{cups.some(cup => cup.bottle) ? "REVEALED ROUND RESULTS" : "BLIND ROUND RESULTS"}</p>
       <h3>{roundLabel ?? flight.name}{roundLabel && flight.runoff ? " · Tie-break" : ""}</h3>
       <p>{cups.some(cup => cup.bottle) ? "Each cup is now matched to its bottle and the person who brought it. Compare your order with the group’s order for this round." : "Compare notes while the host prepares the next round. Cups remain anonymous."}</p>
+      <RoundTimer timing={flight.timing} running={false}/>
       <div className="recap-highlights">
         <div><span>{leaders.length === 1 ? "Leading cup" : "Joint leaders"}</span><strong>{leaders.map(cup => `Cup ${cup.cup}`).join(", ")}</strong></div>
         <div><span>Group round score</span><strong>{leaders[0]?.score.toFixed(2)}<small> / 100</small></strong></div>

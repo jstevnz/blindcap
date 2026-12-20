@@ -1,3 +1,4 @@
+import SeriesRoundTimings from "./SeriesRoundTimings";
 import {seriesInsights,type InsightEdition} from "@/lib/series-insights";
 const value=(n:number|null)=>n===null?'—':n.toFixed(1);
 export default function SeriesInsights({editions,seriesName}:{editions:InsightEdition[];seriesName:string}){
@@ -16,6 +17,7 @@ export default function SeriesInsights({editions,seriesName}:{editions:InsightEd
   <details><summary>Explore all {stats.distilleries.length} distilleries & producers</summary><p className="fine">Ordered by submissions. “Strongest average finish” requires at least three ranked bottles, so a single great bottle doesn’t take the title.</p>
   <div className="table-scroll"><table><thead><tr><th>Distillery / producer</th><th>Submitted</th><th>Wins</th><th>Top-three finishes</th><th>Average field beaten</th></tr></thead><tbody>{stats.distilleries.map(d=><tr key={d.name}><th>{d.name}</th><td>{d.count}</td><td>{d.wins}</td><td>{d.podiums}</td><td>{value(d.finish)}{d.finish!==null?'%':''}</td></tr>)}</tbody></table></div></details>
   {stats.consistent&&<p className="series-consistency"><strong>Consistently strong picks: {stats.consistent.name}.</strong> Their {stats.consistent.finish.length} ranked bottles beat an average of {stats.consistent.average.toFixed(1)}% of the field. {stats.consistent.wins} Tumbler wins. Minimum three appearances.</p>}
+  <SeriesRoundTimings editions={editions}/>
   <details><summary>How to read these stats</summary><p>First place beats 100% of the other bottles; last place beats 0%. Each bottle’s placement is adjusted for that year’s field size, then averaged. These are finish comparisons, not tasting scores. Winning and top-three proof averages use the recorded proof, with equal weight per bottle.</p><p>Only revealed results and recorded historical years are included. Missing proof, producer, or placement is left out of the relevant calculation. Producer spelling variants are grouped; Angel’s Envy and Louisville Distilling Company are grouped together. Sourced brands such as Penelope and Nashville Barrel Company remain separate, even when both source from MGP. This is a producer comparison, not a claim about where every bottle was distilled. Rye and wheat whiskey entries are included where they were submitted.</p><p>{stats.proofCount} of {stats.bottles} bottles have recorded proof; {stats.ranked} have usable final placements. Historical proofs and results are used as entered. Proof and producer can suggest patterns, but do not identify specific flavor preferences.</p></details>
  </section>;
 }

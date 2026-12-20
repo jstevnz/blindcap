@@ -1,3 +1,4 @@
+import {recordedRoundTimings} from "./round-timing.ts";
 import {profileName,eventNames} from "./names.ts";
 import type { Event, Actor } from "./engine.ts";
 import { snapshot, member, isEventAdmin } from "./engine.ts";
@@ -93,6 +94,7 @@ export function historyFor(e: Event, a: Actor) {
     id: e.id,
     title: e.title,
     host: s.admin,
+    timings:recordedRoundTimings(e),
     participating: Boolean(s.participantId),
     participants: e.participants.map(p=>({id:p.id,name:names[p.id]})),
     results: (s.results ?? []).map(r=>{

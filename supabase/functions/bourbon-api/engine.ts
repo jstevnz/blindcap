@@ -1,3 +1,4 @@
+import {roundTiming} from "./round-timing.ts";
 import {eventNames} from "./names.ts";
 import { icebreakerCommand, icebreakerView, type IcebreakerState } from "./icebreaker.ts";
 import {isBlindLocked} from "./blind-access.ts";
@@ -32,8 +33,10 @@ export type Entry = {
   smoothness: number;
   enjoyment: number;
 };
-export type Ballot = { participantId: string; entries: Entry[] };
+export type Ballot = { participantId: string; submittedAt?:number; entries: Entry[] };
 export type Group = {
+  openedAt?:number;
+  closedAt?:number;
   scoringVersion?: 2;
   recapSharedAt?: number;
   cupNumbers?: Record<string,number>;
@@ -510,9 +513,11 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           modern ? "Each attribute must be a whole number from 1 to 5." : "Each attribute must be a whole number from 1 to 10.",
         );
     }
+    const firstSubmittedAt=g.ballots.find(b=>b.participantId===p.id)?.submittedAt ?? (g.openedAt ? Date.now() : undefined);
     g.ballots = g.ballots.filter((b) => b.participantId !== p.id);
     g.ballots.push({
       participantId: p.id,
+      submittedAt:firstSubmittedAt,
       entries: entries.map((x) => ({
         bottleId: x.bottleId,
         rank: decisionRound ? 0 : x.rank,
@@ -668,6 +673,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           "Close the current group before opening another.",
         );
         g.status = "open";
+        g.openedAt=Date.now();
         break;
       }
       case "close": {
@@ -679,6 +685,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           `All ${count} tasters must submit before closing.`,
         );
         g.status = "closed";
+        g.closedAt=Date.now();
         g.recapSharedAt = e.revision + 1;
         if (g.runoffKey) {
           const ms = g.bottleIds
@@ -803,6 +810,7 @@ export function snapshot(e: Event, a: Actor) {
     groups: e.groups.map((g) => ({
       id: g.id,
       scoringVersion:g.scoringVersion,
+      timing:roundTiming(g,e.participants.length),
       name: g.name,
       stage: g.stage,
       status: g.status,

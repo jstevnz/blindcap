@@ -58,6 +58,6 @@ test("home return opens the current host step instead of a previously browsed se
  assert.equal(resumeHostSection(view,stored,true),"opening");
  view.phase="complete";assert.equal(resumeHostSection(view,stored,true),"final");
  view.phase="setup";assert.equal(resumeHostSection(view,stored,true),"edit");
- view.phase="opening";view.icebreaker={status:"waiting",submitted:0,submittedIds:[],startedIds:[],myGuesses:null,pourGuide:null,results:null};
+ view.phase="opening";view.icebreaker={timing:null,status:"waiting",submitted:0,submittedIds:[],startedIds:[],myGuesses:null,pourGuide:null,results:null};
  assert.equal(resumeHostSection(view,stored,true),"icebreaker");
 });

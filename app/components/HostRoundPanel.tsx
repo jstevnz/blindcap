@@ -1,4 +1,5 @@
 "use client";
+import RoundTimer from "./RoundTimer";
 import { useState } from "react";
 import type { Command, Snapshot, Stage } from "@/lib/engine";
 import { hostFocus, tasterStatus, type HostSection } from "@/lib/host-view";
@@ -31,7 +32,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
   const group = groups.find(group => group.id === selectedId) ?? preferred;
   if (!group) return <section className="panel"><h2>This round is upcoming.</h2><button type="button" onClick={() => onSection(hostFocus(event))}>Go to the current step</button></section>;
   if (stage === "final" && event.admin && event.phase === "complete" && event.results) {
-    return <HostFinalStandings event={event} busy={busy} onReveal={() => confirm({ type: "reveal" })} onResults={onResults} />;
+    return <><RoundTimer timing={group.timing} running={false}/><HostFinalStandings event={event} busy={busy} onReveal={() => confirm({ type: "reveal" })} onResults={onResults} /></>;
   }
   const open = event.groups.find(group => group.status === "open");
   const pendingTie = event.groups.find(group => group.runoff && group.status !== "closed");
@@ -75,6 +76,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
     </nav>}
     <section className="panel host-progress-panel">
       <div className="row-between"><h2>{title}</h2><span className="pill">{group.status === "open" ? "Tasting" : group.status === "closed" ? "Voting complete" : "Ready to pour"}</span></div>
+      <RoundTimer timing={group.timing} running={group.status==="open"} />
       <div className="host-round-actions" aria-label="Round actions">
         <strong>{submitted}/{event.tasterCount} submitted</strong>
         {group.status === "waiting" && (stage === event.phase || group.runoff) && <button disabled={busy || !!open} onClick={() => send({ type: "open", groupId: group.id })}>Begin {group.runoff ? "tie-break" : "round"}</button>}

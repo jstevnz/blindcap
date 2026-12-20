@@ -1,4 +1,5 @@
 "use client";
+import SeriesRoundTimings from "./SeriesRoundTimings";
 import SeriesInsights from "./SeriesInsights";
 import PersonalTasteProfile from "./PersonalTasteProfile";
 import type {TasteHistory} from "@/lib/taste-profile";
@@ -9,6 +10,7 @@ import { request } from "@/lib/browser";
 type History = Omit<TasteHistory, "results"> & {
   id: string;
   title: string;
+  timings?:import("@/lib/round-timing").RecordedRoundTiming[];
   host: boolean;
   participating: boolean;
   participants: {id:string;name:string}[];
@@ -20,7 +22,7 @@ type History = Omit<TasteHistory, "results"> & {
   } | null;
 
 };
-type Historical={seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{personId?:string;bottle:string;award?:string}|null;participating?:boolean;host?:boolean;canOpen?:boolean;entries:{personId?:string;name:string;bottle:string;distillery?:string;proof?:number;place?:number;award?:string}[]};
+type Historical={timings?:import("@/lib/round-timing").RecordedRoundTiming[];seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{personId?:string;bottle:string;award?:string}|null;participating?:boolean;host?:boolean;canOpen?:boolean;entries:{personId?:string;name:string;bottle:string;distillery?:string;proof?:number;place?:number;award?:string}[]};
 export default function TastingHistory() {
   const [upcoming,setUpcoming]=useState<{id:string;title:string;phase:string;host?:boolean;participating?:boolean;ownBottle?:{name:string;distillery?:string;proof?:number}|null}[]>([]),[historical,setHistorical]=useState<Historical[]>([]),[loading,setLoading]=useState(true);
   const [history, setHistory] = useState<History[]>([]),
@@ -56,7 +58,7 @@ export default function TastingHistory() {
         {seriesGroups.map(series=><section className="history-series" key={series.id}>
           <div className="row-between"><h3><a href={`/events?series=${series.id}`}>{series.title}</a></h3><a href={`/events?series=${series.id}`}>View series →</a></div>
           <p className="fine">All revealed series years are shown. Your participation and hosting years are marked below.</p>
-          <details><summary>Series stats & preferences</summary><SeriesInsights seriesName={series.title} editions={series.years.map(year=>({year:year.year,revealed:true,entries:year.entries}))}/></details>
+          <details><summary>Series stats & preferences</summary><SeriesInsights seriesName={series.title} editions={series.years.map(year=>({year:year.year,revealed:true,timings:year.timings,entries:year.entries}))}/></details>
           {[...series.years].sort((a,b)=>b.year-a.year).map(h=><details key={h.year} className="history-series-year">
             <summary>{h.year} · {h.host ? h.participating ? "Hosted & participated" : "Hosted" : h.participating ? "Participated" : "Series history"}</summary>
             <p><a href={`/events?series=${h.seriesId}&year=${h.year}`}>Open {h.year} in the series →</a></p>
@@ -95,6 +97,7 @@ export default function TastingHistory() {
                 { label: "Swill Award", row: h.results.find(r => r.place === h.results.length) },
               ].map(({ label, row }) => row && <p key={label}><strong>{label}: {row.ownerName}</strong><br />{row.bottleName}</p>)}
             </div>
+            <SeriesRoundTimings editions={[{year:0,revealed:true,timings:h.timings}]} hideYear/>
             <h3>Final participant & bottle rankings</h3>
             <HistoryStandings entries={h.results.map(r=>({id:r.bottleId,name:r.ownerName,bottle:r.bottleName,proof:r.proof,place:r.place,score:r.score,mine:h.bottle?.result?.bottleId===r.bottleId,award:r.place===1?"winner":r.place===h.results.length?"swill":undefined}))}/>
             <p className="fine">Individual preferences and the group’s rankings are preserved with this event’s full results.</p>
