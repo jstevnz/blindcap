@@ -313,7 +313,7 @@ Deno.serve(async (req: Request) => {
       if (typeof input.title !== "string")
         throw new Error("Enter an event name.");
       await rate(db, "event-create:" + a.id, 10, 86400);
-      const event = createEvent(a.id, input.title, input.tasterCount ?? 12,input.eventType);
+      const event = createEvent(a.id, input.title, input.tasterCount ?? 12,input.eventType,input.eventDetails);
       if(input.icebreaker === true) event.icebreaker=newIcebreaker();
       event.workflowVersion=2;
       event.scoringVersion=2;

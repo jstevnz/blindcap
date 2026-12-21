@@ -3,6 +3,7 @@ import {activeSeriesEditions,seriesEventReturn} from "@/lib/series-navigation";
 import NightNotes from "./NightNotes";
 import PublishedRecap, {type PublishedRecapData} from "./PublishedRecap";
 import PostEventRecap from "./PostEventRecap";
+import EventDetails,{EventDetailsFields} from "./EventDetails";
 import EventBrand from "./EventBrand";
 import {SeriesSummary,LatestSeriesHonors,YearHonors} from "./SeriesOverview";
 import SeriesInsights from "./SeriesInsights";
@@ -27,6 +28,7 @@ type Entry = {
   award?: string;
 };
 type Edition = {
+  eventDetails?:import("@/lib/event-details").EventDetails;
   timings?:import("@/lib/round-timing").RecordedRoundTiming[];
   id: string;
   year: number;
@@ -46,6 +48,7 @@ type Edition = {
   entries: Entry[] | null;
 };
 type Series = {
+  plannedEditions?:Record<string,import("@/lib/event-details").EventDetails>;
   logoUrl?: string | null;
   id: string;
   title: string;
@@ -233,6 +236,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
               .map((edition) => (
                 <article className="edition series-year-card" key={edition.id} id={`series-year-${edition.year}`}>
                   <div className="series-year-heading"><h3>{edition.year}</h3><span className="series-year-state">{edition.revealed ? "Results recorded" : edition.phase === "setup" ? "Getting ready" : edition.phase === "complete" ? "Waiting for The Reveal" : "Tasting in progress"}</span></div>
+                  {edition.eventId&&<EventDetails details={edition.eventDetails}/>}
                   <p className="fine">{edition.source === "Historical entry" ? "Historical record" : "BlindCap tasting"}{!edition.revealed && " · Bottle identities remain hidden"}</p>
                   {edition.canOpen && edition.eventId && (
                     <a className="series-text-link" href={edition.revealed ? `/event/${edition.eventId}` : seriesEventReturn(edition).href}>
@@ -344,10 +348,12 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
                     const selectedEventType = new FormData(e.currentTarget).get(
                       "eventType",
                     );
-                    const blindConfirmed=new FormData(e.currentTarget).get("blindConfirmed")==="on";
+                    const fields=new FormData(e.currentTarget),eventDetails={date:String(fields.get("eventDate")??""),location:String(fields.get("eventLocation")??"")};
+                    const blindConfirmed=fields.get("blindConfirmed")==="on";
                     run(async () => {
                       const r = await api("create-edition", {
                         year,
+                        eventDetails,
                         eventType: selectedEventType,
                         tasterCount: count,
                         coordinatorId: coordinator?.id,
@@ -373,6 +379,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
                       onChange={(e) => setYear(Number(e.target.value))}
                     />
                   </label>
+                  <EventDetailsFields key={`${detail.id}:${year}`} initial={detail.plannedEditions?.[String(year)]} disabled={busy}/>
                   <EventTypePicker />
                   <label>
                     Tasters / bottles

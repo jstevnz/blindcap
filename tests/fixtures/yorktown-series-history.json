@@ -1,0 +1,397 @@
+{
+  "title": "Yorktown Bourbon Night",
+  "years": [
+    {
+      "year": 2021,
+      "entries": [
+        {
+          "abv": 53,
+          "name": "Nick Tarbuk",
+          "award": "winner",
+          "place": 1,
+          "proof": 106,
+          "bottle": "Willet Rye",
+          "distillery": "Willett"
+        },
+        {
+          "abv": 46.5,
+          "name": "Jeff Stevens",
+          "place": 2,
+          "proof": 93,
+          "bottle": "Widow Jane 13 year Bourbon",
+          "distillery": "Widow Jane"
+        },
+        {
+          "abv": 50,
+          "name": "Steve Barth",
+          "place": 3,
+          "proof": 100,
+          "bottle": "EH Taylor Bourbon",
+          "distillery": "Buffalo Trace"
+        },
+        {
+          "abv": 43,
+          "name": "Brad Wagner",
+          "place": 4,
+          "proof": 86,
+          "bottle": "Old Overholt Rye",
+          "distillery": "James B. Beam"
+        },
+        {
+          "abv": 58.25,
+          "name": "Justin Leach",
+          "place": 5,
+          "proof": 116.5,
+          "bottle": "Wild Turkey Rare Breed",
+          "distillery": "Wild Turkey"
+        },
+        {
+          "abv": 45,
+          "name": "Bill Shepardson",
+          "place": 6,
+          "proof": 90,
+          "bottle": "Woodford Reserve Rye",
+          "distillery": "Woodford Reserve"
+        },
+        {
+          "abv": 50,
+          "name": "Mark Fink",
+          "award": "swill",
+          "place": 7,
+          "proof": 100,
+          "bottle": "Henry McKenna Bourbon 10yr",
+          "distillery": "Heaven Hill"
+        }
+      ]
+    },
+    {
+      "year": 2022,
+      "entries": [
+        {
+          "abv": 45,
+          "name": "Joe Lococo",
+          "award": "winner",
+          "place": 1,
+          "proof": 90,
+          "bottle": "Weller 12 Year Bourbon",
+          "distillery": "Buffalo Trace"
+        },
+        {
+          "abv": 43,
+          "name": "Brad Wagner",
+          "notes": "top 4",
+          "place": 2,
+          "proof": 86,
+          "bottle": "Angel's Envy Bourbon",
+          "distillery": "Angel's Envy"
+        },
+        {
+          "abv": 47,
+          "name": "Justin Leach",
+          "notes": "top 4",
+          "place": 3,
+          "proof": 94,
+          "bottle": "Garrison Brothers Small Batch",
+          "distillery": "Garrison Brothers"
+        },
+        {
+          "abv": 45,
+          "name": "Bill Shepardson",
+          "notes": "top 4",
+          "place": 4,
+          "proof": 90,
+          "bottle": "Four Roses Small Batch Bourbon",
+          "distillery": "Four Roses"
+        },
+        {
+          "abv": 47,
+          "name": "Nick Tarbuk",
+          "place": 5,
+          "proof": 94,
+          "bottle": "Willet Potstill",
+          "distillery": "Wilett"
+        },
+        {
+          "abv": 55,
+          "name": "Jeff Stevens",
+          "place": 6,
+          "proof": 110,
+          "bottle": "Russell's Reserve Single Barrel",
+          "distillery": "Wild Turkey"
+        },
+        {
+          "abv": 47,
+          "name": "Mark Fink",
+          "place": 7,
+          "proof": 94,
+          "bottle": "Bulleit Bourbon 10",
+          "distillery": "Bulleit"
+        },
+        {
+          "abv": 45,
+          "name": "Steve Barth",
+          "award": "swill",
+          "place": 8,
+          "proof": 90,
+          "bottle": "Five Brothers Bourbon",
+          "distillery": "Heaven Hill"
+        }
+      ]
+    },
+    {
+      "year": 2023,
+      "entries": [
+        {
+          "abv": 55,
+          "name": "Bill Shepardson",
+          "award": "winner",
+          "place": 1,
+          "proof": 110,
+          "bottle": "Maker's Mark Private Selection Bourbon",
+          "distillery": "Maker's Mark"
+        },
+        {
+          "abv": 49.5,
+          "name": "Jeff Stevens",
+          "place": 2,
+          "proof": 99,
+          "bottle": "Widow Jane 15 Year Bourbon",
+          "distillery": "Widow Jane"
+        },
+        {
+          "abv": 45,
+          "name": "Steve Barth",
+          "place": 3,
+          "proof": 90,
+          "bottle": "Kentucky Vintage Bourbon",
+          "distillery": "Willett"
+        },
+        {
+          "abv": 48.5,
+          "name": "Nick Tarbuk",
+          "place": 4,
+          "proof": 97,
+          "bottle": "Coppercraft Bourbon",
+          "distillery": "Coppercraft"
+        },
+        {
+          "abv": 50.5,
+          "name": "Brad Wagner",
+          "place": 5,
+          "proof": 101,
+          "bottle": "Johnny Drum Bourbon",
+          "distillery": "Willett"
+        },
+        {
+          "abv": 50,
+          "name": "Nick Reed",
+          "place": 6,
+          "proof": 100,
+          "bottle": "Rowan's Creek Bourbon",
+          "distillery": "Willett"
+        },
+        {
+          "abv": 50,
+          "name": "Justin Leach",
+          "place": 7,
+          "proof": 100,
+          "bottle": "Heaven Hill Bourbon",
+          "distillery": "Heaven Hill"
+        },
+        {
+          "abv": 40,
+          "name": "Mark Fink",
+          "place": 8,
+          "proof": 80,
+          "bottle": "Basil Hayden Malted Rye",
+          "distillery": "James B. Beam"
+        },
+        {
+          "abv": 57,
+          "name": "Kevin Fisher",
+          "award": "swill",
+          "place": 9,
+          "proof": 114,
+          "bottle": "Russel's Reserve 13 Year Barrel Proof Bourbon",
+          "distillery": "Wild Turkey"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "entries": [
+        {
+          "abv": 57.5,
+          "name": "Nick Tarbuk",
+          "award": "winner",
+          "place": 1,
+          "proof": 115,
+          "bottle": "Nashville Barrel Company 7 Year MGP Bourbon",
+          "distillery": "Nashville Barrel Company / MGP"
+        },
+        {
+          "abv": 46,
+          "name": "John Brennan",
+          "place": 2,
+          "proof": 92,
+          "bottle": "Larceny Bourbon",
+          "distillery": "Heaven Hill"
+        },
+        {
+          "abv": 46,
+          "name": "Bill Shepardson",
+          "place": 3,
+          "proof": 92,
+          "bottle": "Liberty Pole Daryl Proof Rye",
+          "distillery": "Liberty Pole / Mingo Creek Craft"
+        },
+        {
+          "abv": 43,
+          "name": "Matt Poling",
+          "place": 4,
+          "proof": 86,
+          "bottle": "Angel's Envy Bourbon",
+          "distillery": "Louisville Distilling Company"
+        },
+        {
+          "abv": 50,
+          "name": "Nick Reed",
+          "place": 5,
+          "proof": 100,
+          "bottle": "Penelope Toasted Bourbon",
+          "distillery": "Penelope Bourbon / MGP"
+        },
+        {
+          "abv": 52,
+          "name": "Mark Fink",
+          "place": 6,
+          "proof": 104,
+          "bottle": "Penelope Architect Bourbon",
+          "distillery": "Penelope Bourbon / MGP"
+        },
+        {
+          "abv": 50,
+          "name": "Steve Barth",
+          "place": 7,
+          "proof": 100,
+          "bottle": "Heaven Hill 7 Year Bourbon",
+          "distillery": "Heaven Hill"
+        },
+        {
+          "abv": 41,
+          "name": "Brad Wagner",
+          "place": 8,
+          "proof": 82,
+          "bottle": "Bird Gang Bourbon",
+          "distillery": "BOTLD"
+        },
+        {
+          "abv": 40,
+          "name": "John Fura",
+          "place": 9,
+          "proof": 80,
+          "bottle": "Basil Hayden Malted Rye",
+          "distillery": "James B. Beam"
+        },
+        {
+          "abv": 45,
+          "name": "Jeff Stevens",
+          "award": "swill",
+          "place": 10,
+          "proof": 90,
+          "bottle": "Woodford Reserve Wheated Whiskey",
+          "distillery": "Woodford Reserve"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "entries": [
+        {
+          "abv": 47.5,
+          "name": "Kevin Fisher",
+          "award": "winner",
+          "place": 1,
+          "proof": 95,
+          "bottle": "Eagle Rare 12 Year Bourbon",
+          "distillery": "Buffalo Trace"
+        },
+        {
+          "abv": 47,
+          "name": "Mark Fink",
+          "place": 2,
+          "proof": 94,
+          "bottle": "Willet Straight Bourbon Potstill",
+          "distillery": "Willett"
+        },
+        {
+          "abv": 45,
+          "name": "Brendan Madden",
+          "place": 3,
+          "proof": 90,
+          "bottle": "4 Roses Small Batch Bourbon",
+          "distillery": "Four Roses"
+        },
+        {
+          "abv": 57,
+          "name": "Jeff Stevens",
+          "place": 4,
+          "proof": 114,
+          "bottle": "Weller Full Proof Bourbon",
+          "distillery": "Buffalo Trace"
+        },
+        {
+          "abv": 67,
+          "name": "Bill Shepardson",
+          "place": 5,
+          "proof": 134,
+          "bottle": "Nashville Barrel Company (Daryl Proof) Extra Inch Matters Bourbon",
+          "distillery": "Nashville Barrel Company"
+        },
+        {
+          "abv": 47,
+          "name": "Brad Wagner",
+          "place": 6,
+          "proof": 94,
+          "bottle": "Willet Straight Bourbon Potstill",
+          "distillery": "Willett"
+        },
+        {
+          "abv": 45,
+          "name": "Steve Barth",
+          "place": 7,
+          "proof": 90,
+          "bottle": "Eagle Rare 10 Year Bourbon",
+          "distillery": "Buffalo Trace"
+        },
+        {
+          "abv": 43,
+          "name": "Nick Reed",
+          "place": 8,
+          "proof": 86,
+          "bottle": "Calumet Small Batch Bourbon",
+          "distillery": "Western Spirits / Three Springs"
+        },
+        {
+          "abv": 50,
+          "name": "Brian Vierra",
+          "place": 9,
+          "proof": 100,
+          "bottle": "Henry McKenna 10 Year Bourbon",
+          "distillery": "Heaven Hill"
+        },
+        {
+          "abv": 57,
+          "name": "Matt Poling",
+          "award": "swill",
+          "place": 10,
+          "proof": 114,
+          "bottle": "Noah's Mill Bourbon",
+          "distillery": "Willett"
+        }
+      ]
+    }
+  ],
+  "swillAward": "The Swill Award",
+  "winnerAward": "The Yorktown Tumbler"
+}

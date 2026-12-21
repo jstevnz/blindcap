@@ -1,6 +1,7 @@
 "use client";
 import {EVENT_PREPARATION_SIGNAL} from "@/lib/active-event-return";
 import {bottleDropOff} from "@/lib/bottle-drop-off";
+import EventDetails from "./EventDetails";
 import EventBrand from "./EventBrand";
 import PreparationProgress from "./PreparationProgress";
 import type {PreparationProgress as Progress} from "@/lib/preparation-progress";
@@ -10,7 +11,7 @@ import {mergePreparationProgress,type PreparationUpdate} from "@/lib/preparation
 import {useEffect,useRef,useState} from "react";
 import {request} from "@/lib/browser";
 import BottleEntryForm,{type BottleInput} from "./BottleEntryForm";
-type Welcome={preparationProgress:Progress;seriesId?:string|null;icebreakerEnabled?:boolean;cupNumbering?:"fixed";scoringVersion?:number;eventType:string;id:string;title:string;phase:string;revision:number;accepted:boolean;participantId:string|null;logoUrl?:string|null;ownBottle:BottleInput|null;winnerAward:string;swillAward:string;admin:boolean;canConfirmDropoff:boolean;bottleDroppedOffAt:string|null};
+type Welcome={eventDetails?:import("@/lib/event-details").EventDetails;preparationProgress:Progress;seriesId?:string|null;icebreakerEnabled?:boolean;cupNumbering?:"fixed";scoringVersion?:number;eventType:string;id:string;title:string;phase:string;revision:number;accepted:boolean;participantId:string|null;logoUrl?:string|null;ownBottle:BottleInput|null;winnerAward:string;swillAward:string;admin:boolean;canConfirmDropoff:boolean;bottleDroppedOffAt:string|null};
 export default function EventWelcome({id}:{id:string}){
  const [data,setData]=useState<Welcome|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const mutation=useRef(0);
@@ -33,6 +34,7 @@ export default function EventWelcome({id}:{id:string}){
  {error&&<p className="error" role="alert">{error} <a href="/">Sign in or check your approval status →</a></p>}
  {!data&&!error&&<p role="status">Loading your next step…</p>}
  {data&&<>
+  <EventDetails details={data.eventDetails}/>
   <section className="panel taster-next-step" id="your-next-step"><p className="eyebrow">YOUR NEXT STEP</p><h2>{!data.accepted?'Accept your invitation':!bottleSubmitted?'Submit your bottle':!droppedOff?'Confirm bottle drop-off':'You’re ready—waiting for the host'}</h2><TasterPreparationSteps accepted={data.accepted} bottleSubmitted={bottleSubmitted} bottleDroppedOff={droppedOff}/>
   {!data.accepted&&!data.admin?<><p>Accept your invitation, then tell us which bottle you plan to bring.</p><button disabled={busy} onClick={()=>run(async()=>{await request('/api/community',{operation:'accept',eventId:id,participantId:data.participantId});setNotice('Invitation accepted. Next, submit your bottle below.');})}>Accept invitation</button></>:data.accepted?<p>{!bottleSubmitted?'Enter the bottle name, distillery and proof below.':!droppedOff?'Your bottle details are saved. Deliver your bottle hidden in a bag, then confirm delivery below.':'Your bottle and drop-off are confirmed. Keep this event open; it will take you into the tasting when the host begins.'}</p>:<p>You can manage participant submissions from your host controls.</p>}
   </section>

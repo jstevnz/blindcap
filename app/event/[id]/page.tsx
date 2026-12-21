@@ -4,6 +4,8 @@ import {useLiveRefresh} from "@/app/components/useLiveRefresh";
 import {mergePreparationProgress,type PreparationUpdate} from "@/lib/preparation-sync";
 import PreparationProgress from "@/app/components/PreparationProgress";
 import RoundTimer from "@/app/components/RoundTimer";
+import EventDetails from "@/app/components/EventDetails";
+import EventDetailsEditor from "@/app/components/EventDetailsEditor";
 import EventBrand from "@/app/components/EventBrand";
 import FinalResultsWaiting from "@/app/components/FinalResultsWaiting";
 import {championshipAwaitingReveal} from "@/lib/final-waiting";
@@ -169,10 +171,11 @@ export default function EventPage({
       if(c.type==='bottle-dropoff')await load().catch(()=>{});
       if(c.type==='roster-adjust'){setNotice('Group updated. Review the current pour sheet before serving.');await load().catch(()=>{});}
       if (c.type === "setup") initialized.current = false;
+      return data;
     } catch (x) {
       setError((x as Error).message);
       await load().catch(() => {});
-      if(c.type === "roster-save" || c.type === "ballot" || c.type === "roster-adjust")throw x;
+      if(c.type === "roster-save" || c.type === "ballot" || c.type === "roster-adjust" || c.type === "event-details")throw x;
     } finally {
       setBusy(false);
       setConfirm(null);
@@ -247,6 +250,7 @@ export default function EventPage({
           </p>
 
           <h1>{e.title}</h1>
+          <EventDetails details={e.eventDetails}/>
           {e.series && (
             <p>
               <a href={`/series?id=${e.series.id}`}>
@@ -370,6 +374,7 @@ export default function EventPage({
       {tab === "host" && e.admin && (
         <>
           {hostSection === "edit" && <>
+          <EventDetailsEditor key={e.id} initial={e.eventDetails} busy={busy} send={send}/>
           <EventTeam id={id} onChanged={load} />
           {e.phase==="setup" && <section className="panel"><h3>Optional Ice Breaker</h3><div className="icebreaker-option"><label className="checkbox-label"><input type="checkbox" aria-describedby="edit-icebreaker-description" checked={!!e.icebreaker} disabled={busy} onChange={ev=>send({type:"icebreaker-config",enabled:ev.target.checked})} /><span>Include the Ice Breaker before Round 1</span></label><p id="edit-icebreaker-description" className="fine">An optional early tasting round to help everyone get comfortable using the app and kick off the night. The host introduces the challenge when it begins, then continues into the bourbon rounds. Ice Breaker results are separate from bourbon scores and awards.</p></div></section>}
           {e.workflowVersion === 2 && (

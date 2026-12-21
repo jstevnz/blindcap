@@ -1,3 +1,4 @@
+import {eventDetailsCopy} from "./event-details.ts";
 import {preparationProgress} from "./preparation-progress.ts";
 import {resultPeople} from "./photos.ts";
 import {invitationHistory} from "./invitation-history.ts";
@@ -70,7 +71,7 @@ export async function emailEnrollment(
       const link = p.accountId
         ? `https://blindcap.net/event/${e.id}/welcome`
         : "https://blindcap.net/register";
-      const text = `Hi ${p.firstName ?? p.name},\n\n${history ? seriesInvitationCopy(history,p.accountId) : `You’re invited to ${e.title}.`}\n\n${p.accountId ? "Open your welcome page, sign in with this email, accept your event invitation, then enter the bottle name, distillery and proof you plan to bring." : `Create your Blindcap profile using the email address that received this message. Verify your email and wait for the community owner to approve your profile. Your event seat is reserved; once approved, you’ll receive an event invitation. Already have a profile? Sign in with this email to find the reserved invitation.`}\n\n${link}\n\nBottle identities stay hidden from other tasters. Your host can help update a bottle before the event begins.\n\n${bottleDropOff}\n\nBlindcap`;
+      const text = `Hi ${p.firstName ?? p.name},\n\n${history ? seriesInvitationCopy(history,p.accountId) : `You’re invited to ${e.title}.`}\n\n${eventDetailsCopy(e.eventDetails)}\n\n${p.accountId ? "Open your welcome page, sign in with this email, accept your event invitation, then enter the bottle name, distillery and proof you plan to bring." : `Create your Blindcap profile using the email address that received this message. Verify your email and wait for the community owner to approve your profile. Your event seat is reserved; once approved, you’ll receive an event invitation. Already have a profile? Sign in with this email to find the reserved invitation.`}\n\n${link}\n\nBottle identities stay hidden from other tasters. Your host can help update a bottle before the event begins.\n\n${bottleDropOff}\n\nBlindcap`;
       await deliver(
         p.email,
         `Your seat is reserved: ${e.title.replace(/[\r\n]/g, " ")}`,
@@ -169,6 +170,7 @@ export async function enrollmentAction(
       preparationProgress:preparationProgress(e,allInvites??[],people),
       id: e.id,
       title: e.title,
+      eventDetails:e.eventDetails,
       cupNumbering: e.cupNumbering,
       scoringVersion: e.phase === "setup" ? 2 : e.scoringVersion,
       eventType: e.eventType ?? "bourbon-tasting",

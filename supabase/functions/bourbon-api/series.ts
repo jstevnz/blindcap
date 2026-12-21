@@ -84,6 +84,7 @@ export async function seriesAction(
     winnerAward: s.winner_award,
     swillAward: s.swill_award,
     canManage: manage(s),
+    plannedEditions:manage(s) ? s.planned_editions ?? {} : undefined,
   });
   if (input.operation === "list")
     return {
@@ -151,6 +152,7 @@ export async function seriesAction(
         source: ev ? "Blindcap" : "Historical entry",
         eventId: e.event_id,
         eventRevision:ev?.revision ?? null,
+        eventDetails:ev?.eventDetails,
         eventTitle:ev?.title ?? `${s.title} ${e.year}`,
         canManageNotes:active && !!ev && e.year>=2026 && (manage(s) || isEventAdmin(ev,a)),
         canRecap:active && (manage(s) || !!ev && isEventAdmin(ev,a)) && (!ev || ev.phase === "complete" && ev.revealed),
@@ -320,6 +322,7 @@ export async function seriesAction(
       `${s.title} ${year}`,
       Number(input.tasterCount ?? 12),
       type,
+      input.eventDetails ?? s.planned_editions?.[String(year)],
     );
     Object.assign(event,sealSeriesCreator(event,a.id,input.blindConfirmed,new Date().toISOString()));
     if(input.icebreaker === true)event.icebreaker=newIcebreaker();

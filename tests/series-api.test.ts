@@ -356,3 +356,15 @@ test("standalone revealed events award the winner and last-place profiles exactl
   tables.bourbon_editions.push({id:"linked",series_id:"series",year:2023,event_id:event.id,revision:0});tables.bourbon_series_members.push({series_id:"series",user_id:"invited"});
   const linked:any=await seriesAction({operation:"achievements"},db,actor("invited"));assert.equal(linked.awards.length,1);assert.equal(linked.awards[0].year,2023);assert.equal(linked.awards[0].awardName,"Tumbler");assert.equal(linked.awards[0].title,"Yorktown");
 });
+
+test('planned year details prefill authorized creation, allow overrides and do not carry into other years',async()=>{
+ const {db,tables}=fixture(),planned={date:'2026-12-27',location:'4405 Yorktown Dr., McDonald, PA 15057'};
+ tables.bourbon_series[0].planned_editions={'2026':planned};
+ const manager:any=await seriesAction({operation:'list'},db,actor('host'));assert.deepEqual(manager.series[0].plannedEditions,{'2026':planned});
+ const invited:any=await seriesAction({operation:'list'},db,actor('invited'));assert.equal(invited.series[0].plannedEditions,undefined);
+ const created:any[]=[];(db as any).rpc=async(name:string,args:any)=>{if(name==='bourbon_create_edition')created.push(args.p_event);return {data:true,error:null};};
+ await seriesAction({operation:'create-edition',seriesId:'series',year:2026},db,actor('host'));assert.deepEqual(created[0].eventDetails,planned);
+ await seriesAction({operation:'create-edition',seriesId:'series',year:2027},db,actor('host'));assert.deepEqual(created[1].eventDetails,{});
+ await seriesAction({operation:'create-edition',seriesId:'series',year:2026,eventDetails:{date:'',location:''}},db,actor('host'));assert.deepEqual(created[2].eventDetails,{});
+ await assert.rejects(seriesAction({operation:'create-edition',seriesId:'series',year:2026,eventDetails:{date:'2026-02-30'}},db,actor('host')),/valid event date/);assert.equal(created.length,3);
+});

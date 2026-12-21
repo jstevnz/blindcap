@@ -1,3 +1,4 @@
+import {eventDetails} from "./event-details.ts";
 import {tastingHasStarted,type PreparationProgress} from "./preparation-progress.ts";
 import {roundTiming} from "./round-timing.ts";
 import {eventNames} from "./names.ts";
@@ -52,6 +53,7 @@ export type Group = {
   runoffKey?: string;
 };
 export type Event = {
+  eventDetails?: import("./event-details.ts").EventDetails;
   preparedCupNumbers?: Record<string,number>;
   rosterChanges?: {at:string;actorId:string;mode:"remove"|"replace";previousCount:number;newCount:number;removed:{id:string;name:string;cup?:number}[]}[];
   createdBy?: string;
@@ -102,6 +104,7 @@ export function createEvent(
   title: string,
   tasterCount = 12,
   eventType: unknown = "bourbon-tasting",
+  details?: unknown,
 ): Event {
   const type=requireEventType(eventType);
   assert(
@@ -116,6 +119,7 @@ export function createEvent(
     id: randomUUID(),
     title: title.trim(),
     eventType:type,
+    eventDetails:eventDetails(details),
     tasterCount,
     ownerId,
     revision: 0,
@@ -567,6 +571,9 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
   } else {
     assert(admin, "Only the event admin can do that.");
     switch (c.type) {
+      case "event-details":
+        e.eventDetails=eventDetails(c.eventDetails);
+        break;
       case "roster-adjust": {
         assert(e.workflowVersion===2&&rosterCanChange(e),"Withdrawals and replacements lock once the Ice Breaker or any tasting round starts.");
         assert(c.confirmed===true,"Confirm the participants and bottles being removed.");
@@ -850,6 +857,7 @@ export function snapshot(e: Event, a: Actor) {
     ownBottle:e.workflowVersion===2&&ownBottle?{name:ownBottle.name,distillery:ownBottle.distillery??"",proof:ownBottle.proof??null}:null,
     series: null as {id:string;title:string;year:number;logoUrl?:string|null;winnerAward:string;swillAward:string}|null,
     title: e.title,
+    eventDetails:e.eventDetails,
     eventType:eventTypeFor(e),
     tasterCount: eventSize(e),
     plan: tournamentPlan(eventSize(e), e.scoringVersion),

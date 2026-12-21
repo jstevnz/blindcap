@@ -14,6 +14,7 @@ export async function POST(req: Request) {
     return await backend({
       action: "create",
       title: data.title,
+      eventDetails:data.eventDetails,
       eventType:data.eventType,
       icebreaker:data.icebreaker===true,
       tasterCount: data.tasterCount,
