@@ -29,11 +29,18 @@ export default function TastingHistory() {
     [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    Promise.all([request("/api/history"),request("/api/events/catalog"),request("/api/series",{operation:"personal-history"})])
-      .then(([d,c,annual])=>{if(active){setHistory(d.events.filter((h:History)=>h.participating||h.host));setUpcoming(d.upcoming ?? c.events.filter((e:{participating:boolean;managing:boolean;phase:string;revealed:boolean})=>(e.participating||e.managing)&&!(e.phase==="complete"&&e.revealed)));setHistorical(annual.seriesHistory??annual.records.map((r:Historical)=>({...r,participating:true})));}})
+    const refresh=()=>{if(document.visibilityState !== "visible")return;
+    return Promise.all([request("/api/history"),request("/api/events/catalog"),request("/api/series",{operation:"personal-history"})])
+      .then(([d,c,annual])=>{if(active){setHistory(d.events.filter((h:History)=>h.participating||h.host));setUpcoming(d.upcoming ?? c.events.filter((e:{participating:boolean;managing:boolean;phase:string;revealed:boolean})=>(e.participating||e.managing)&&!(e.phase==="complete"&&e.revealed)));setHistorical(annual.seriesHistory??annual.records.map((r:Historical)=>({...r,participating:true})));setError("");}})
       .catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});
+    };
+    void refresh();
+    window.addEventListener("focus",refresh);
+    document.addEventListener("visibilitychange",refresh);
     return () => {
       active = false;
+      window.removeEventListener("focus",refresh);
+      document.removeEventListener("visibilitychange",refresh);
     };
   }, []);
   const seriesGroups = [...historical.reduce((groups, record) => {

@@ -37,3 +37,8 @@ test('website and backend use identical invitation and series calculations',asyn
  assert.equal(edge.replaceAll('./series-insights.ts','./series-insights').replaceAll('./round-timing.ts','./round-timing'),client);
  }
 });
+test('future email copy recalculates from remaining editions after deletion and series removal',()=>{
+ const copy=structuredClone(history);copy.editions=copy.editions.filter(e=>e.year!==2025);
+ const text=seriesInvitationCopy(copy,'b');assert.match(text,/1 recorded appearance/);assert.match(text,/100.0 proof/);assert.doesNotMatch(text,/Champion|105.0|2024, 2025/);
+ assert.doesNotMatch(seriesInvitationCopy({...copy,editions:[]},'b'),/SCOUTING REPORT|recorded appearance/);
+});

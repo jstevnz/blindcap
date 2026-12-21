@@ -6,7 +6,7 @@ import type {CabinetAward as Award} from "@/lib/icebreaker-awards";
 
 export default function ProfileAchievements() {
   const [rows,setRows]=useState<Award[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true);
-  useEffect(()=>{let active=true;request("/api/series",{operation:"achievements"}).then(d=>{if(active)setRows(d.awards ?? []);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;const refresh=()=>{if(document.visibilityState!=="visible")return;void request("/api/series",{operation:"achievements"}).then(d=>{if(active){setRows(d.awards ?? []);setError("");}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});};refresh();window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);return()=>{active=false;window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);};},[]);
   return <section className="panel"><h2>Your trophy cabinet</h2>
     {loading && <p>Loading your awards…</p>}
     {!loading && !rows.length && !error && <p>Your awards appear here when event results are revealed or historical records are connected to your profile.</p>}

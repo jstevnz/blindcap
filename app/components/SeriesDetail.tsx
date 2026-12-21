@@ -103,7 +103,11 @@ export default function SeriesPage() {
     }
   }
   useEffect(() => {
-    load().catch((e) => setError(e.message));
+    const refresh=()=>{if(document.visibilityState === "visible")void load().then(()=>setError("")).catch(e=>setError(e.message));};
+    refresh();
+    window.addEventListener("focus",refresh);
+    document.addEventListener("visibilitychange",refresh);
+    return()=>{window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);};
   }, []);
   useEffect(()=>{
     if(detail && selectedYear!=="all" && new URLSearchParams(location.search).get("year")===selectedYear)document.getElementById(`series-year-${selectedYear}`)?.scrollIntoView({block:"start"});

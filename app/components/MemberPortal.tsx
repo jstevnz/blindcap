@@ -103,10 +103,22 @@ export default function MemberPortal({
       if(invited.status === "fulfilled")setInvitations(invited.value.invitations);
       if(history.status === "fulfilled")setRecaps(history.value.events.filter((event:Recap)=>event.participating||event.host));
     }
+    async function refreshSummaries() {
+      if(document.visibilityState !== "visible")return;
+      const [achievements,annual]=await Promise.allSettled([
+        request("/api/series",{operation:"achievements"}),
+        request("/api/series",{operation:"personal-history"}),
+      ]);
+      if(!active)return;
+      if(achievements.status === "fulfilled")setAwards(achievements.value.achievements.filter((award:Award)=>award.wins>0||award.swills>0||(award.pepsiMisses??0)>0));
+      if(annual.status === "fulfilled")setHistoricalRecaps((annual.value.seriesHistory??annual.value.records).filter((r:HistoricalRecap)=>r.host||r.participating||r.own));
+    }
+    window.addEventListener("focus",refreshSummaries);
+    document.addEventListener("visibilitychange",refreshSummaries);
     const timer=window.setInterval(refreshEvents,30000);
     window.addEventListener("focus",refreshEvents);
     document.addEventListener("visibilitychange",refreshEvents);
-    return () => { active = false;window.clearInterval(timer);window.removeEventListener("focus",refreshEvents);document.removeEventListener("visibilitychange",refreshEvents); };
+    return () => { active = false;window.removeEventListener("focus",refreshSummaries);document.removeEventListener("visibilitychange",refreshSummaries);window.clearInterval(timer);window.removeEventListener("focus",refreshEvents);document.removeEventListener("visibilitychange",refreshEvents); };
   }, []);
 
   const catalogOrder = new Map(events?.map((event, index) => [event.id, index]));

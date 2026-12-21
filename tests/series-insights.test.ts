@@ -10,3 +10,12 @@ test('producer aliases merge naming variants without merging separate MGP source
 test('empty, incomplete and unranked results do not produce invented proof or standings',()=>{
  const stats=seriesInsights([{year:2021,revealed:true,entries:[{name:'A',bottle:'x',proof:'',place:''},{name:'B',bottle:'y',proof:0,place:9}]}]);assert.equal(stats.proofCount,0);assert.equal(stats.ranked,0);assert.equal(stats.winnerProof,null);assert.equal(stats.overallProof,null);assert.equal(seriesInsights([]).bottles,0);
 });
+test('adding and deleting a revealed edition recalculates all derived totals without retained test records',()=>{
+ const history=[{year:2025,revealed:true,entries:[{name:'A',bottle:'Real',proof:100,place:1,distillery:'Real Distiller'},{name:'B',bottle:'Real Two',proof:90,place:2,distillery:'Real Distiller'}]}];
+ const before=seriesInsights(history);
+ const withTest=seriesInsights([...history,{year:2026,revealed:true,entries:[{name:'Test',bottle:'Test Winner',proof:190,place:1,distillery:'Test Distiller'},{name:'Test2',bottle:'Test Last',proof:180,place:2,distillery:'Test Distiller'}]}]);
+ assert.equal(withTest.bottles,4);assert.equal(withTest.winnerProof,145);
+ assert.deepEqual(seriesInsights(history),before);
+ assert.equal(seriesInsights(history).overallProof,95);
+ assert.deepEqual(seriesInsights([]).distilleries,[]);
+});
