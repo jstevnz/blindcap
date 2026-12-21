@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
-import {readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -70,6 +70,7 @@ test('accepted invitation → saved bottle → physical drop-off updates the ren
   await command({type:'bottle-dropoff',participantId:e.participants[0].id,delivered:true,confirmed:true});assert.match((await home()).target.status,/Ready/);assert.match((await hostView()).html,/1\/3 drop-offs confirmed/);
   assert.equal((await welcome()).preparationProgress.ready,false);assert.throws(()=>applyCommand(e,host,{type:'start'}),/drop-off/);for(const person of e.participants.filter(p=>!p.bottleDroppedOffAt))await command({type:'bottle-dropoff',participantId:person.id,delivered:true,confirmed:true});assert.equal((await welcome()).preparationProgress.ready,true);await assertEventCanStart(adapter,e);await db.query("update bourbon_member_invites set status='pending' where event_id=$1 and invitee_id=$2",[e.id,people[1].accountId]);await assert.rejects(assertEventCanStart(adapter,e),/Every taster/);await db.query("update bourbon_member_invites set status='accepted' where event_id=$1 and invitee_id=$2",[e.id,people[1].accountId]);await assertEventCanStart(adapter,e);await db.query("update bourbon_profiles set status='suspended' where id=$1",[people[1].accountId]);await assert.rejects(assertEventCanStart(adapter,e),/active approved profile/);await db.query("update bourbon_profiles set status='active' where id=$1",[people[1].accountId]);await assertEventCanStart(adapter,e);
   await command({type:'start'});await command({type:'open',groupId:e.groups[0].id});assert.equal((await home()).row.preparation,null);assert.match((await home()).target.href,/resume=current/);assert.equal((await welcome()).canConfirmDropoff,false);assert.equal(emailsSent,0);
+  await mkdir('work',{recursive:true});
   await writeFile('work/taster-preparation-flow-report.json',JSON.stringify({result:'PASS',coverage:'Persisted invitation acceptance, production welcome handler, event commands, rendered homepage card/checklist and rendered host participant screen',steps:['Pending invitation → accept invitation','Accepted → Submit your bottle (one check)','Bottle saved → Confirm bottle drop-off (two checks)','Delivery confirmed → Ready / waiting for host (three checks)','Host shows the correct taster as dropped off and count 1/3','Reload retains confirmation and next step','Undo and host receipt confirmation update both views','Host starts Round 1 → homepage returns to live tasting'],unrelatedParticipantsChanged:false,cupNumbersChanged:false,realEmailsSent:emailsSent,liveRecordsChanged:false,browserAutomation:false},null,2)+'\n');
  }finally{await db.close();}
 });

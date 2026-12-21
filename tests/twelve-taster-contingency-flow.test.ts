@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
-import {readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createEvent,applyCommand,snapshot,authorized,type Event,type Actor} from '../lib/engine';
 import {newIcebreaker} from '../lib/icebreaker';
 import {replacementPours} from '../lib/replacement-pours';
@@ -90,6 +90,7 @@ test('12 accepted tasters → three withdrawals → one replacement → all roun
   await verifySurvivors('After final reveal');
   for(const group of e.groups)for(const bottleId of group.bottleIds)assert.equal(group.cupNumbers![bottleId],e.groups[0].cupNumbers![bottleId]);
   const report={scenario:'12 tasters, 3 withdrawals (2 removed + 1 replacement seat), 1 replacement, 10 final tasters',database:'isolated PGlite using existing production SQL migrations',originalSurvivorsVerified:9,checks:['accepted invitation rows and email-sent markers unchanged','guest/access grants unchanged for survivors; removed for withdrawn tasters','participant IDs, profile IDs and bottle submissions unchanged','all surviving Cup #s unchanged through final reveal','replacement gets fresh pending invitation, accepts and submits a new bottle','replacement assigned a freed Cup # with refill instructions','Ice Breaker and three bourbon rounds complete with 10 submissions each','final places 1–10; all final scores within 0–100'],survivorCups:survivors.map(p=>{const bottle=baseline.bottles.find(b=>b.ownerId===p.id)!;return {taster:p.name,cupBefore:baselineCups[bottle.id],cupAfter:snapshot(e,host).rosterCupNumbers![p.id]};}),replacement:{name:replacement.name,bottle:'Replacement Bourbon',cup:replacementCup},liveDataChanged:false,realEmailsSent:0};
+  await mkdir('work',{recursive:true});
   await writeFile('work/twelve-taster-contingency-report.json',JSON.stringify(report,null,2)+'\n');
  }finally{await db.close();}
 });

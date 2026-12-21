@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
-import {readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -89,6 +89,7 @@ test('12 tasters including a blind site owner see shared statuses only; assigned
   await command({type:'bottle-dropoff',delivered:true,confirmed:true},await actorFor(last));await assertEventCanStart(adapter,e);await command({type:'icebreaker-start'});
   assert.equal(e.icebreaker?.status,'open');assert.deepEqual(e.groups[0].cupNumbers,beforeCups);assert.equal((await welcome(jeff)).admin,false);const blindActor=await actorFor(jeff);assert.throws(()=>applyCommand(e,blindActor,{type:'start'}),/admin/);
   await checkEveryone('Ice Breaker started only after all checks; bourbon details remain blind');assert.equal(emailsSent,0);
+  await mkdir('work',{recursive:true});
   await writeFile('work/blind-admin-group-preparation-report.json',JSON.stringify({result:'PASS',tasters:12,siteOwnerMarkedBlind:true,separateHostAssignedAndAccepted:true,stagesChecked:stages,everyTasterSeesSameStatusList:true,otherBottleDetailsHidden:true,blindSiteOwnerHasNoHostControls:true,hostSeesBottleDetails:true,requiredStartChecks:['accepted invitation','complete bottle submission','physical drop-off confirmation'],actualStartGuardTested:true,renderedStartButtonsVerified:true,hostAndTasterDropoffBothTested:true,cupAssignmentsUnchanged:true,liveRecordsChanged:false,realEmailsSent:emailsSent,browserAutomation:false},null,2)+'\n');
  }finally{await db.close();}
 });
