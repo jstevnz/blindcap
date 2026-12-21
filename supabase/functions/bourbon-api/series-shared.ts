@@ -1,3 +1,4 @@
+import {publicSeriesLeaderboard} from "./series-leaderboard.ts";
 import {isSteveBarth} from "./icebreaker-awards.ts";
 import { results, type Event } from "./engine.ts";
 export type HistoryEntry = {
@@ -126,38 +127,6 @@ export function revealedEntries(e: Event): HistoryEntry[] | null {
     };
   });
 }
-export function leaderboard(
-  editions: { year: number; entries: HistoryEntry[] | null }[],
-) {
-  const map = new Map<
-    string,
-    {
-      personId: string;
-      name: string;
-      profileId?: string;
-      wins: number;
-      swills: number;
-      years: number[];
-    }
-  >();
-  for (const edition of editions)
-    for (const p of edition.entries ?? []) {
-      const key = p.profileId ? `profile:${p.profileId}` : p.personId;
-      const row = map.get(key) ?? {
-        personId: key,
-        name: p.name,
-        profileId: p.profileId,
-        wins: 0,
-        swills: 0,
-        years: [],
-      };
-      row.wins += Number(p.award === "winner");
-      row.swills += Number(p.award === "swill");
-      if (!row.years.includes(edition.year)) row.years.push(edition.year);
-      map.set(key, row);
-    }
-  return [...map.values()].sort(
-    (a, b) =>
-      b.wins - a.wins || a.swills - b.swills || a.name.localeCompare(b.name),
-  );
+export function leaderboard(editions:{year:number;revealed?:boolean;entries:HistoryEntry[]|null}[]){
+ return publicSeriesLeaderboard(editions);
 }

@@ -61,6 +61,9 @@ type Detail = Series & {
     wins: number;
     swills: number;
     years: number[];
+    averagePlace?:number|null;
+    averageFieldBeaten?:number|null;
+    rankedYears?:number;
   }[];
   people: { id: string; name: string; profile_id: string | null }[];
 };
@@ -180,29 +183,22 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
           <section className="series-card" id="series-leaderboard">
             <p className="eyebrow">THE LONG GAME</p><h2>The running leaderboard</h2>
             <p>
-              {detail.winnerAward} and {detail.swillAward} totals include
-              historical records and revealed Blindcap editions.
+              Long-term results, consistency and participation determine the order. Totals include historical records and revealed events.
             </p>
             {!detail.leaderboard.length ? (
               <p>Award totals appear after results are recorded or revealed.</p>
             ) : (
-              <><div className="series-leader-preview">{detail.leaderboard.slice(0,3).map(row=><div key={row.personId}><strong>{row.name}</strong><span>{row.wins} {row.wins===1?"win":"wins"} · {row.swills} Swill {row.swills===1?"Award":"Awards"}</span></div>)}</div><details className="series-leaderboard-all"><summary>Full leaderboard · {detail.leaderboard.length} participants</summary>              <div className="table-scroll">
+              <><div className="series-leader-preview">{detail.leaderboard.slice(0,3).map(row=><div key={row.personId}><strong>{row.name}</strong><span>{row.wins} {row.wins===1?"win":"wins"} · Avg. finish {row.averagePlace?.toFixed(2)??"—"} · {row.years.length} {row.years.length===1?"year":"years"} · {row.swills} Swill</span></div>)}</div><details className="series-leaderboard-all"><summary>Full leaderboard · {detail.leaderboard.length} participants</summary>              <div className="table-scroll">
                 <table>
                   <thead>
-                    <tr>
-                      <th>Participant</th>
-                      <th>{detail.winnerAward}</th>
-                      <th>{detail.swillAward}</th>
-                      <th>Years</th>
-                    </tr>
+                    <tr><th>Participant</th><th>{detail.winnerAward}</th><th>Avg. finish</th><th>Years</th><th>{detail.swillAward}</th></tr>
                   </thead>
                   <tbody>
                     {detail.leaderboard.map((r) => (
                       <tr key={r.personId}>
-                        <td>{r.name}</td>
-                        <td>{r.wins}</td>
-                        <td>{r.swills}</td>
-                        <td>{[...r.years].sort((a, b) => a - b).join(", ")}</td>
+                        <th scope="row">{r.name}</th><td>{r.wins}</td>
+                        <td>{r.averagePlace?.toFixed(2)??"—"}<small>{r.averageFieldBeaten==null?"No recorded placements":`${r.averageFieldBeaten.toFixed(1)}% of field beaten`}</small></td>
+                        <td><details className="leaderboard-years"><summary>{r.years.length} {r.years.length===1?"year":"years"}</summary><small>{[...r.years].sort((a,b)=>a-b).join(", ")}</small></details></td><td>{r.swills}</td>
                       </tr>
                     ))}
                   </tbody>

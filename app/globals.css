@@ -1981,3 +1981,6 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .cabinet-award-custom .yorktown-award-detailed { width:144px; height:180px; flex-basis:180px; }
 .results-dashboard .award .yorktown-award-detailed { width:160px; height:200px; flex-basis:160px; }
 @media(max-width:600px){ .series-honor .yorktown-award-detailed { width:96px; height:120px; flex-basis:96px; } .results-dashboard .award .yorktown-award-detailed { width:128px; height:160px; flex-basis:128px; } }
+.series-leaderboard-all table { min-width:520px; }
+.series-leaderboard-all td small { display:block; color:var(--muted); font-size:10px; line-height:1.4; margin-top:5px; }
+.leaderboard-years summary { white-space:nowrap; cursor:pointer; }
