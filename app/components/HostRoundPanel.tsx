@@ -1,4 +1,5 @@
 "use client";
+import WithdrawnPours from "./WithdrawnPours";
 import RoundTimer from "./RoundTimer";
 import { useState } from "react";
 import type { Command, Snapshot, Stage } from "@/lib/engine";
@@ -62,6 +63,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
       </section>
       <section className="panel pour-sheet">
         <p className="eyebrow">HOST ONLY</p><h2>Pour sheet</h2>
+        {event.canAdjustRoster&&<WithdrawnPours removed={event.withdrawnPours}/>}
         <p>Keep bottles and this sheet hidden. Pour the same bourbon into each matching numbered cup for every taster, using equal pours.</p>
         <ol>{guide.map(row => <li key={row.cup}><strong>Cup {row.cup}</strong> · {row.name} · {row.owner}</li>)}</ol>
         <p>Serve the numbered cups to everyone, then press START to open scoring.</p>

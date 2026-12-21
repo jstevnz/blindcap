@@ -822,6 +822,8 @@ export function snapshot(e: Event, a: Actor) {
     rosterInvited:!!e.rosterInvited,
     canAdjustRoster:admin&&e.workflowVersion===2&&rosterCanChange(e),
     rosterChange:admin?e.rosterChanges?.at(-1)??null:null,
+    withdrawnPours:admin?(e.rosterChanges??[]).flatMap(change=>change.removed).filter(row=>row.cup!==undefined):[],
+    rosterCupNumbers:admin?Object.fromEntries(e.bottles.flatMap(b=>{const cup=e.groups.find(g=>g.cupNumbers?.[b.id])?.cupNumbers?.[b.id]??e.preparedCupNumbers?.[b.id];return cup===undefined?[]:[[b.ownerId,cup]];})):undefined,
     resultPeople: {} as Record<string, { name: string; fullName?: string; avatarUrl: string | null }>,
     ownBottle:e.workflowVersion===2&&ownBottle?{name:ownBottle.name,distillery:ownBottle.distillery??"",proof:ownBottle.proof??null}:null,
     series: null as {id:string;title:string;year:number;logoUrl?:string|null;winnerAward:string;swillAward:string}|null,

@@ -1,4 +1,5 @@
 "use client";
+import WithdrawnPours from "./WithdrawnPours";
 import RosterContingency from "./RosterContingency";
 import { useEffect, useState } from "react";
 import type { Snapshot, Command } from "@/lib/engine";
@@ -78,7 +79,7 @@ export default function ParticipantEnrollment({
         </p>
         <RosterContingency event={e} send={send} busy={busy||emailBusy||saving}/>
         {editing&&e.participants.length>0&&<p className="fine">Withdrawal changes apply to saved participants. Save or cancel any unfinished participant edits before changing the group.</p>}
-        {e.rosterChange&&<p className="notice">The group was updated. Use the current pour sheet; set aside cups belonging to withdrawn bottles. Remaining bottle assignments are unchanged.</p>}
+        {e.canAdjustRoster&&<WithdrawnPours removed={e.withdrawnPours}/> }
         <div className="setup-grid">{seats.map((seat,slot)=><ParticipantSlot key={slot} slot={slot} seat={seat} onChange={value=>setSeats(rows=>rows.map((r,i)=>i===slot?value:r))} selected={new Set(seats.filter((_,i)=>i!==slot).flatMap(r=>r.accountId?[r.accountId]:[]))} locked={locked} eventId={e.id} busy={busy||emailBusy||saving}/>)}</div>
         {e.phase==="setup"&&<div className="actions">{editing?<button type="button" disabled={busy||saving||emailBusy||seats.some(s=>!s.firstName.trim()||!s.lastName.trim()||!s.email.trim())} onClick={saveRoster}>{saving?"Saving…":"Save participants"}</button>:<><p role="status">✓ All participants saved</p><button type="button" className="secondary" disabled={busy||emailBusy} onClick={()=>{setSeats(initialSeats());setEditing(true);setNotice("");}}>Edit participants</button></>}</div>}
         {e.phase === "setup" && (

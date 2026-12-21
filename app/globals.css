@@ -2035,3 +2035,10 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .roster-contingency .checkbox-label { margin:8px 0; }
 .roster-contingency .checkbox-label input { flex:0 0 18px; width:18px; height:18px; }
 .roster-contingency .notice { margin-top:16px; }
+
+.withdrawn-pours { margin:16px 0; border-left:4px solid #b17b2e; }
+.withdrawn-pours h3 { margin-top:0; }
+.withdrawn-pours ul { list-style:none; padding:0; margin:12px 0; display:grid; gap:8px; }
+.withdrawn-pours li { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; }
+.withdrawn-pours li strong { color:var(--ink); min-width:64px; }
+.withdrawn-pours p:last-child { margin-bottom:0; }
