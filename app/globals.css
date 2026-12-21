@@ -1902,8 +1902,8 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .series-dashboard .series-active-event .eyebrow { color:#e3b875; }
 .series-dashboard .series-active-event>p:not(.eyebrow) { color:#e3e9df; }
 .series-dashboard .series-active-event .button { background:#eec47e; border-color:#eec47e; color:#203a30; border-radius:26px; }
-.series-honor { display:flex; gap:16px; align-items:flex-start; margin:18px 0; padding:18px; border:1px solid #e4d5b3; border-radius:14px; background:#faf4e6; }
-.series-honor.swill { background:#f6eee8; border-color:#e2cfc1; }
+.series-honor { color:var(--ink); display:flex; gap:16px; align-items:flex-start; margin:18px 0; padding:18px; border:1px solid #e4d5b3; border-radius:14px; background:#faf4e6; }
+.series-honor-swill { background:#f6eee8; border-color:#e2cfc1; }
 .series-honor .cabinet-icon { flex:0 0 52px; width:52px; height:58px; }
 .series-honor>div { min-width:0; }
 .series-honor .eyebrow { margin:0 0 5px; font-size:9px; line-height:1.5; letter-spacing:1.5px; }
