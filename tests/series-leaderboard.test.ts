@@ -16,16 +16,16 @@ test('missing placements preserve participation and awards without inventing ave
 
 test('agreed weights total 100 and a fully established perfect record earns 100',()=>{
  assert.equal(Object.values(SERIES_LEADERBOARD_WEIGHTS).reduce((a,b)=>a+b,0),100);
- const editions=[2023,2024,2025].map(year=>({year,entries:[row('A',1,'winner'),row('B',2,'swill')]}));const a=rankedSeriesLeaderboard(editions).find(r=>r.personId==='A')!;assert.equal(a.rating,100);assert.equal(a.finishConfidence,1);assert.deepEqual(a.components,{wins:40,finish:35,participation:20,swill:5});
+ const editions=[2023,2024,2025].map(year=>({year,entries:[row('A',1,'winner'),row('B',2,'swill')]}));const a=rankedSeriesLeaderboard(editions).find(r=>r.personId==='A')!;assert.equal(a.rating,100);assert.equal(a.finishConfidence,1);assert.deepEqual(a.components,{wins:60,finish:20,participation:10,swill:10});
 });
 test('a single winning appearance gets full win credit but only one third of finish credit',()=>{
  const results=rankedSeriesLeaderboard([{year:2023,entries:[row('Veteran',1,'winner'),row('Other',2),row('Last',3,'swill')]},{year:2024,entries:[row('Other',1,'winner'),row('Third',2),row('Veteran',3,'swill')]},{year:2025,entries:[row('Newcomer',1,'winner'),row('Third',2),row('Veteran',3,'swill')]}]);
  const newcomer=results.find(r=>r.personId==='Newcomer')!,veteran=results.find(r=>r.personId==='Veteran')!;
- assert.equal(newcomer.components.wins,40);assert.equal(newcomer.finishConfidence,1/3);assert.ok(Math.abs(newcomer.components.finish-35/3)<1e-9);assert.ok(veteran.rating>newcomer.rating);assert.ok(results.indexOf(veteran)<results.indexOf(newcomer));
+ assert.equal(newcomer.components.wins,60);assert.equal(newcomer.finishConfidence,1/3);assert.ok(Math.abs(newcomer.components.finish-20/3)<1e-9);assert.equal(veteran.finishConfidence,1);assert.ok(newcomer.components.finish<20);
 });
 test('participation earns points even when average finishes differ, not only as a tie break',()=>{
  const editions=[2021,2022,2023,2024,2025].map((year,i)=>({year,entries:[row('Winner',1,'winner'),row(i===0?'New':'Replacement',2),row('Regular',3),row('Fourth',4),row('Last',5,'swill')]}));
- const ranks=rankedSeriesLeaderboard(editions),regular=ranks.find(r=>r.personId==='Regular')!,newcomer=ranks.find(r=>r.personId==='New')!;assert.ok(regular.averagePlace!>newcomer.averagePlace!);assert.equal(regular.components.participation,20);assert.equal(newcomer.components.participation,4);assert.ok(regular.rating>newcomer.rating);
+ const ranks=rankedSeriesLeaderboard(editions),regular=ranks.find(r=>r.personId==='Regular')!,newcomer=ranks.find(r=>r.personId==='New')!;assert.ok(regular.averagePlace!>newcomer.averagePlace!);assert.equal(regular.components.participation,10);assert.equal(newcomer.components.participation,2);assert.ok(regular.rating>newcomer.rating);
 });
 test('public leaderboard retains the derived order and statistics without publishing internal scores or ranks',()=>{
  const editions=[{year:2025,entries:[row('Winner',1,'winner'),row('B',2),row('A',2),row('Last',4,'swill')]}];

@@ -15,7 +15,7 @@ export function seriesLeaderboardMetrics(editions:LeaderboardEdition[]){
  const rows:LeaderboardMetrics[]=[...people].map(([personId,p])=>{const records=[...p.records.values()],places=records.flatMap(r=>r.place===null?[]:[r.place]),finishes=records.flatMap(r=>r.fieldBeaten===null?[]:[r.fieldBeaten]),wins=records.filter(r=>r.winner).length,swills=records.filter(r=>r.swill).length;return {personId,profileId:p.profileId,name:p.name,wins,swills,years:[...p.records.keys()].sort((a,b)=>a-b),participationCount:p.records.size,rankedYears:finishes.length,averagePlace:places.length?places.reduce((a,b)=>a+b,0)/places.length:null,averageFieldBeaten:finishes.length?finishes.reduce((a,b)=>a+b,0)/finishes.length:null,swillAvoidance:1-swills/p.records.size};});
  return {rows,recordedYears:recordedYears.size};
 }
-export const SERIES_LEADERBOARD_WEIGHTS={wins:40,finish:35,participation:20,swill:5} as const;
+export const SERIES_LEADERBOARD_WEIGHTS={wins:60,finish:20,participation:10,swill:10} as const;
 export const SERIES_FINISH_ESTABLISHED_YEARS=3;
 export type SeriesLeaderboardRow=LeaderboardMetrics&{rating:number;rank:number;finishConfidence:number;components:{wins:number;finish:number;participation:number;swill:number}};
 const rounded=(value:number)=>Math.round(value*100)/100;
