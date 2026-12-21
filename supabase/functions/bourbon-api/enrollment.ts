@@ -5,7 +5,7 @@ import {emailPresentation,type EmailPresentation} from "./email-presentation.ts"
 import {invitationBranding} from "./event-branding.ts";
 import {profileName} from "./names.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isEventAdmin, member, type Event, type Actor } from "./engine.ts";
+import { isEventAdmin, member, rosterCanChange, type Event, type Actor } from "./engine.ts";
 export type Deliver = (
   to: string,
   subject: string,
@@ -172,6 +172,8 @@ export async function enrollmentAction(
       accepted: invitation?.status === "accepted",
       admin,
       seriesId: edition?.series_id ?? null,
+      canConfirmDropoff:rosterCanChange(e),
+      bottleDroppedOffAt:invitation?.status==='accepted'?seat?.bottleDroppedOffAt??null:null,
       ownBottle: b
         ? { name: b.name, distillery: b.distillery ?? "", proof: b.proof ?? "" }
         : null,

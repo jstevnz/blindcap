@@ -11,6 +11,8 @@ export function activePortalEvents(events:readonly EventSummary[]) {
 }
 export function eventReturn(event:EventSummary) {
   const hosting=event.managing;
+  const prep=!hosting?event.preparation:null;
+  if(prep){const next=!prep.bottleSubmitted?'bottle':!prep.bottleDroppedOff?'dropoff':'ready';return {href:`/event/${event.id}/welcome${next==='bottle'?'#submit-bottle':next==='dropoff'?'#bottle-drop-off':'#your-next-step'}`,action:next==='bottle'?'Submit your bottle':next==='dropoff'?'Confirm bottle drop-off':'Open your event',role:'You’re participating',status:next==='bottle'?'Next: submit your bottle':next==='dropoff'?'Next: confirm bottle drop-off':'Ready · Waiting for the host',description:next==='bottle'?'Your invitation is accepted. Enter the bottle name, distillery and proof you plan to bring.':next==='dropoff'?'Bottle details saved. Deliver your bottle hidden in a bag, then confirm its physical drop-off.':'Your bottle details and drop-off are confirmed. Return here when your host starts the event.'};}
   return {
     href:event.hostInvitationPending?`/event/${event.id}/host`:`/event/${event.id}?resume=current`,
     action:event.hostInvitationPending?"Accept hosting":hosting ? "Resume hosting" : "Return to event",

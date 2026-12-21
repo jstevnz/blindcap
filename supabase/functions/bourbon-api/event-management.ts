@@ -1,5 +1,5 @@
 import { isBlindLocked, canControlBlindAccess } from "./blind-access.ts";
-import { authorized, member, isEventAdmin, eventSize, type Actor, type Event } from "./engine.ts";
+import { authorized, member, isEventAdmin, eventSize, rosterCanChange, type Actor, type Event } from "./engine.ts";
 type Membership = { status: string; role: string } | null;
 export function canDeleteEvent(
   ownerId: string,
@@ -18,7 +18,9 @@ export function eventSummary(
   actor: Actor,
   profile: Membership,
 ) {
+  const seat=member(event,actor),ownBottle=event.bottles.find(b=>b.ownerId===seat?.id);
   return {
+    preparation:event.workflowVersion===2&&seat&&!isEventAdmin(event,actor)&&rosterCanChange(event)?{bottleSubmitted:!!(ownBottle?.name&&ownBottle.distillery&&ownBottle.proof),bottleDroppedOff:!!seat.bottleDroppedOffAt}:null,
     id: event.id,
     title: event.title,
     phase: event.phase,
@@ -55,4 +57,4 @@ export function eventSummary(
     revision: event.revision,
   };
 }
-export type EventSummary = Omit<ReturnType<typeof eventSummary>,"hostInvitationPending"|"canResendHostInvite"> & {hostInvitationPending?:boolean;canResendHostInvite?:boolean};
+export type EventSummary = Omit<ReturnType<typeof eventSummary>,"hostInvitationPending"|"canResendHostInvite"|"preparation"> & {hostInvitationPending?:boolean;canResendHostInvite?:boolean;preparation?:{bottleSubmitted:boolean;bottleDroppedOff:boolean}|null};

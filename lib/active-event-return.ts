@@ -16,3 +16,5 @@ export function presenceFromUnknown(value:unknown):EventPresence|null{
  return typeof v.id==='string'&&['setup','opening','semifinal','final','complete'].includes(String(v.phase))&&typeof v.revealed==='boolean'&&typeof v.revision==='number'&&Number.isInteger(v.revision)&&v.revision>=0?{id:v.id,phase:v.phase as EventSummary["phase"],revealed:v.revealed,revision:v.revision}:null;
 }
 export function activeEventsForViewer(viewerId:string|null,catalogOwner:string|null,events:readonly EventSummary[]){return viewerId&&viewerId===catalogOwner?activePortalEvents(events):[];}
+
+export const EVENT_PREPARATION_SIGNAL="blindcap:event-preparation";

@@ -1,78 +1,38 @@
 "use client";
+import {EVENT_PREPARATION_SIGNAL} from "@/lib/active-event-return";
 import {bottleDropOff} from "@/lib/bottle-drop-off";
 import EventBrand from "./EventBrand";
-import { useEffect, useState } from "react";
-import { request } from "@/lib/browser";
-import BottleEntryForm, { type BottleInput } from "./BottleEntryForm";
-type Welcome = {
-  seriesId?: string|null;
-  icebreakerEnabled?: boolean;
-  cupNumbering?: "fixed";
-  scoringVersion?: number;
-  eventType: string;
-  id: string;
-  title: string;
-  phase: string;
-  revision: number;
-  accepted: boolean;
-  participantId: string | null;
-  logoUrl?: string | null;
-  ownBottle: BottleInput | null;
-  winnerAward: string;
-  swillAward: string;
-  admin: boolean;
-};
-export default function EventWelcome({ id }: { id: string }) {
-  const [data, setData] = useState<Welcome | null>(null),
-    [error, setError] = useState(""),
-    [notice, setNotice] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function load() {
-    setData(
-      await request(`/api/events/${id}/enrollment`, { operation: "welcome" }),
-    );
-  }
-  useEffect(() => {
-    load().catch((e) => setError(e.message));
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load().catch(() => {});
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [id]);
-  async function run(f: () => Promise<void>) {
-    setBusy(true);
-    setError("");
-    try {
-      await f();
-      await load();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <main className="event-main">
-      <p className="eyebrow">WELCOME TO YOUR EVENT</p>
-      <EventBrand logoUrl={data?.logoUrl} title={data?.title ?? "Your event"} seriesId={data?.seriesId} />
-      <h1>{data?.title ?? "Your invitation."}</h1>
-      {error && (
-        <p className="error" role="alert">
-          {error} <a href="/">Sign in or check your approval status →</a>
-        </p>
-      )}
-      {data && (
-        <>
-          <section className="panel">
-            <h2>Bring a bottle. Keep the mystery.</h2>
-            <p>
-              Each participant brings one bottle and judges every round. {data.cupNumbering === "fixed" && "Each bottle keeps the same Cup # throughout this tasting."}
-              You judge every round, including your own anonymous bottle. Your bottle details stay
-              hidden from the other tasters.
-            </p>
-            {data.icebreakerEnabled && <p className="notice">This event includes an Ice Breaker before bourbon Round 1. Your host will introduce the challenge when it begins. Enter your bourbon details below as usual.</p>}
-            {data.eventType === "bourbon-tasting" && (
-              <details>
+import TasterPreparationSteps from "./TasterPreparationSteps";
+import {useEffect,useState} from "react";
+import {request} from "@/lib/browser";
+import BottleEntryForm,{type BottleInput} from "./BottleEntryForm";
+type Welcome={seriesId?:string|null;icebreakerEnabled?:boolean;cupNumbering?:"fixed";scoringVersion?:number;eventType:string;id:string;title:string;phase:string;revision:number;accepted:boolean;participantId:string|null;logoUrl?:string|null;ownBottle:BottleInput|null;winnerAward:string;swillAward:string;admin:boolean;canConfirmDropoff:boolean;bottleDroppedOffAt:string|null};
+export default function EventWelcome({id}:{id:string}){
+ const [data,setData]=useState<Welcome|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+ async function load(){setData(await request(`/api/events/${id}/enrollment`,{operation:'welcome'}));}
+ useEffect(()=>{let active=true;const refresh=()=>{if(active&&document.visibilityState==='visible')load().catch(e=>setError(e.message));};void load().catch(e=>setError(e.message));const timer=window.setInterval(refresh,15000);window.addEventListener('focus',refresh);return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);};},[id]);
+ useEffect(()=>{if(data?.accepted&&!data.canConfirmDropoff&&data.phase!=='setup')location.replace(`/event/${id}?resume=current`);},[data?.accepted,data?.canConfirmDropoff,data?.phase,id]);
+ async function run(f:()=>Promise<void>){setBusy(true);setError('');try{await f();await load();window.dispatchEvent(new Event(EVENT_PREPARATION_SIGNAL));}catch(e){setError((e as Error).message);await load().catch(()=>{});}finally{setBusy(false);}}
+ const bottleSubmitted=!!(data?.ownBottle?.name&&data.ownBottle.distillery&&data.ownBottle.proof),droppedOff=!!data?.bottleDroppedOffAt;
+ async function confirmDropoff(delivered:boolean){if(!data)return;if(!window.confirm(delivered?'Have you physically delivered this bottle, hidden in a bag with your name or initials on the bottle and bag?':'Mark this bottle as not dropped off yet?'))return;await run(async()=>{await request(`/api/events/${id}`,{type:'bottle-dropoff',revision:data.revision,delivered,confirmed:true});setNotice(delivered?'Bottle drop-off confirmed. You’re ready—wait for your host to start.':'Drop-off confirmation cleared. Confirm again once your bottle is delivered.');});}
+ return <main className="event-main"><p className="eyebrow">WELCOME TO YOUR EVENT</p><EventBrand logoUrl={data?.logoUrl} title={data?.title??'Your event'} seriesId={data?.seriesId}/><h1>{data?.title??'Your invitation.'}</h1>
+ {error&&<p className="error" role="alert">{error} <a href="/">Sign in or check your approval status →</a></p>}
+ {!data&&!error&&<p role="status">Loading your next step…</p>}
+ {data&&<>
+  <section className="panel taster-next-step" id="your-next-step"><p className="eyebrow">YOUR NEXT STEP</p><h2>{!data.accepted?'Accept your invitation':!bottleSubmitted?'Submit your bottle':!droppedOff?'Confirm bottle drop-off':'You’re ready—waiting for the host'}</h2><TasterPreparationSteps accepted={data.accepted} bottleSubmitted={bottleSubmitted} bottleDroppedOff={droppedOff}/>
+  {!data.accepted&&!data.admin?<><p>Accept your invitation, then tell us which bottle you plan to bring.</p><button disabled={busy} onClick={()=>run(async()=>{await request('/api/community',{operation:'accept',eventId:id,participantId:data.participantId});setNotice('Invitation accepted. Next, submit your bottle below.');})}>Accept invitation</button></>:data.accepted?<p>{!bottleSubmitted?'Enter the bottle name, distillery and proof below.':!droppedOff?'Your bottle details are saved. Deliver your bottle hidden in a bag, then confirm delivery below.':'Your bottle and drop-off are confirmed. Keep this event open; it will take you into the tasting when the host begins.'}</p>:<p>You can manage participant submissions from your host controls.</p>}
+  </section>
+  {data.accepted&&<>
+   <section className="panel" id="submit-bottle"><p className="eyebrow">STEP 2 · YOUR BOTTLE</p><h2>{bottleSubmitted?'Bottle details saved':'The bottle you plan to bring'}</h2>
+   {data.ownBottle&&<div className="submitted-bottle"><strong>{data.ownBottle.name}</strong><span>{data.ownBottle.distillery} · {data.ownBottle.proof} proof</span></div>}
+   {data.phase==='setup'&&(bottleSubmitted?<details><summary>Edit your bottle details</summary><p className="fine">Changing bottle details clears the drop-off confirmation so you can confirm the updated bottle has been delivered.</p><BottleEntryForm key={`${data.ownBottle?.name}:${data.ownBottle?.proof}`} initial={data.ownBottle} busy={busy} onSave={values=>run(async()=>{await request(`/api/events/${id}`,{type:'bottle-entry',revision:data.revision,...values});setNotice('Bottle details saved. Confirm drop-off below once the bottle is physically delivered.');})}/></details>:<BottleEntryForm initial={data.ownBottle} busy={busy} onSave={values=>run(async()=>{await request(`/api/events/${id}`,{type:'bottle-entry',revision:data.revision,...values});setNotice('Bottle details saved. Next, deliver your bottle and confirm drop-off below.');})}/>)}
+   {data.phase!=='setup'&&<p className="fine">Ask the host if your bottle details need a last-minute correction.</p>}
+   </section>
+   <section className={`panel bottle-dropoff${droppedOff?' is-complete':''}`} id="bottle-drop-off"><p className="eyebrow">STEP 3 · PHYSICAL BOTTLE DELIVERY</p><h2>{droppedOff?'✓ Bottle drop-off confirmed':'Drop off your bottle, then confirm'}</h2><p>{bottleDropOff}</p>
+    {droppedOff?<><p role="status">Your physical bottle delivery is recorded. You’re ready for the event.</p>{data.canConfirmDropoff&&<button className="secondary" disabled={busy} onClick={()=>confirmDropoff(false)}>Undo drop-off confirmation</button>}</>:<><p className="fine">Only confirm after you have physically delivered the bottle. Saving its details does not confirm delivery.</p><button disabled={busy||!bottleSubmitted||!data.canConfirmDropoff} onClick={()=>confirmDropoff(true)}>{busy?'Saving…':'Confirm bottle drop-off'}</button>{!bottleSubmitted&&<p className="fine">Submit your bottle details first to unlock confirmation.</p>}</>}
+   </section>
+  </>}
+  <section className="panel"><details><summary>About this event & tasting rules</summary><p>Each participant brings one bottle and judges every round, including their own anonymous bottle. Bottle identities stay hidden from other tasters until The Reveal.</p>{data.icebreakerEnabled&&<p>This event includes an Ice Breaker before bourbon Round 1. Your host will introduce the challenge when it begins.</p>}{data.eventType==='bourbon-tasting'&&<>              <details>
                 <summary>Bourbon Tasting rules</summary>
                 {data.scoringVersion === 2 ? <>
                   <p>Everyone tastes every bottle in Round 1. Rate aroma, flavor, smoothness and enjoyment from 1–5, contributing up to 20 points. Choose Another Round for 80 points or Pass for zero. Any number of pours can receive either decision.</p>
@@ -84,86 +44,7 @@ export default function EventWelcome({ id }: { id: string }) {
                     Read the complete event rules →
                   </a>
                 )}
-              </details>
-            )}
-            {!data.accepted && !data.admin && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await request("/api/community", {
-                      operation: "accept",
-                      eventId: id,
-                      participantId: data.participantId,
-                    });
-                    setNotice(
-                      "Invitation accepted. Add the bottle you plan to bring.",
-                    );
-                  })
-                }
-              >
-                Accept invitation & complete event profile
-              </button>
-            )}
-          </section>
-          {data.accepted && data.phase === "setup" && (
-            <section className="panel">
-              <p className="eyebrow">YOUR EVENT PROFILE</p>
-              <h2>The bottle you plan to bring</h2>
-              <p>
-                Enter the bottle name, distillery and proof. You can update
-                these before the host prepares the event. If your bottle changes
-                at the last minute, ask the host to correct it before tasting
-                begins.
-              </p>
-              <aside className="notice"><strong>Keep your bottle hidden</strong><p>{bottleDropOff}</p></aside>
-              <BottleEntryForm
-                key={`${data.ownBottle?.name ?? ""}:${data.ownBottle?.proof ?? ""}`}
-                initial={data.ownBottle}
-                busy={busy}
-                onSave={(values) =>
-                  run(async () => {
-                    await request(`/api/events/${id}`, {
-                      type: "bottle-entry",
-                      revision: data.revision,
-                      ...values,
-                    });
-                    setNotice(
-                      "Your bottle details are saved. The host will let you know when the event is ready.",
-                    );
-                  })
-                }
-              />
-            </section>
-          )}
-          {data.accepted && data.phase !== "setup" && (
-            <section className="panel">
-              <h2>
-                {data.phase === "complete"
-                  ? "The event has finished."
-                  : "The event is ready to begin."}
-              </h2>
-              <p>
-                Your host will open the tasting flights. Follow the cup numbers
-                on your screen.
-              </p>
-              <a className="button" href={`/event/${id}`}>
-                Enter the tasting room →
-              </a>
-            </section>
-          )}
-          {data.accepted && data.phase === "setup" && data.ownBottle && (
-            <p className="notice">
-              Your event profile is complete. Waiting for the other participants
-              and the host.
-            </p>
-          )}
-        </>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      <p>
-        <a href="/">← Home</a>
-      </p>
-    </main>
-  );
+              </details></>}</details></section>
+ </>}
+ {notice&&<p className="notice" role="status">{notice}</p>}<p><a href="/">← Home</a></p></main>;
 }

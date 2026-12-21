@@ -115,7 +115,7 @@ export default function ParticipantEnrollment({
           <h2>Participant bottle details</h2>
           <p>
             {confirmed}/{e.tasterCount} participants confirmed · {complete}/
-            {e.tasterCount} bottles complete. Participants enter their own
+            {e.tasterCount} bottles complete · {e.participants.filter(p=>'bottleDroppedOffAt' in p&&p.bottleDroppedOffAt).length}/{e.tasterCount} drop-offs confirmed. Participants enter their own
             details. You can fill blanks or make corrections before tasting
             starts.
           </p>
@@ -126,8 +126,9 @@ export default function ParticipantEnrollment({
             return (
               <details key={p.id} className="invite-row">
                 <summary>
-                  {p.name} · {b && "name" in b ? b.name : "Bottle not entered"}
+                  {p.name} · {b && "name" in b ? b.name : "Bottle not entered"}{'bottleDroppedOffAt' in p&&p.bottleDroppedOffAt?' · ✓ Dropped off':' · Drop-off not confirmed'}
                 </summary>
+                {e.canAdjustRoster&&b&&"name" in b&&<p><button type="button" className="secondary" disabled={busy} onClick={()=>{const delivered=!("bottleDroppedOffAt" in p&&p.bottleDroppedOffAt);if(window.confirm(delivered?`Confirm that ${p.name}’s bottle has physically been delivered?`:`Mark ${p.name}’s bottle as not dropped off?`))send({type:'bottle-dropoff',participantId:p.id,delivered,confirmed:true});}}>{'bottleDroppedOffAt' in p&&p.bottleDroppedOffAt?'Undo drop-off confirmation':'Confirm bottle received'}</button></p>}
                 {e.phase === "setup" ||
                 e.groups.every((g) => g.status === "waiting") ? (
                   <BottleEntryForm

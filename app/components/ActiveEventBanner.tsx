@@ -4,10 +4,10 @@ import {usePathname} from 'next/navigation';
 import {browser,configured} from '@/lib/browser';
 import type {EventSummary} from '@/lib/event-management';
 import {eventReturn} from '@/lib/portal-events';
-import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL,eventIdFromPath,mergeEventPresence,presenceFromUnknown,selectActiveReturn,activeEventsForViewer,type EventPresence} from '@/lib/active-event-return';
+import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL,EVENT_PREPARATION_SIGNAL,eventIdFromPath,mergeEventPresence,presenceFromUnknown,selectActiveReturn,activeEventsForViewer,type EventPresence} from '@/lib/active-event-return';
 import LoadingLink from './LoadingLink';
 export function ActiveEventNotice({event,events,onSelect,onResume}:{event:EventSummary;events:EventSummary[];onSelect:(id:string)=>void;onResume?:(e:React.MouseEvent<HTMLAnchorElement>)=>void}){
- const resume=eventReturn(event),status=event.phase==='setup'?'Active event · Getting ready':event.phase==='complete'?'Active event · Waiting for The Reveal':'Active event in progress';
+ const resume=eventReturn(event),status=event.preparation?resume.status:event.phase==='setup'?'Active event · Getting ready':event.phase==='complete'?'Active event · Waiting for The Reveal':'Active event in progress';
  return <div className="active-event-banner-inner"><LoadingLink className="active-event-return" href={resume.href} onClick={onResume} aria-label={`${resume.action}: ${event.title}`}><span className="active-event-light" aria-hidden="true"/><span className="active-event-copy"><small>{status}</small><strong>{event.title}</strong></span><span className="active-event-action">{resume.action} <span aria-hidden="true">→</span></span></LoadingLink>{events.length>1&&<label className="active-event-choice"><span>Active events</span><select aria-label="Choose an active event" value={event.id} onChange={e=>onSelect(e.target.value)}>{events.map(e=><option key={e.id} value={e.id}>{e.title}{e.managing?' · Hosting':''}</option>)}</select></label>}</div>;
 }
 export default function ActiveEventBanner(){
@@ -21,8 +21,8 @@ export default function ActiveEventBanner(){
   let active=true,pending=false;const controller=new AbortController();
   async function refresh(){if(!active||pending||document.visibilityState!=='visible')return;pending=true;try{const response=await fetch('/api/events/catalog',{cache:'no-store',signal:controller.signal});if(!active)return;if(response.status===401||response.status===403){setCatalog({userId,events:[]});return;}if(!response.ok)return;const data=await response.json();if(active&&Array.isArray(data.events))setCatalog({userId,events:mergeEventPresence(data.events,latest.current)});}catch{/* Keep the last verified event during a temporary connection failure. */}finally{pending=false;}}
   function updatePresence(event:Event){const presence=presenceFromUnknown((event as CustomEvent).detail);if(!presence)return;const previous=latest.current.get(presence.id);if(previous&&previous.revision>presence.revision)return;latest.current.set(presence.id,presence);setCatalog(old=>old.userId===userId?{...old,events:mergeEventPresence(old.events,latest.current)}:old);}
-  void refresh();const timer=window.setInterval(refresh,30000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener(EVENT_PRESENCE_SIGNAL,updatePresence);
-  return()=>{active=false;controller.abort();window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener(EVENT_PRESENCE_SIGNAL,updatePresence);};
+  void refresh();const timer=window.setInterval(refresh,30000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener(EVENT_PRESENCE_SIGNAL,updatePresence);window.addEventListener(EVENT_PREPARATION_SIGNAL,refresh);
+  return()=>{active=false;controller.abort();window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);window.removeEventListener(EVENT_PRESENCE_SIGNAL,updatePresence);window.removeEventListener(EVENT_PREPARATION_SIGNAL,refresh);};
  },[userId,pathname]);
  const events=activeEventsForViewer(userId,catalog.userId,catalog.events);
  const currentId=eventIdFromPath(pathname),selected=selectActiveReturn(events,currentId,preferred);
@@ -34,5 +34,5 @@ export default function ActiveEventBanner(){
  },[selected?.id,selected?.phase,events.length]);
  if(!selected)return null;
  function choose(id:string){const event=events.find(e=>e.id===id);if(!event)return;setPreferred(id);try{sessionStorage.setItem(`blindcap:active-event:${userId}`,id);}catch{}window.location.assign(eventReturn(event).href);}
- return <aside ref={root} className="active-event-banner" aria-label="Active event return"><ActiveEventNotice event={selected} events={events} onSelect={choose} onResume={event=>{if(!selected.hostInvitationPending&&pathname===`/event/${selected.id}`){event.preventDefault();const handled=!window.dispatchEvent(new CustomEvent(EVENT_RESUME_SIGNAL,{cancelable:true,detail:{id:selected.id}}));if(!handled)window.location.assign(eventReturn(selected).href);}}}/></aside>;
+ return <aside ref={root} className="active-event-banner" aria-label="Active event return"><ActiveEventNotice event={selected} events={events} onSelect={choose} onResume={event=>{if(!selected.hostInvitationPending&&!selected.preparation&&pathname===`/event/${selected.id}`){event.preventDefault();const handled=!window.dispatchEvent(new CustomEvent(EVENT_RESUME_SIGNAL,{cancelable:true,detail:{id:selected.id}}));if(!handled)window.location.assign(eventReturn(selected).href);}}}/></aside>;
 }

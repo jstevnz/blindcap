@@ -1,0 +1,4 @@
+export default function TasterPreparationSteps({accepted=true,bottleSubmitted,bottleDroppedOff}:{accepted?:boolean;bottleSubmitted:boolean;bottleDroppedOff:boolean}){
+ const steps=[{label:'Accept invitation',done:accepted},{label:'Submit your bottle',done:accepted&&bottleSubmitted},{label:'Confirm bottle drop-off',done:accepted&&bottleSubmitted&&bottleDroppedOff}],current=steps.findIndex(step=>!step.done);
+ return <ol className="taster-prep-steps" aria-label="Your event preparation">{steps.map((step,index)=><li key={step.label} className={step.done?'is-done':index===current?'is-next':'is-waiting'} aria-current={index===current?'step':undefined}><span aria-hidden="true">{step.done?'✓':index===current?'●':'○'}</span><span>{step.label}{step.done&&<small>Complete</small>}</span></li>)}</ol>;
+}

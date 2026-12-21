@@ -2051,3 +2051,21 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .replacement-pours li>div { min-width:0; overflow-wrap:anywhere; }
 .replacement-pours li span,.replacement-pours li small { display:block; margin-top:4px; }
 .replacement-pours p:last-child { margin-bottom:0; }
+
+.taster-prep-steps { list-style:none; margin:16px 0; padding:0; display:grid; gap:10px; }
+.taster-prep-steps li { display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.4; }
+.taster-prep-steps li>span:first-child { flex:0 0 18px; font-weight:700; }
+.taster-prep-steps .is-done { color:#32684e; }
+.taster-prep-steps .is-next { color:var(--ink); font-weight:700; }
+.taster-prep-steps .is-next>span:first-child { color:#af7627; }
+.taster-prep-steps .is-waiting { color:var(--muted); }
+.taster-prep-steps small { display:inline; margin-left:8px; font-size:11px; font-weight:400; }
+.portal-feature .taster-prep-steps .is-done { color:#d3ebcb; }
+.portal-feature .taster-prep-steps .is-next { color:#fff8e8; }
+.portal-feature .taster-prep-steps .is-next>span:first-child { color:#f4cd81; }
+.portal-feature .taster-prep-steps .is-waiting { color:#d2dbd3; }
+.taster-next-step { border:2px solid #b88943; }
+.submitted-bottle { display:grid; gap:6px; margin:12px 0 18px; }
+.submitted-bottle span { color:var(--muted); font-size:14px; }
+.bottle-dropoff.is-complete { background:#edf5ee; border-color:#a5c5aa; }
+#your-next-step,#submit-bottle,#bottle-drop-off { scroll-margin-top:calc(var(--active-event-banner-height,0px) + 24px); }

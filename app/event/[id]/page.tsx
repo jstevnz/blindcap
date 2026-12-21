@@ -169,6 +169,7 @@ export default function EventPage({
           ? ""
           : "Saved.",
       );
+      if(c.type==='bottle-dropoff')await load().catch(()=>{});
       if(c.type==='roster-adjust'){setNotice('Group updated. Review the current pour sheet before serving.');await load().catch(()=>{});}
       if (c.type === "setup") initialized.current = false;
     } catch (x) {

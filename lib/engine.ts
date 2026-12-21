@@ -7,6 +7,7 @@ import { tournamentPlan, validCount, competitionBand, competitionScore } from ".
 import { randomInt, randomUUID } from "node:crypto";
 export type Stage = "opening" | "semifinal" | "final";
 export type Participant = {
+  bottleDroppedOffAt?: string;
   slot?: number;
   firstName?: string;
   lastName?: string;
@@ -474,6 +475,16 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
     icebreakerCommand(e,actor,c,admin,member(e,actor)?.id);e.revision++;return e;
   }
   if(c.type === "open") assert(!e.icebreaker || e.icebreaker.status === "revealed", "Reveal the icebreaker before starting Round 1.");
+  if(c.type==="bottle-dropoff"){
+    assert(e.workflowVersion===2&&rosterCanChange(e),"Bottle drop-off status locks when tasting starts.");
+    const seat=admin?e.participants.find(p=>p.id===c.participantId):member(e,actor);
+    assert(seat&&(admin||!c.participantId||c.participantId===seat.id),"You can confirm only your own bottle drop-off.");
+    assert(c.confirmed===true&&typeof c.delivered==="boolean","Confirm whether the bottle has physically been delivered.");
+    const bottle=e.bottles.find(b=>b.ownerId===seat.id);
+    assert(bottle?.name&&bottle.distillery&&bottle.proof,"Submit your bottle name, distillery and proof first.");
+    if(c.delivered)seat.bottleDroppedOffAt??=new Date().toISOString();else delete seat.bottleDroppedOffAt;
+    e.revision++;return e;
+  }
   if(c.type==="bottle-entry") {
     assert(e.workflowVersion===2&&(e.phase==="setup"||(admin&&e.groups.length>0&&e.groups.every(g=>g.status==="waiting"))),"Bottle details lock when tasting begins.");
     const seat=admin?e.participants.find(p=>p.id===c.participantId):member(e,actor);
@@ -481,6 +492,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
     const name=String(c.name??"").trim(),distillery=String(c.distillery??"").trim(),proof=Number(c.proof);
     assert(name.length>0&&name.length<=150&&distillery.length>0&&distillery.length<=150&&Number.isFinite(proof)&&proof>0&&proof<=200,"Enter bottle name, distillery and proof (greater than 0 and no more than 200).");
     const previous=e.bottles.find(b=>b.ownerId===seat.id);
+    if(previous&&(previous.name!==name||previous.distillery!==distillery||previous.proof!==proof))delete seat.bottleDroppedOffAt;
     e.bottles=e.bottles.filter(b=>b.ownerId!==seat.id);
     e.bottles.push({id:previous?.id??randomUUID(),ownerId:seat.id,number:(seat.slot??e.participants.indexOf(seat))+1,name,distillery,proof});
     preparePours(e);e.revision++;return e;
@@ -578,7 +590,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
         for(let slot=0;slot<count;slot++)candidate=applyCommand(candidate,actor,{...c.seats[slot],type:"roster-seat",slot});
         e.participants=candidate.participants.map(p=>{
           const old=original.participants.find(x=>x.slot===p.slot&&x.email===p.email&&x.accountId===p.accountId);
-          return old?{...p,id:old.id}:p;
+          return old?{...p,id:old.id,...(old.bottleDroppedOffAt?{bottleDroppedOffAt:old.bottleDroppedOffAt}:{})}:p;
         });
         e.bottles=e.bottles.filter(b=>e.participants.some(p=>p.id===b.ownerId));
         break;
@@ -592,7 +604,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
         assert(!e.participants.some(p=>p.slot!==slot&&(p.email===email||(accountId&&p.accountId===accountId))),"This participant already has a seat.");
         const previous=e.participants.find(p=>p.slot===slot),same=previous&&previous.email===email&&previous.accountId===accountId;
         const id=same?previous.id:randomUUID();e.participants=e.participants.filter(p=>p.slot!==slot);
-        e.participants.push({id,slot,name:(firstName+" "+lastName).trim(),firstName,lastName,email,...(accountId?{accountId}:{})});e.participants.sort((a,b)=>(a.slot??0)-(b.slot??0));
+        e.participants.push({...(same&&previous?.bottleDroppedOffAt?{bottleDroppedOffAt:previous.bottleDroppedOffAt}:{}),id,slot,name:(firstName+" "+lastName).trim(),firstName,lastName,email,...(accountId?{accountId}:{})});e.participants.sort((a,b)=>(a.slot??0)-(b.slot??0));
         if(previous&&!same)e.bottles=e.bottles.filter(b=>b.ownerId!==previous.id);
         break;
       }
