@@ -1,4 +1,3 @@
-import {eventDetailsCopy} from "./event-details.ts";
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {hostInvitationFor,hostInvitationEmail,hostingAssurance,acceptHostInvitation} from './host-invitation.ts';
 import {type Event,type Actor} from './engine.ts';
@@ -14,8 +13,7 @@ export async function deliverHostInvitation(db:SupabaseClient,e:Event,recipientI
  const [host,creator]=await Promise.all([getProfile(db,recipientId),getProfile(db,invite.invitedBy)]);
  if(host?.status!=='active'||!host.email)throw new Error('The assigned host needs an approved profile with email.');
  await rate(db,`host-invitation:${e.id}:${recipientId}`,5,3600);
- const email=hostInvitationEmail(host.first_name||profileName(host).split(/\s+/)[0],e.title,creator?profileName(creator):'The event creator',isBlindLocked(e,invite.invitedBy),`https://blindcap.net/event/${e.id}/host`);
- email.text=email.text.replace("\n\nReview your instructions",`\n\n${eventDetailsCopy(e.eventDetails)}\n\nReview your instructions`);
+ const email=hostInvitationEmail(host.first_name||profileName(host).split(/\s+/)[0],e.title,creator?profileName(creator):'The event creator',isBlindLocked(e,invite.invitedBy),`https://blindcap.net/event/${e.id}/host`,e.eventDetails);
  await deliver(host.email,email.subject,email.text,`host-invitation:${e.id}:${recipientId}:${invite.createdAt}${resend?':'+new Date().toISOString():''}`,emailPresentation(email.text,await invitationBranding(db,e.id,e.title))); 
 }
 export async function hostWelcome(db:SupabaseClient,e:Event,a:Actor){

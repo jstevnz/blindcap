@@ -29,8 +29,17 @@ test('standalone handoff seals immediately after submissions and removes previou
 });
 test('host email includes names, event year, instructions and accurate blind assurance without bottle data',()=>{
  const email=hostInvitationEmail('Kim','Yorktown Bourbon Night 2026','Jeff Stevens',true,'https://blindcap.net/event/id/host');
- assert.match(email.text,/Hi Kim/);assert.match(email.text,/Jeff Stevens/);assert.match(email.text,/Yorktown Bourbon Night 2026/);assert.match(email.text,/event\/id\/host/);assert.match(email.text,/sealed/);assert.match(email.text,/Emergency/);assert.match(email.text,/Thank you/);
+ assert.match(email.text,/Hi Kim/);assert.match(email.text,/Jeff Stevens/);assert.match(email.text,/Yorktown Bourbon Night 2026/);assert.match(email.text,/event\/id\/host/);assert.match(email.text,/sealed/);assert.match(email.text,/WHAT PARTICIPANTS RECEIVE/);assert.match(email.text,/Thank you/);
  assert.match(hostInvitationEmail('Kim','Night','Jeff',false,'https://blindcap.net').text,/has not enabled blind participation/);
  assert.ok(!hostInvitationEmail('Kim','Night\r\nX: bad','Jeff',true,'link').subject.includes('\n'));
 });
 test('hosting invitation policy matches the deployed backend',async()=>assert.equal(await readFile('lib/host-invitation.ts','utf8'),await readFile('supabase/functions/bourbon-api/host-invitation.ts','utf8')));
+
+
+test('host invitation leads with appreciation, explains support and shares the saved participant requirements',()=>{
+ const email=hostInvitationEmail('Kim','Yorktown Bourbon Night 2026','Jeff Stevens',true,'https://blindcap.net/event/id/host',{date:'2026-12-27',location:'4405 Yorktown Dr., McDonald, PA 15057',dropOffBefore:'2026-12-24',bourbonOnly:true});
+ assert.equal(email.subject,'Thank you for hosting Yorktown Bourbon Night 2026');
+ for(const text of ['Hi Kim','Thank you for giving your time','built to make hosting easier','scoring automatically','Accept hosting & continue','Sunday, December 27, 2026','4405 Yorktown Dr., McDonald, PA 15057','before Christmas Eve','Bourbon only','both the bottle and the bag','WHAT PARTICIPANTS RECEIVE','KEEPING THE TASTING BLIND'])assert.ok(email.text.includes(text),text);
+ assert.doesNotMatch(email.text,/your job|your mission|cape|guardian|keeper of|take the reins|bring the suspense|steady pours|Emergency access/i);
+ const unknown=hostInvitationEmail('Pat','Another event','Host',false,'https://blindcap.net/event/id/host');assert.doesNotMatch(unknown.text,/Christmas Eve|Bourbon only|2026-12-24/);assert.match(unknown.text,/before the event/);
+});
