@@ -22,7 +22,7 @@ export function seriesInsights(editions:InsightEdition[]){
  const winners=rows.filter(r=>r.rank===1),podium=rows.filter(r=>r.rank!==null&&r.rank<=3);
  const groups=new Map<string,typeof rows>();
  for(const row of rows){if(!row.producer)continue;const group=groups.get(row.producer)??[];group.push(row);groups.set(row.producer,group);}
- const distilleries=[...groups].map(([name,entries])=>({name,count:entries.length,ranked:entries.filter(r=>r.finish!==null).length,wins:entries.filter(r=>r.rank===1).length,podiums:entries.filter(r=>r.rank!==null&&r.rank<=3).length,finish:average(entries.flatMap(r=>r.finish===null?[]:[r.finish]))})).sort((a,b)=>b.count-a.count||b.wins-a.wins||a.name.localeCompare(b.name));
+ const distilleries=[...groups].map(([name,entries])=>({name,count:entries.length,averageRank:average(entries.flatMap(r=>r.rank===null?[]:[r.rank])),ranked:entries.filter(r=>r.finish!==null).length,wins:entries.filter(r=>r.rank===1).length,podiums:entries.filter(r=>r.rank!==null&&r.rank<=3).length,finish:average(entries.flatMap(r=>r.finish===null?[]:[r.finish]))})).sort((a,b)=>b.count-a.count||b.wins-a.wins||a.name.localeCompare(b.name));
  const eligible=distilleries.filter(d=>d.ranked>=3&&d.finish!==null).sort((a,b)=>b.finish!-a.finish!||b.wins-a.wins||b.ranked-a.ranked||a.name.localeCompare(b.name));
  const bands=[{label:'Under 90',min:0,max:90},{label:'90–99.9',min:90,max:100},{label:'100–109.9',min:100,max:110},{label:'110+',min:110,max:201}].map(b=>{
   const entries=proofRows.filter(r=>r.validProof!>=b.min&&r.validProof!<b.max);
