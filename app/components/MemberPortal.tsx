@@ -1,4 +1,5 @@
 "use client";
+import {portalRecentReveals,portalHistoryAccessKey,type AnnualRecap} from "@/lib/portal-recent-reveals";
 import {useLiveRefresh} from "./useLiveRefresh";
 import {singleWinnerSeries,singleAwardSeries,seriesAwardArtwork} from "@/lib/award-art";
 
@@ -32,7 +33,7 @@ type Recap = TasteHistory & {
   bottle: { name: string; result: { place: number; score: number } | null } | null;
 };
 
-type HistoricalRecap = {seriesId:string;title:string;logoUrl?:string|null;year:number;eventId:string|null;host?:boolean;participating?:boolean;own:{bottle:string;place?:number}|null};
+type HistoricalRecap = AnnualRecap;
 
 type Invitation = {
   event_id: string;
@@ -91,7 +92,7 @@ export default function MemberPortal({
       if (achievements.status === "fulfilled") {
         setAwards(achievements.value.achievements.filter((award: Award) => award.wins > 0 || award.swills > 0 || (award.pepsiMisses ?? 0)>0));
       }
-      if(annual.status === "fulfilled")setHistoricalRecaps((annual.value.seriesHistory??annual.value.records).filter((r:HistoricalRecap)=>r.host||r.participating||r.own));
+      if(annual.status === "fulfilled")setHistoricalRecaps((annual.value.seriesHistory??annual.value.records));
       setLoading(false);
     });
     async function refreshEvents() {
@@ -107,7 +108,7 @@ export default function MemberPortal({
       ]);
       if(!active)return;
       if(achievements.status === "fulfilled")setAwards(achievements.value.achievements.filter((award:Award)=>award.wins>0||award.swills>0||(award.pepsiMisses??0)>0));
-      if(annual.status === "fulfilled")setHistoricalRecaps((annual.value.seriesHistory??annual.value.records).filter((r:HistoricalRecap)=>r.host||r.participating||r.own));
+      if(annual.status === "fulfilled")setHistoricalRecaps((annual.value.seriesHistory??annual.value.records));
     }
     window.addEventListener("focus",refreshSummaries);
     document.addEventListener("visibilitychange",refreshSummaries);
@@ -119,18 +120,19 @@ export default function MemberPortal({
 
   useLiveRefresh(async(signal)=>{
     const [catalog,invited]=await Promise.allSettled([request('/api/events/catalog',undefined,{signal}),request('/api/community',{operation:'invitations',includeLogo:true,notify:false},{signal})]);
-    if(signal.aborted)return;if(catalog.status==='fulfilled')setEvents(catalog.value.events);if(invited.status==='fulfilled')setInvitations(invited.value.invitations);
+    if(signal.aborted)return;
+    const accessChanged=catalog.status==='fulfilled'&&portalHistoryAccessKey(catalog.value.events)!==portalHistoryAccessKey(events??[]);
+    if(catalog.status==='fulfilled')setEvents(catalog.value.events);if(invited.status==='fulfilled')setInvitations(invited.value.invitations);
+    if(accessChanged){
+      const [annual,history,achievements]=await Promise.allSettled([request('/api/series',{operation:'personal-history'},{signal}),request('/api/history',undefined,{signal}),request('/api/series',{operation:'achievements'},{signal})]);
+      if(signal.aborted)return;if(annual.status==='fulfilled')setHistoricalRecaps(annual.value.seriesHistory??annual.value.records);if(history.status==='fulfilled')setRecaps(history.value.events.filter((e:Recap)=>e.participating||e.host));if(achievements.status==='fulfilled')setAwards(achievements.value.achievements.filter((a:Award)=>a.wins>0||a.swills>0||(a.pepsiMisses??0)>0));
+    }
   },{enabled:!loading});
 
   const winnerIconSeries=singleWinnerSeries(awards??[]),swillIconSeries=singleAwardSeries(awards??[],"swill");
   const winnerArt=seriesAwardArtwork("winner",winnerIconSeries),swillArt=seriesAwardArtwork("swill",swillIconSeries);
   const winnerTotal=(awards??[]).reduce((total,a)=>total+a.wins,0),swillTotal=(awards??[]).reduce((total,a)=>total+a.swills,0);
-  const catalogOrder = new Map(events?.map((event, index) => [event.id, index]));
-  const annualByEvent=new Map((historicalRecaps??[]).filter(r=>r.eventId).map(r=>[r.eventId,r]));
-  const recentRecaps = [
-    ...(recaps??[]).map(event=>({id:event.id,host:event.host,title:annualByEvent.get(event.id)?.title??event.title,logoUrl:annualByEvent.get(event.id)?.logoUrl,href:`/event/${event.id}`,year:annualByEvent.get(event.id)?.year??(events?.find(e=>e.id===event.id)?.createdAt ? new Date(events.find(e=>e.id===event.id)!.createdAt).getFullYear() : 0),order:catalogOrder.get(event.id)??Number.MAX_SAFE_INTEGER,bottle:event.bottle?.name,place:event.bottle?.result?.place,score:event.bottle?.result?.score})),
-    ...(historicalRecaps??[]).filter(r=>!r.eventId).map(r=>({id:`${r.seriesId}:${r.year}`,host:!!r.host,title:r.title,logoUrl:r.logoUrl,href:`/events?series=${r.seriesId}&year=${r.year}`,year:r.year,order:Number.MAX_SAFE_INTEGER,bottle:r.own?.bottle,place:r.own?.place,score:undefined})),
-  ].sort((a,b)=>b.year-a.year||a.order-b.order||a.title.localeCompare(b.title));
+  const recentRecaps=portalRecentReveals(recaps??[],historicalRecaps??[],events??[]);
   const hosted = events?.filter((event) => event.hostedByMe);
   const activeEvents = activePortalEvents(events ?? []);
   const featured = activeEvents[0];
@@ -247,13 +249,14 @@ export default function MemberPortal({
                       {event.logoUrl&&<img className="portal-reveal-logo" src={event.logoUrl} alt={`${event.title} logo`}/>}
                       <span><strong>{event.title}{event.year&&!event.title.includes(String(event.year))?` · ${event.year}`:""}</strong>
                         {event.host&&<small className="portal-reveal-role">Hosted</small>}
+                        {event.seriesHistory&&<small className="portal-reveal-role">Series history</small>}
                         {event.bottle && <small>{event.bottle}{event.place ? ` · Place ${event.place}` : ""}{event.score!==undefined ? ` · ${event.score.toFixed(1)} pts` : ""}</small>}
                       </span>
                     </LoadingLink>
                   </li>
                 ))}
               </ul>
-            ) : <p>{recaps ? "Your results will appear here once a host reveals a tasting you joined." : "Your tasting history is available from History & awards."}</p>}
+            ) : <p>{recaps ? "Completed tastings and past years from your event series will appear here." : "Your tasting history is available from History & awards."}</p>}
           </section>
 
           {owner ? (

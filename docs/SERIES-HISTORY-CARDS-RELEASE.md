@@ -1,0 +1,9 @@
+# Series history on member homepages
+
+An approved member invited into a series edition can already open that series’ homepage, published historical years and statistics through existing authorization. Accepting the current event invitation retains that access. The existing personal-history backend already returns other revealed years in an involved series, while leaving own entry null and participation false. Unrevealed years return no bottle results.
+
+The homepage now consumes all those authorized series-history records instead of dropping years the viewer did not personally attend. Recent Reveals keeps the existing maximum of two entries, ordered newest first, with logo, series name and year. Nonparticipating years are labeled Series history and show no personal bottle, placement or score. They link to that year on the series page rather than assuming access to another year’s tasting room. Personal/hosted live recaps are preserved and deduplicated against linked editions. Standalone events remain limited to participation/hosting.
+
+These extra visible years do not add attendance, hosted totals, average placement, awards or taste preferences. Existing history pages already distinguish participated, hosted and other series years. A changed invitation/event-access/reveal state automatically refreshes series summaries on the homepage; ordinary ballot revisions do not repeat expensive history queries. No backend, schema, permission or email changes are required.
+
+Validation: 326 tests, frontend and Edge TypeScript checks, production build. Checks include newly accepted series members without historical participation, logos and chronological ordering, linked-year safe routing, no invented personal results, deduplication and exclusion of unrelated/unrevealed events. Existing series API checks verify newcomer history/series access with no unrevealed bottle leakage.

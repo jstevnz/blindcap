@@ -275,6 +275,7 @@ test("personal event history includes only linked participated years and never u
   tables.bourbon_member_invites.push({event_id:"event",invitee_id:"outsider",status:"accepted"});
   tables.bourbon_events[0].state.participants=[{id:"new-seat",accountId:"outsider",name:"New member",email:"outsider@example.com"}];
   const newcomer:any=await seriesAction({operation:"personal-history"},db,actor("outsider"));
+  const seriesHome:any=await seriesAction({operation:'detail',seriesId:'series'},db,actor('outsider'));assert.ok(seriesHome.editions.some((r:any)=>r.year===2024&&r.entries.length===2));assert.ok(!JSON.stringify(seriesHome).includes('TOP SECRET'));assert.equal(seriesHome.canManage,false);
   assert.equal(newcomer.records.length,0);assert.equal(newcomer.seriesHistory.length,2);assert.ok(newcomer.seriesHistory.every((r:any)=>r.own===null&&!r.participating));assert.ok(!JSON.stringify(newcomer).includes("TOP SECRET"));
 });
 
