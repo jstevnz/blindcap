@@ -12,6 +12,8 @@ import {enrollmentAction,profileNames} from "./enrollment.ts";
 import {isBlindLocked,blindAccessChange} from "./blind-access.ts";
 import {canManageTeam,setCoAdmins,eventTeam,mailingList} from "./event-team.ts";
 import {seriesLogoUrl} from "./series-logos.ts";
+import {addHostInvitation} from "./host-invitation.ts";
+import {hostInvitationAction,deliverHostInvitation} from "./host-invitation-service.ts";
 import { seriesAction } from "./series.ts";
 import { photoAction, resultPeople } from "./photos.ts";
 import { canDeleteEvent, eventSummary } from "./event-management.ts";
@@ -146,7 +148,7 @@ Deno.serve(async (req: Request) => {
       return json(await photoAction(input, db, a));
     if (input.action === "night-notes") return json(await nightNotesAction(input,db,a));
     if (input.action === "post-event-recap") return json(await postEventRecap(input,db,a,req));
-    if (input.action === "series") return json(await seriesAction(input, db, a));
+    if (input.action === "series") return json(await seriesAction(input, db, a,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation)));
     if (input.action === "community")
       return json(await communityAction(input, db, a, req));
     const communityProfile = await getProfile(db, a.id);
@@ -181,7 +183,7 @@ Deno.serve(async (req: Request) => {
           : db
               .from("bourbon_events")
               .select("id,state,created_at")
-              .or(`owner_id.eq.${a.id},admin_ids.cs.{${a.id}}`),
+              .or(`owner_id.eq.${a.id},admin_ids.cs.{${a.id}},state->>createdBy.eq.${a.id}`),
         db
           .from("bourbon_events")
           .select("id,state,created_at")
@@ -243,7 +245,7 @@ Deno.serve(async (req: Request) => {
             ),
             seriesId:links.data?.find(link=>link.event_id===row.id)?.series_id ?? null,
           }))
-          .filter((row) => global || row.canOpen || row.hostedByMe)
+          .filter((row) => global || row.canOpen || row.hostedByMe || row.canUnlockBlind || row.canResendHostInvite)
           .sort(
             (x, y) =>
               y.createdAt.localeCompare(x.createdAt) ||
@@ -345,26 +347,42 @@ Deno.serve(async (req: Request) => {
       }
       return json(result);
     }
+    if(input.action === "host-invitation"){
+      if(input.operation==='resend'){
+        const recipients=(event.hostInvitations??[]).filter(i=>!i.acceptedAt&&isEventAdmin(event,{id:i.recipientId,email:''})&&(!input.recipientId||input.recipientId===i.recipientId)&&(i.invitedBy===a.id||(!isBlindLocked(event,a.id)&&(event.ownerId===a.id||communityProfile?.role==='owner'))));
+        if(!recipients.length)throw new Error('No pending hosting invitations are available to resend.');
+        for(const invite of recipients)await deliverHostInvitation(db,event,invite.recipientId,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation),true);
+        return json({sent:recipients.length});
+      }
+      return json(await hostInvitationAction(db,event,a,input));
+    }
     if(input.action === "blind-access") {
-      const next=blindAccessChange(event,a,communityProfile,{operation:input.operation,revision:input.revision,title:input.title,confirmed:input.confirmed,coordinatorId:input.coordinatorId},new Date().toISOString());
+      let next=blindAccessChange(event,a,communityProfile,{operation:input.operation,revision:input.revision,title:input.title,confirmed:input.confirmed,coordinatorId:input.coordinatorId},new Date().toISOString());
       if(input.operation==="lock") {
         const coordinator=await getProfile(db,String(input.coordinatorId));
         if(coordinator?.status!=="active")throw new Error("Select another approved coordinator.");
+        next=addHostInvitation(next,coordinator.id,a.id,new Date().toISOString());
       }
       const {data:saved,error}=await db.rpc("save_bourbon_community_event",{p_id:event.id,p_revision:event.revision,p_state:next,p_member_emails:next.participants.map(p=>p.email).filter(Boolean)});
       if(error||!saved)throw new Error("The event changed. Refresh Event management and confirm again.");
-      return json({saved:true,blindParticipation:input.operation==="lock"?"blind":"unlocked"});
+      let hostEmailWarning:string|undefined;
+      if(input.operation==="lock"){try{await deliverHostInvitation(db,next,String(input.coordinatorId),(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation));}catch{hostEmailWarning="Blind participation saved. Host email could not be sent; resend it from Event management.";}}
+      return json({saved:true,blindParticipation:input.operation==="lock"?"blind":"unlocked",hostEmailWarning});
     }
     if(input.action === "team") return json(await eventTeam(db,event,a,communityProfile));
     if(input.action === "team-set") {
-      const next=setCoAdmins(event,a,communityProfile,input.adminIds,input.revision);
+      let next=setCoAdmins(event,a,communityProfile,input.adminIds,input.revision);
       if(next.adminIds?.length) {
         const {data:profiles,error}=await db.from("bourbon_profiles").select("id").in("id",next.adminIds).eq("status","active");
         if(error||profiles?.length!==next.adminIds.length) throw new Error("Select approved community members as co-admins.");
       }
+      const added=(next.adminIds??[]).filter(id=>id!==a.id&&!event.adminIds?.includes(id));
+      for(const id of added)next=addHostInvitation(next,id,a.id,new Date().toISOString());
       const {data:saved,error}=await db.rpc("save_bourbon_community_event",{p_id:event.id,p_revision:event.revision,p_state:next,p_member_emails:next.participants.map(p=>p.email).filter(Boolean)});
       if(error||!saved) throw new Error("The event changed or could not be saved. Refresh and try again.");
-      return json({saved:true});
+      let hostEmailWarning:string|undefined;
+      for(const id of added){try{await deliverHostInvitation(db,next,id,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation));}catch{hostEmailWarning="Admins saved. A host email could not be sent; use Resend hosting invitation.";}}
+      return json({saved:true,hostEmailWarning});
     }
     if(input.action === "mailing-list") return json(await mailingList(db,event,a));
     if (input.action === "delete") {

@@ -34,5 +34,5 @@ export default function ActiveEventBanner(){
  },[selected?.id,selected?.phase,events.length]);
  if(!selected)return null;
  function choose(id:string){const event=events.find(e=>e.id===id);if(!event)return;setPreferred(id);try{sessionStorage.setItem(`blindcap:active-event:${userId}`,id);}catch{}window.location.assign(eventReturn(event).href);}
- return <aside ref={root} className="active-event-banner" aria-label="Active event return"><ActiveEventNotice event={selected} events={events} onSelect={choose} onResume={event=>{if(pathname===`/event/${selected.id}`){event.preventDefault();const handled=!window.dispatchEvent(new CustomEvent(EVENT_RESUME_SIGNAL,{cancelable:true,detail:{id:selected.id}}));if(!handled)window.location.assign(eventReturn(selected).href);}}}/></aside>;
+ return <aside ref={root} className="active-event-banner" aria-label="Active event return"><ActiveEventNotice event={selected} events={events} onSelect={choose} onResume={event=>{if(!selected.hostInvitationPending&&pathname===`/event/${selected.id}`){event.preventDefault();const handled=!window.dispatchEvent(new CustomEvent(EVENT_RESUME_SIGNAL,{cancelable:true,detail:{id:selected.id}}));if(!handled)window.location.assign(eventReturn(selected).href);}}}/></aside>;
 }

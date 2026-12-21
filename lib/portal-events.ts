@@ -12,8 +12,8 @@ export function activePortalEvents(events:readonly EventSummary[]) {
 export function eventReturn(event:EventSummary) {
   const hosting=event.managing;
   return {
-    href:`/event/${event.id}?resume=current`,
-    action:hosting ? "Resume hosting" : "Return to event",
+    href:event.hostInvitationPending?`/event/${event.id}/host`:`/event/${event.id}?resume=current`,
+    action:event.hostInvitationPending?"Accept hosting":hosting ? "Resume hosting" : "Return to event",
     role:hosting ? "You’re hosting" : "You’re participating",
     status:event.phase === "setup" ? "Getting ready" : event.phase === "complete" ? "Waiting for The Reveal" : "Tasting in progress",
     description:event.phase === "setup"

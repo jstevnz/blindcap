@@ -67,8 +67,14 @@ export default function EventPage({
     setIcebreakerSelected(false);
   }, [id]);
   const load = useCallback(async () => {
-    const data: Snapshot = await request(`/api/events/${id}`);
+    let data:Snapshot;
+    try{data=await request(`/api/events/${id}`);}catch(error){
+      if(/not invited|Please sign in|Approved membership|approved.*required/i.test((error as Error).message)){setEvent(null);setRows(blank());setInviteLinks({});setDeliveryEmails({});}
+      throw error;
+    }
     if (requestedEvent.current !== id) return;
+    if(data.hostInvitationPending){location.replace(`/event/${id}/host`);return;}
+    if(!data.admin){setRows(blank(data.tasterCount));setInviteLinks({});setDeliveryEmails({});}
     if (!hostRestored.current && data.admin) {
       let stored: string | null = null;
       try { stored = localStorage.getItem(`blindcap:host-view:${id}`); } catch {}
@@ -114,7 +120,10 @@ export default function EventPage({
     }
   }, [id]);
   useEffect(() => {
-    load().catch((x) => setError(x.message));
+    const refresh=()=>{if(document.visibilityState==='visible')load().catch((x)=>setError(x.message));};
+    load().catch((x)=>setError(x.message));
+    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+    return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
   }, [load]);
   useEffect(() => {
     if (!e?.admin || !hostRestored.current || tab !== "host") return;

@@ -344,17 +344,19 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
                     const selectedEventType = new FormData(e.currentTarget).get(
                       "eventType",
                     );
+                    const blindConfirmed=new FormData(e.currentTarget).get("blindConfirmed")==="on";
                     run(async () => {
                       const r = await api("create-edition", {
                         year,
                         eventType: selectedEventType,
                         tasterCount: count,
                         coordinatorId: coordinator?.id,
+                        blindConfirmed,
                       });
                       if (coordinator) {
                         await load();
                         setNotice(
-                          `Annual edition created. ${coordinator.name} can open it from their Events screen.`,
+                          r.hostEmailWarning??`Annual edition created. ${coordinator.name} has been emailed a hosting invitation. Your access is sealed for blind participation.`,
                         );
                       } else location.href = `/event/${r.eventId}`;
                     });
@@ -397,6 +399,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
                     }
                     onClear={() => setCoordinator(undefined)}
                   />
+                  {coordinator&&<label className="checkbox-label"><input type="checkbox" name="blindConfirmed" required/><span>I will participate blind. Assign this host and seal my access to bottle submissions, pour sheets and unrevealed results now.</span></label>}
                   <button disabled={busy}>Create annual edition</button>
                 </form>
               </section></details>

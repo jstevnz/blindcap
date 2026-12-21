@@ -29,6 +29,8 @@ export function eventSummary(
     coordinatorId: event.ownerId,
     hostedByMe: event.ownerId === actor.id,
     managing: isEventAdmin(event, actor),
+    hostInvitationPending: isEventAdmin(event,actor)&&!!event.hostInvitations?.some(i=>i.recipientId===actor.id&&!i.acceptedAt),
+    canResendHostInvite: !!event.hostInvitations?.some(i=>i.invitedBy===actor.id&&!i.acceptedAt&&isEventAdmin(event,{id:i.recipientId,email:""})),
     participating: Boolean(member(event, actor)),
     canOpen: authorized(event, actor),
     canDelete:
@@ -42,7 +44,6 @@ export function eventSummary(
     canLockBlind:
       canControlBlindAccess(event, actor, profile) &&
       event.phase === "setup" &&
-      !event.bottles.length &&
       !isBlindLocked(event, actor.id) &&
       !event.blindUnlockedIds?.includes(actor.id),
     canUnlockBlind:
@@ -54,4 +55,4 @@ export function eventSummary(
     revision: event.revision,
   };
 }
-export type EventSummary = ReturnType<typeof eventSummary>;
+export type EventSummary = Omit<ReturnType<typeof eventSummary>,"hostInvitationPending"|"canResendHostInvite"> & {hostInvitationPending?:boolean;canResendHostInvite?:boolean};

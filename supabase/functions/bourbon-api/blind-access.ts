@@ -4,7 +4,7 @@ export function isBlindLocked(e: Event, id: string) {
   return e.blindParticipantIds?.includes(id) ?? false;
 }
 export function canControlBlindAccess(e: Event, a: Actor, p: Membership) {
-  return p?.status === "active" && (e.ownerId === a.id || p.role === "owner");
+  return p?.status === "active" && (e.ownerId === a.id || e.createdBy === a.id || p.role === "owner");
 }
 export function blindAccessChange(
   e: Event,
@@ -37,9 +37,9 @@ export function blindAccessChange(
       throw new Error(
         "Emergency access was enabled. This event cannot be marked blind for you again.",
       );
-    if (e.phase !== "setup" || e.bottles.length)
+    if (e.phase !== "setup")
       throw new Error(
-        "Enable blind participation before any bottles are entered.",
+        "Assign the host before tasting begins.",
       );
     const coordinator = input.coordinatorId;
     if (
@@ -52,14 +52,13 @@ export function blindAccessChange(
       );
     if (isBlindLocked(e, coordinator))
       throw new Error("Choose a coordinator who is not participating blind.");
-    next.adminIds = (e.adminIds ?? []).filter((id) => id !== a.id);
-    if (coordinator !== e.ownerId && !next.adminIds.includes(coordinator))
-      next.adminIds.push(coordinator);
+    // This is a host handoff, not an extra co-admin grant.
+    next.adminIds = coordinator === e.ownerId ? [] : [coordinator];
     if (next.adminIds.length > 8)
       throw new Error(
         "The event already has eight co-admins. Choose an existing event admin.",
       );
-    next.blindParticipantIds = [...(e.blindParticipantIds ?? []), a.id];
+    next.blindParticipantIds = [...new Set([...(e.blindParticipantIds ?? []), a.id, ...(coordinator!==e.ownerId?[e.ownerId]:[])])];
   } else if (input.operation === "unlock") {
     if (!isBlindLocked(e, a.id))
       throw new Error("Blind participation is not locked for your account.");

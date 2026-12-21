@@ -13,6 +13,7 @@ type Team = {
     primary: boolean;
     blind?: boolean;
     emergency?: boolean;
+    hostingInvitation?:string|null;
   }[];
 };
 export {mailingCsv} from "./PhysicalMailingList";
@@ -46,13 +47,13 @@ export default function EventTeam({
     }
   }
   async function update(ids: string[]) {
-    await request(`/api/events/${id}/team`, {
+    const result=await request(`/api/events/${id}/team`, {
       revision: team!.revision,
       adminIds: ids,
     });
     await load();
     await onChanged();
-    setNotice("Event admins updated.");
+    setNotice(result.hostEmailWarning??"Event admins updated. New admins have been emailed a hosting invitation.");
   }
   return (
     <>
@@ -84,6 +85,8 @@ export default function EventTeam({
                     ? "Primary host"
                     : "Co-admin"}
               {p.status !== "active" ? " · Inactive" : ""}
+              {p.hostingInvitation==='pending'?' · Awaiting hosting acceptance':p.hostingInvitation==='accepted'?' · Hosting accepted':''}
+              {team.canManage&&p.hostingInvitation==='pending'&&<button type="button" className="text-button" disabled={busy} onClick={()=>run(async()=>{await request(`/api/events/${id}/host`,{operation:'resend',recipientId:p.id});setNotice('Hosting invitation resent.');})}>Resend hosting invitation</button>}
             </p>
             {team.canManage && !p.primary && !p.emergency && (
               <button

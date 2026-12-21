@@ -1,3 +1,6 @@
+import {sealSeriesCreator} from "./host-invitation.ts";
+import {deliverHostInvitation} from "./host-invitation-service.ts";
+import type {Deliver} from "./enrollment.ts";
 import {publishedYearRecaps} from "./published-recap.ts";
 import {recordedRoundTimings} from "./round-timing.ts";
 import {isSteveBarth,missedPepsi,editHistoricalPepsiMiss,PEPSI_MISS_AWARD,type CabinetAward} from "./icebreaker-awards.ts";
@@ -33,6 +36,7 @@ export async function seriesAction(
   input: Record<string, any>,
   db: SupabaseClient,
   a: Actor,
+  deliverHost?: Deliver,
 ) {
   const p = await getProfile(db, a.id),
     global = p?.status === "active" && p.role === "owner";
@@ -310,12 +314,14 @@ export async function seriesAction(
       coordinator = await getProfile(db, String(input.coordinatorId ?? a.id));
     if (coordinator?.status !== "active")
       throw new Error("Select an approved event coordinator.");
+    if(coordinator.id!==a.id&&input.blindConfirmed!==true)throw new Error('Confirm that assigning this host seals your event access for blind participation.');
     const event = createEvent(
       coordinator.id,
       `${s.title} ${year}`,
       Number(input.tasterCount ?? 12),
       type,
     );
+    Object.assign(event,sealSeriesCreator(event,a.id,input.blindConfirmed,new Date().toISOString()));
     if(input.icebreaker === true)event.icebreaker=newIcebreaker();
     event.workflowVersion=2;event.scoringVersion=2;event.cupNumbering="fixed";
     const { error } = await db.rpc("bourbon_create_edition", {
@@ -325,7 +331,9 @@ export async function seriesAction(
       p_actor: a.id,
     });
     check(error);
-    return { eventId: event.id };
+    let hostEmailWarning:string|undefined;
+    if(coordinator.id!==a.id){try{if(!deliverHost)throw new Error('Email delivery unavailable.');await deliverHostInvitation(db,event,coordinator.id,deliverHost);}catch{hostEmailWarning="Event created and your access sealed. Host email could not be sent; resend it from Event management.";}}
+    return { eventId: event.id,hostEmailWarning };
   }
   if (input.operation === "attach-event") {
     const { data: event, error } = await db

@@ -7,7 +7,7 @@ export function canManageTeam(e: Event, a: Actor, p: Profile | null) {
   return (
     !isBlindLocked(e, a.id) &&
     p?.status === "active" &&
-    (e.ownerId === a.id || p.role === "owner")
+    (e.ownerId === a.id || e.createdBy === a.id || p.role === "owner")
   );
 }
 export function setCoAdmins(
@@ -70,6 +70,7 @@ export async function eventTeam(
       name: profileName(r),
       status: r.status,
       primary: r.id === e.ownerId,
+      hostingInvitation:e.hostInvitations?.find(i=>i.recipientId===r.id)?.acceptedAt?'accepted':e.hostInvitations?.some(i=>i.recipientId===r.id)?'pending':null,
       blind: isBlindLocked(e, r.id),
       emergency: e.blindUnlockedIds?.includes(r.id) ?? false,
     })),

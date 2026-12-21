@@ -198,7 +198,7 @@ test("site owner can recover an event coordinated by someone else, ordinary tast
   assert.equal(isEventAdmin(unlocked, owner), true);
   assert.equal(canManageTeam(unlocked, owner, membership), true);
 });
-test("blind lock cannot start after bottle entry or without another coordinator", () => {
+test("host assignment can seal existing submissions during setup but requires another coordinator", () => {
   const e = createEvent(owner.id, "Test", 2);
   const input = {
     operation: "lock",
@@ -214,17 +214,13 @@ test("blind lock cannot start after bottle entry or without another coordinator"
   e.bottles = [
     { id: "one", number: 1, name: "Already entered", ownerId: "seat" },
   ];
-  assert.throws(
-    () =>
-      blindAccessChange(
-        e,
-        owner,
-        membership,
-        { ...input, coordinatorId: kim.id },
-        at,
-      ),
-    /before any bottles/,
-  );
+  const handedOff=blindAccessChange(e,owner,membership,{...input,coordinatorId:kim.id},at);
+  assert.equal(isEventAdmin(handedOff,owner),false);
+  assert.equal(isEventAdmin(handedOff,kim),true);
+  assert.equal(handedOff.bottles[0].name,"Already entered");
+  assert.equal(eventSummary(e,at,"Host",owner,membership).canLockBlind,true);
+  e.phase="opening";
+  assert.throws(()=>blindAccessChange(e,owner,membership,{...input,coordinatorId:kim.id},at),/before tasting begins/);
   const locked = lock();
   assert.throws(
     () =>

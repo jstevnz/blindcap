@@ -10,7 +10,7 @@ export async function POST(
       ...(await body(req)),
       action: "blind-access",
       id: (await ctx.params).id,
-    });
+    }, {email:true});
   } catch (e) {
     return failure(e);
   }

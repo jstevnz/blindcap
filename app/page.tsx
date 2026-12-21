@@ -37,6 +37,8 @@ export default function Home() {
       operation: "self",
     });
     setSelf(account);
+    const hosting=new URLSearchParams(location.search).get("hosting");
+    if(account.profile?.status==='active'&&hosting&&/^[0-9a-f-]{36}$/i.test(hosting)){location.replace(`/event/${hosting}/host`);return;}
     if (!account.profile) {
       const list = await request("/api/events");
       setEvents(list);

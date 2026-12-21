@@ -44,7 +44,7 @@ export default function Events() {
     setBusy(true);
     setBlindError("");
     try {
-      await request(`/api/events/${blindTarget.event.id}/blind-access`, {
+      const result=await request(`/api/events/${blindTarget.event.id}/blind-access`, {
         operation: blindTarget.mode,
         revision: blindTarget.event.revision,
         title: blindTarget.event.title,
@@ -53,7 +53,7 @@ export default function Events() {
       });
       setNotice(
         blindTarget.mode === "lock"
-          ? "Blind participation enabled. Your coordinator can now invite your profile as a taster."
+          ? result.hostEmailWarning??"Host assigned and emailed. Your access is sealed; your host can invite your profile as a taster."
           : "Emergency host access enabled. You are no longer blind for this event.",
       );
       setBlindTarget(null);
@@ -242,9 +242,10 @@ export default function Events() {
                         setBlindTarget({ event: e, mode: "lock" });
                       }}
                     >
-                      Participate blind
+                      Assign host & participate blind
                     </button>
                   )}
+                  {e.canResendHostInvite&&<button className="secondary" disabled={busy} onClick={async()=>{setBusy(true);setError("");try{await request(`/api/events/${e.id}/host`,{operation:"resend"});setNotice("Hosting invitation resent.");}catch(error){setError((error as Error).message);}finally{setBusy(false);}}}>Resend hosting invitation</button>}
                   {e.canUnlockBlind && (
                     <button
                       className="secondary danger-outline"
@@ -258,7 +259,7 @@ export default function Events() {
                     </button>
                   )}
                   {e.canOpen && (
-                    <LoadingLink className="event-open" href={`/event/${e.id}`}>
+                    <LoadingLink className="event-open" href={e.hostInvitationPending?`/event/${e.id}/host`:`/event/${e.id}`}>
                       Open event →
                     </LoadingLink>
                   )}

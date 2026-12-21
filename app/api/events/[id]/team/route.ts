@@ -15,7 +15,7 @@ export async function POST(req: Request, ctx: Context) {
       ...(await body(req)),
       action: "team-set",
       id: (await ctx.params).id,
-    });
+    }, {email:true});
   } catch (e) {
     return failure(e);
   }

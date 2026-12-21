@@ -43,7 +43,7 @@ export default function BlindParticipationDialog({
     >
       <p className="eyebrow">EVENT MANAGEMENT</p>
       <h2 id="blind-participation-title">
-        {mode === "lock" ? "Participate blind?" : "End blind participation?"}
+        {mode === "lock" ? "Assign host & participate blind?" : "End blind participation?"}
       </h2>
       <p>
         <strong>{event.title}</strong>
@@ -53,7 +53,7 @@ export default function BlindParticipationDialog({
           <p>
             You will have the same event access as a taster. Host controls,
             bottle identities, owners and unpublished results will stay hidden.
-            Your coordinator must add your existing profile as a participant.
+            Your host must add your existing profile as a participant. Access is sealed as soon as you confirm, before they accept the emailed hosting invitation. Any details you already saw cannot be undone.
           </p>
           <p>
             Select the approved member who will run this event. They will have
@@ -118,7 +118,7 @@ export default function BlindParticipationDialog({
           {busy
             ? "Saving…"
             : mode === "lock"
-              ? "Enable blind participation"
+              ? "Assign host & seal my access"
               : "End blind participation & unlock"}
         </button>
       </div>

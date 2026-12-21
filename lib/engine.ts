@@ -50,6 +50,8 @@ export type Group = {
   runoffKey?: string;
 };
 export type Event = {
+  createdBy?: string;
+  hostInvitations?: {recipientId:string;invitedBy:string;createdAt:string;acceptedAt?:string}[];
   icebreaker?: IcebreakerState;
   cupNumbering?: "fixed";
   scoringVersion?: 2;
@@ -797,6 +799,7 @@ export function snapshot(e: Event, a: Actor) {
     phase: e.phase,
     revealed: e.revealed,
     admin,
+    hostInvitationPending:admin&&!!e.hostInvitations?.some(i=>i.recipientId===a.id&&!i.acceptedAt),
     blindParticipation:isBlindLocked(e,a.id)?"blind" as const:e.blindUnlockedIds?.includes(a.id)?"unlocked" as const:"standard" as const,
     memberInvitations:[] as {participantId:string;status:string}[],
     participantId: p?.id ?? null,
