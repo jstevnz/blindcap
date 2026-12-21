@@ -1,6 +1,6 @@
 import {bottleEligible} from './event-details.ts';
 import { isBlindLocked, canControlBlindAccess } from "./blind-access.ts";
-import { authorized, member, isEventAdmin, eventSize, rosterCanChange, type Actor, type Event } from "./engine";
+import { authorized, member, isEventAdmin, eventSize, rosterCanChange, type Actor, type Event } from "./engine.ts";
 type Membership = { status: string; role: string } | null;
 export function canDeleteEvent(
   ownerId: string,
