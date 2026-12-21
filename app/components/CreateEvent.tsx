@@ -13,7 +13,7 @@ export default function CreateEvent({series}:{series:EventSeries[]}) {
   const [icebreaker,setIcebreaker]=useState(false);
   const [kind,setKind]=useState("once"),[title,setTitle]=useState(""),[seriesId,setSeriesId]=useState(""),[year,setYear]=useState(new Date().getFullYear()),[count,setCount]=useState(12),[winner,setWinner]=useState("Yorktown Tumbler"),[swill,setSwill]=useState("Swill Award"),[logo,setLogo]=useState<File|null>(null),[created,setCreated]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const plan=tournamentPlan(count, 2);
-  return <section className="panel"><a href="/events">← Events</a><h1>Create an Event.</h1><p>Name your event and choose whether it stands alone or belongs to a recurring series. You’ll select participants next.</p>
+  return <section className="panel"><a href="/events">← Events</a><h1>Create an Event.</h1><p>Name your event and choose whether it stands alone or belongs to a recurring series. Next, select participants and choose whether to host or hand off hosting and participate blind.</p>
     <form onSubmit={async e=>{e.preventDefault();const fields=new FormData(e.currentTarget),eventType=fields.get("eventType"),eventDetails=eventDetailsFromForm(fields);setBusy(true);setError("");try{
       let id=seriesId;
       if(kind==="new") {

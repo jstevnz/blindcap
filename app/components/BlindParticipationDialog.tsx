@@ -4,13 +4,15 @@ import type { EventSummary } from "@/lib/event-management";
 import MemberPicker from "./MemberPicker";
 export default function BlindParticipationDialog({
   event,
+  initialCoordinator,
   mode,
   busy,
   error,
   onCancel,
   onConfirm,
 }: {
-  event: EventSummary;
+  event: Pick<EventSummary,"id"|"title"|"revision"|"hostedByMe"|"coordinatorId"|"hostName">;
+  initialCoordinator?:{id:string;name:string};
   mode: "lock" | "unlock";
   busy: boolean;
   error: string;
@@ -22,9 +24,9 @@ export default function BlindParticipationDialog({
     [coordinator, setCoordinator] = useState<
       { id: string; name: string } | undefined
     >(
-      event.hostedByMe
+      initialCoordinator ?? (event.hostedByMe
         ? undefined
-        : { id: event.coordinatorId, name: event.hostName },
+        : { id: event.coordinatorId, name: event.hostName }),
     );
   useEffect(() => {
     const node = dialog.current;
@@ -53,13 +55,14 @@ export default function BlindParticipationDialog({
           <p>
             You will have the same event access as a taster. Host controls,
             bottle identities, owners and unpublished results will stay hidden.
-            Your host must add your existing profile as a participant. Access is sealed as soon as you confirm, before they accept the emailed hosting invitation. Any details you already saw cannot be undone.
+            Your saved participants and invitations stay intact. If you are already listed, you keep your seat; otherwise your host can invite your profile. Save any unfinished participant edits before continuing. Access is sealed as soon as you confirm, before they accept the emailed hosting invitation. Any details you already saw cannot be undone.
           </p>
           <p>
             Select the approved member who will run this event. They will have
             host controls and confirmed participants’ mailing addresses.
           </p>
           <MemberPicker
+            unavailableIds={event.hostedByMe?[event.coordinatorId]:[]}
             selected={coordinator}
             onSelect={(p) => setCoordinator({ id: p.id, name: p.displayName })}
             onClear={() => setCoordinator(undefined)}

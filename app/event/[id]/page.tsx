@@ -375,7 +375,7 @@ export default function EventPage({
         <>
           {hostSection === "edit" && <>
           <EventDetailsEditor key={e.id} initial={e.eventDetails} busy={busy} send={send}/>
-          <EventTeam id={id} onChanged={load} />
+          <EventTeam id={id} revision={e.revision} onChanged={load} onHandoff={nextUrl=>{setEvent(null);setRows(blank());setInviteLinks({});setDeliveryEmails({});location.replace(nextUrl);}} />
           {e.phase==="setup" && <section className="panel"><h3>Optional Ice Breaker</h3><div className="icebreaker-option"><label className="checkbox-label"><input type="checkbox" aria-describedby="edit-icebreaker-description" checked={!!e.icebreaker} disabled={busy} onChange={ev=>send({type:"icebreaker-config",enabled:ev.target.checked})} /><span>Include the Ice Breaker before Round 1</span></label><p id="edit-icebreaker-description" className="fine">An optional early tasting round to help everyone get comfortable using the app and kick off the night. The host introduces the challenge when it begins, then continues into the bourbon rounds. Ice Breaker results are separate from bourbon scores and awards.</p></div></section>}
           {e.workflowVersion === 2 && (
             <ParticipantEnrollment

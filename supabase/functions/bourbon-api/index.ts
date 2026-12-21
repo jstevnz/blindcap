@@ -1,3 +1,4 @@
+import {changeBlindAccess} from "./blind-access-service.ts";
 import {assertEventCanStart} from "./preparation-service.ts";
 import {preparationProgress,tastingHasStarted} from "./preparation-progress.ts";
 import {nightNotesAction} from "./night-notes.ts";
@@ -11,7 +12,7 @@ import {profileName} from "./names.ts";
 import { newIcebreaker } from "./icebreaker.ts";
 import { recordTastingStart, attachRoundProgress } from "./round-progress.ts";
 import {enrollmentAction,profileNames} from "./enrollment.ts";
-import {isBlindLocked,blindAccessChange} from "./blind-access.ts";
+import {isBlindLocked} from "./blind-access.ts";
 import {canManageTeam,setCoAdmins,eventTeam,mailingList} from "./event-team.ts";
 import {seriesLogoUrl} from "./series-logos.ts";
 import {addHostInvitation} from "./host-invitation.ts";
@@ -358,19 +359,7 @@ Deno.serve(async (req: Request) => {
       }
       return json(await hostInvitationAction(db,event,a,input));
     }
-    if(input.action === "blind-access") {
-      let next=blindAccessChange(event,a,communityProfile,{operation:input.operation,revision:input.revision,title:input.title,confirmed:input.confirmed,coordinatorId:input.coordinatorId},new Date().toISOString());
-      if(input.operation==="lock") {
-        const coordinator=await getProfile(db,String(input.coordinatorId));
-        if(coordinator?.status!=="active")throw new Error("Select another approved coordinator.");
-        next=addHostInvitation(next,coordinator.id,a.id,new Date().toISOString());
-      }
-      const {data:saved,error}=await db.rpc("save_bourbon_community_event",{p_id:event.id,p_revision:event.revision,p_state:next,p_member_emails:next.participants.map(p=>p.email).filter(Boolean)});
-      if(error||!saved)throw new Error("The event changed. Refresh Event management and confirm again.");
-      let hostEmailWarning:string|undefined;
-      if(input.operation==="lock"){try{await deliverHostInvitation(db,next,String(input.coordinatorId),(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation));}catch{hostEmailWarning="Blind participation saved. Host email could not be sent; resend it from Event management.";}}
-      return json({saved:true,blindParticipation:input.operation==="lock"?"blind":"unlocked",hostEmailWarning});
-    }
+    if(input.action === "blind-access") return json(await changeBlindAccess(db,event,a,communityProfile,input,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation)));
     if(input.action === "team") return json(await eventTeam(db,event,a,communityProfile));
     if(input.action === "team-set") {
       let next=setCoAdmins(event,a,communityProfile,input.adminIds,input.revision);

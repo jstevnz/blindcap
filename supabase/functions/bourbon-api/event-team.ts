@@ -1,5 +1,5 @@
 import {profileName} from "./names.ts";
-import { isBlindLocked } from "./blind-access.ts";
+import { canControlBlindAccess,isBlindLocked } from "./blind-access.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isEventAdmin, type Event, type Actor } from "./engine.ts";
 import type { Profile } from "./community-shared.ts";
@@ -63,6 +63,7 @@ export async function eventTeam(
   if (error) throw new Error("Unable to load event admins.");
   return {
     revision: e.revision,
+    blindHandoff:canControlBlindAccess(e,a,p)&&e.phase==='setup'&&!isBlindLocked(e,a.id)&&!e.blindUnlockedIds?.includes(a.id)?{id:e.id,title:e.title,revision:e.revision,hostedByMe:e.ownerId===a.id,coordinatorId:e.ownerId,hostName:profileName((data??[]).find(r=>r.id===e.ownerId)??{})}:null,
     canManage: canManageTeam(e, a, p),
     primaryHostId: e.ownerId,
     admins: (data ?? []).map((r) => ({
