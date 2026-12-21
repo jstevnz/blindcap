@@ -1,4 +1,5 @@
 "use client";
+import PreparationProgress from "./PreparationProgress";
 import RoundTimer from "./RoundTimer";
 import {useEffect,useRef,useState} from "react";
 import type {Snapshot,Command} from "@/lib/engine";
@@ -27,7 +28,8 @@ export default function IcebreakerPanel({event,busy,send,refresh,onContinue,prev
   <h3>Taster progress · {ice.submitted}/{event.tasterCount} submitted</h3>
   <ul className="host-taster-list">{event.participants.map(p=>{const done=ice.submittedIds.includes(p.id),started=ice.startedIds.includes(p.id);return <li key={p.id}><span className={done?"host-status-done":started?"host-status-started":"host-status-waiting"}>{done?"☑":started?"●":"✕"}</span><ResultPerson {...person(p.id)}/><span>{done?"Submitted":started?"In progress":"Not started"}</span></li>;})}</ul>
   <details className="pour-sheet" open={ice.status==="waiting"}><summary>Host-only Ice Breaker pour sheet</summary><p>Hide the bottles. Use a separate set of cups numbered 1–3 for the cola challenge. Serve equal pours to every taster using these same assignments.</p><ol>{ice.pourGuide?.map(row=><li key={row.cup}><strong>Cup {row.cup}</strong> · {row.cola}</li>)}</ol><p>These cup numbers are for the icebreaker only. The bourbon pour sheet starts separately afterward.</p></details>
-  {ice.status==="waiting" ? <button disabled={busy||event.phase==="setup"} onClick={()=>send({type:"icebreaker-start"})}>START Ice Breaker</button> : <button disabled={busy||ice.submitted!==event.tasterCount} onClick={()=>{if(window.confirm("Reveal the cola answers and everyone’s guesses? This cannot be hidden again."))void send({type:"icebreaker-reveal"});}}>Reveal Ice Breaker Results</button>}
+  {ice.status==="waiting"&&<PreparationProgress progress={event.preparationProgress}/>}
+  {ice.status==="waiting" ? <button disabled={busy||event.phase==="setup"||(event.workflowVersion===2&&!event.preparationProgress?.ready)} onClick={()=>send({type:"icebreaker-start"})}>START Ice Breaker</button> : <button disabled={busy||ice.submitted!==event.tasterCount} onClick={()=>{if(window.confirm("Reveal the cola answers and everyone’s guesses? This cannot be hidden again."))void send({type:"icebreaker-reveal"});}}>Reveal Ice Breaker Results</button>}
  </>}
  <RoundTimer timing={ice.timing} running={ice.status==="open"} />
  {!admin&&ice.status==="open" && <p role="status">{ice.submitted} of {event.tasterCount} tasters submitted. Answers stay hidden until the host reveals.</p>}

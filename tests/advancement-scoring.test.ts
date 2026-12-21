@@ -147,6 +147,8 @@ test("championship choices keep their first and last labels for every final size
 test("new workflow ballots stay anonymous and ranking rounds reject duplicate ranks", () => {
   let event = setup(6);
   event.workflowVersion = 2;
+  // This scoring fixture represents bottles already physically received.
+  event.participants.forEach(p=>p.bottleDroppedOffAt='2026-12-01T00:00:00Z');
   const opening = event.groups[0];
   event = applyCommand(event, host, { type: "open", groupId: opening.id });
   for (let i = 0; i < event.participants.length; i++) {

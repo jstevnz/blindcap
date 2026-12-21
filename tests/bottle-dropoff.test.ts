@@ -35,8 +35,8 @@ test('unchanged roster and bottle edits preserve delivery; changed bottles and r
  e=applyCommand(e,actor(e),{type:'bottle-dropoff',delivered:true,confirmed:true});
  e=applyCommand(e,host,{type:'roster-adjust',participantIds:[p.id],mode:'replace',confirmed:true});e=applyCommand(e,host,{type:'roster-seat',slot:0,firstName:'Replacement',lastName:'Test',email:'new@example.com'});assert.equal(e.participants[0].bottleDroppedOffAt,undefined);
 });
-test('drop-off is available before the first tasting, locks after start, and is not an extra host-start gate',()=>{
- let e=setup();for(let i=0;i<3;i++)e=details(e,i);e=applyCommand(e,host,{type:'start'});const a=actor(e);assert.ok(summary(e).preparation);
+test('drop-off blocks host start until confirmed and locks once tasting opens',()=>{
+ let e=setup();for(let i=0;i<3;i++)e=details(e,i);assert.throws(()=>applyCommand(e,host,{type:'start'}),/drop-off/);for(const p of e.participants)e=applyCommand(e,host,{type:'bottle-dropoff',participantId:p.id,delivered:true,confirmed:true});e=applyCommand(e,host,{type:'start'});const a=actor(e);assert.ok(summary(e).preparation);
  e=applyCommand(e,a,{type:'bottle-dropoff',delivered:true,confirmed:true});e=applyCommand(e,host,{type:'open',groupId:e.groups[0].id});assert.equal(summary(e).preparation,null);assert.match(eventReturn(summary(e)).href,/resume=current/);assert.throws(()=>applyCommand(e,a,{type:'bottle-dropoff',delivered:false,confirmed:true}),/locks when tasting/);
 });
 test('checklist clearly marks invitation, bottle and physical delivery as separate steps',()=>{

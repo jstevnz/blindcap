@@ -1,3 +1,5 @@
+import {preparationProgress} from "./preparation-progress.ts";
+import {resultPeople} from "./photos.ts";
 import {invitationHistory} from "./invitation-history.ts";
 import {seriesInvitationCopy} from "./series-invitation.ts";
 import {bottleDropOff} from "./bottle-drop-off.ts";
@@ -159,7 +161,11 @@ export async function enrollmentAction(
       .select("series_id")
       .eq("event_id", e.id)
       .maybeSingle();
+    const {data:allInvites,error:progressError}=await db.from("bourbon_member_invites").select("participant_id,invitee_id,status").eq("event_id",e.id);
+    if(progressError)throw new Error("Unable to load event preparation progress.");
+    const people=await resultPeople(db,e);
     return {
+      preparationProgress:preparationProgress(e,allInvites??[],people),
       id: e.id,
       title: e.title,
       cupNumbering: e.cupNumbering,

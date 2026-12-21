@@ -1,3 +1,5 @@
+import {assertEventCanStart} from "./preparation-service.ts";
+import {preparationProgress,tastingHasStarted} from "./preparation-progress.ts";
 import {nightNotesAction} from "./night-notes.ts";
 import {postEventRecap} from "./post-event-recap.ts";
 import {invitationHistory} from "./invitation-history.ts";
@@ -453,7 +455,7 @@ Deno.serve(async (req: Request) => {
       if(req.headers.has("x-blindcap-email-key"))await notifyPourReady(db,event,(to,subject,text,key)=>send(db,req,to,subject,text,key)).catch(()=>console.error("Pour-sheet notification will be retried."));
       const { data: memberInvites } = await db
         .from("bourbon_member_invites")
-        .select("participant_id,status")
+        .select("participant_id,invitee_id,status")
         .eq("event_id", event.id);
       const {data:edition} = await db.from("bourbon_editions").select("series_id,year").eq("event_id",event.id).maybeSingle();
       const series = edition ? (await db.from("bourbon_series").select("id,title,winner_award,swill_award,logo_path").eq("id",edition.series_id).single()).data : null;
@@ -464,6 +466,7 @@ Deno.serve(async (req: Request) => {
       return json({
         ...view,
         resultPeople: people,
+        preparationProgress:event.workflowVersion===2?preparationProgress(event,memberInvites??[],people):null,
         enrollmentProgress:event.workflowVersion===2?{confirmed:(memberInvites??[]).filter(i=>i.status==="accepted").length,complete:event.bottles.filter(b=>b.name&&b.distillery&&b.proof).length}:null,
         series:series ? {id:series.id,title:series.title,year:edition!.year,logoUrl:await seriesLogoUrl(db,series.logo_path),winnerAward:series.winner_award,swillAward:series.swill_award} : null,
         memberInvitations:
@@ -600,10 +603,8 @@ Deno.serve(async (req: Request) => {
         },
         409,
       );
-    if(c.type==="start"&&event.workflowVersion===2){
-      const {data:invitations,error}=await db.from("bourbon_member_invites").select("participant_id,invitee_id,status").eq("event_id",event.id).eq("status","accepted");
-      if(error||!event.participants.every(p=>p.accountId&&invitations?.some(i=>i.participant_id===p.id&&i.invitee_id===p.accountId)))throw new Error("Every selected participant must accept their event invitation before preparation.");
-      const active=await db.from("bourbon_profiles").select("id").in("id",event.participants.map(p=>p.accountId)).eq("status","active");if(active.error||active.data?.length!==event.participants.length)throw new Error("Every participant must have an active approved profile.");
+    if(event.workflowVersion===2&&(c.type==="start"||((c.type==="open"||c.type==="icebreaker-start")&&!tastingHasStarted(event)))){
+      await assertEventCanStart(db,event);
     }
     if(c.type==="roster-save"){
       if(!isEventAdmin(event,a))throw new Error("Only event admins can save participants.");
@@ -656,7 +657,13 @@ Deno.serve(async (req: Request) => {
     const people = await resultPeople(db,next,view);
     applyParticipantNames(view,next,people);
     await attachRoundProgress(db, next, a, view);
-    return json({ ...view, resultPeople: people, series:await eventSeriesView(db,next.id) });
+    let progress=null;
+    if(next.workflowVersion===2&&!tastingHasStarted(next)){
+      const {data:progressInvites,error:progressError}=await db.from("bourbon_member_invites").select("participant_id,invitee_id,status").eq("event_id",next.id);
+      if(progressError)throw new Error("Saved, but progress could not refresh. Reload the event.");
+      progress=preparationProgress(next,progressInvites??[],people);
+    }
+    return json({ ...view, resultPeople: people, preparationProgress:progress,series:await eventSeriesView(db,next.id) });
   } catch (error) {
     return json(
       {

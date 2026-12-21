@@ -1,3 +1,4 @@
+import {tastingHasStarted,type PreparationProgress} from "./preparation-progress.ts";
 import {roundTiming} from "./round-timing.ts";
 import {eventNames} from "./names.ts";
 import { icebreakerCommand, icebreakerView, type IcebreakerState } from "./icebreaker.ts";
@@ -695,6 +696,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           `Save all ${count} tasters and bottles first.`,
         );
         if(e.workflowVersion===2)assert(e.rosterInvited&&e.participants.length===count&&e.participants.every(p=>p.accountId)&&e.bottles.every(b=>b.name&&b.distillery&&b.proof),"Every participant must join and complete their bottle before preparation.");
+        if(e.workflowVersion===2)assert(e.participants.every(p=>!!p.bottleDroppedOffAt),"Every participant must confirm bottle drop-off before the event starts.");
         if(!e.groups.length){
         const plan = tournamentPlan(count, e.scoringVersion),
           ids = shuffle(e.bottles.map((b) => b.id));
@@ -711,6 +713,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
         break;
       }
       case "open": {
+        if(e.workflowVersion===2&&!tastingHasStarted(e))assert(e.participants.every(p=>!!p.bottleDroppedOffAt),"Every participant must confirm bottle drop-off before the event starts.");
         assert(
           e.phase !== "setup" && e.phase !== "complete",
           "There is no active stage.",
@@ -838,6 +841,7 @@ export function snapshot(e: Event, a: Actor) {
     cupNumbering:e.cupNumbering,
     scoringVersion:e.scoringVersion,
     rosterInvited:!!e.rosterInvited,
+    preparationProgress:null as PreparationProgress|null,
     canAdjustRoster:admin&&e.workflowVersion===2&&rosterCanChange(e),
     rosterChange:admin?e.rosterChanges?.at(-1)??null:null,
     withdrawnPours:admin?(e.rosterChanges??[]).flatMap(change=>change.removed).filter(row=>row.cup!==undefined):[],

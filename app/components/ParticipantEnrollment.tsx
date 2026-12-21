@@ -1,4 +1,5 @@
 "use client";
+import PreparationProgress from "./PreparationProgress";
 import ReplacementPours from "./ReplacementPours";
 import WithdrawnPours from "./WithdrawnPours";
 import RosterContingency from "./RosterContingency";
@@ -70,6 +71,7 @@ export default function ParticipantEnrollment({
   return (
     <>
       {!editing&&!saving&&<HostPreparation event={e} />}
+      {e.rosterInvited&&<PreparationProgress progress={e.preparationProgress}/>}
       <section className="panel">
         <p className="eyebrow">1 / SELECT PARTICIPANTS</p>
         <h2>Your invited group</h2>
@@ -163,7 +165,8 @@ export default function ParticipantEnrollment({
               disabled={
                 busy ||
                 complete !== e.tasterCount ||
-                confirmed !== e.tasterCount
+                confirmed !== e.tasterCount ||
+                !e.preparationProgress?.ready
               }
               onClick={() => {
                 if (
@@ -174,7 +177,7 @@ export default function ParticipantEnrollment({
                   send({ type: "start" });
               }}
             >
-              Continue to event start
+              {e.preparationProgress?.ready?'Continue to event start':'Waiting for all green checks'}
             </button>
           )}
         </section>

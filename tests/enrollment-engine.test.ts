@@ -41,6 +41,7 @@ function bottles(e: Event) {
       distillery: "Private distillery",
       proof: 100 + i,
     });
+  for(const p of e.participants)e=applyCommand(e,host,{type:"bottle-dropoff",participantId:p.id,delivered:true,confirmed:true});
   return e;
 }
 test("roster saves are separate from bottle entry and preserve existing seats and submissions", () => {
@@ -121,6 +122,7 @@ test("participants must provide complete bottle details; host can correct before
     e.bottles.find((b) => b.ownerId === e.participants[0].id)?.proof,
     110,
   );
+  for(const p of e.participants)e=applyCommand(e,host,{type:"bottle-dropoff",participantId:p.id,delivered:true,confirmed:true});
   e = applyCommand(e, host, { type: "open", groupId: e.groups[0].id });
   assert.throws(
     () =>

@@ -1,5 +1,6 @@
 "use client";
 import ReplacementPours from "./ReplacementPours";
+import PreparationProgress from "./PreparationProgress";
 import WithdrawnPours from "./WithdrawnPours";
 import RoundTimer from "./RoundTimer";
 import { useState } from "react";
@@ -26,6 +27,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
   onSection: (section: HostSection) => void;
   onResults: () => void;
 }) {
+  const preStart=event.workflowVersion===2&&event.groups.every(g=>g.status==='waiting')&&(!event.icebreaker||event.icebreaker.status==='waiting');
   const groups = event.groups.filter(group => group.stage === stage);
   const preferred = groups.find(group => group.status === "open")
     ?? groups.find(group => group.runoff && group.status === "waiting")
@@ -62,13 +64,14 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
         {event.canAdjustRoster&&<button type="button" className="secondary" onClick={()=>onSection('edit')}>Withdrawals or replacements</button>}
         <details><summary>Event setup & other controls</summary><p>Return to Edit event to review the event team, invitations, and bottle details.</p><button className="secondary" onClick={() => onSection("edit")}>Edit event</button></details>
       </section>
+      {preStart&&<PreparationProgress progress={event.preparationProgress}/>}
       <section className="panel pour-sheet">
         <p className="eyebrow">HOST ONLY</p><h2>Pour sheet</h2>
         {stage==="opening"&&<><WithdrawnPours removed={event.withdrawnPours}/><ReplacementPours event={event}/></>}
         <p>Keep bottles and this sheet hidden. Pour the same bourbon into each matching numbered cup for every taster, using equal pours.</p>
         <ol>{guide.map(row => <li key={row.cup}><strong>Cup {row.cup}</strong> · {row.name} · {row.owner}</li>)}</ol>
         <p>Serve the numbered cups to everyone, then press START to open scoring.</p>
-        <button disabled={busy} onClick={() => send({ type: "open", groupId: group.id })}>START · {roundTitle(event, stage)}</button>
+        <button disabled={busy||(preStart&&!event.preparationProgress?.ready)} onClick={() => send({ type: "open", groupId: group.id })}>START · {roundTitle(event, stage)}</button>
       </section>
     </div>;
   }

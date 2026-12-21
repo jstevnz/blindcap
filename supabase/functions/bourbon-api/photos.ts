@@ -56,7 +56,7 @@ export async function photoAction(
   throw new Error("Unknown photo action.");
 }
 
-export async function resultPeople(db: SupabaseClient, event: Event, view: Snapshot) {
+export async function resultPeople(db: SupabaseClient, event: Event, view?: Snapshot) {
   const accountIds = [...new Set(event.participants.flatMap((seat) => seat.accountId ? [seat.accountId] : []))];
   const { data } = accountIds.length
     ? await db.from("bourbon_profiles").select("id,full_name,first_name,last_name,avatar_path").in("id", accountIds).eq("status", "active")

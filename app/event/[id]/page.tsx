@@ -1,5 +1,6 @@
 "use client";
 import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL} from "@/lib/active-event-return";
+import PreparationProgress from "@/app/components/PreparationProgress";
 import RoundTimer from "@/app/components/RoundTimer";
 import EventBrand from "@/app/components/EventBrand";
 import FinalResultsWaiting from "@/app/components/FinalResultsWaiting";
@@ -284,6 +285,7 @@ export default function EventPage({
           this event.
         </p>
       )}
+      {!e.admin&&e.workflowVersion===2&&e.groups.every(g=>g.status==='waiting')&&(!e.icebreaker||e.icebreaker.status==='waiting')&&<PreparationProgress progress={e.preparationProgress}/>}
       {e.admin && (tab === "preview" || tab === "preview-results" || tab === "taste") && <section className="host-preview-toolbar">
         <div><strong>{tab === "taste" ? "My tasting ballot" : "Preview taster view"}</strong><p className="fine">{tab === "taste" ? "Submit scores for your own seat." : "Read-only preview. Bottles stay anonymous until Reveal; you cannot submit a ballot for another taster."}</p></div>
         <button className="secondary" onClick={() => setTab("host")}>Back to hosting</button>

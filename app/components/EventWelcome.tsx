@@ -2,11 +2,13 @@
 import {EVENT_PREPARATION_SIGNAL} from "@/lib/active-event-return";
 import {bottleDropOff} from "@/lib/bottle-drop-off";
 import EventBrand from "./EventBrand";
+import PreparationProgress from "./PreparationProgress";
+import type {PreparationProgress as Progress} from "@/lib/preparation-progress";
 import TasterPreparationSteps from "./TasterPreparationSteps";
 import {useEffect,useState} from "react";
 import {request} from "@/lib/browser";
 import BottleEntryForm,{type BottleInput} from "./BottleEntryForm";
-type Welcome={seriesId?:string|null;icebreakerEnabled?:boolean;cupNumbering?:"fixed";scoringVersion?:number;eventType:string;id:string;title:string;phase:string;revision:number;accepted:boolean;participantId:string|null;logoUrl?:string|null;ownBottle:BottleInput|null;winnerAward:string;swillAward:string;admin:boolean;canConfirmDropoff:boolean;bottleDroppedOffAt:string|null};
+type Welcome={preparationProgress:Progress;seriesId?:string|null;icebreakerEnabled?:boolean;cupNumbering?:"fixed";scoringVersion?:number;eventType:string;id:string;title:string;phase:string;revision:number;accepted:boolean;participantId:string|null;logoUrl?:string|null;ownBottle:BottleInput|null;winnerAward:string;swillAward:string;admin:boolean;canConfirmDropoff:boolean;bottleDroppedOffAt:string|null};
 export default function EventWelcome({id}:{id:string}){
  const [data,setData]=useState<Welcome|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  async function load(){setData(await request(`/api/events/${id}/enrollment`,{operation:'welcome'}));}
@@ -32,6 +34,7 @@ export default function EventWelcome({id}:{id:string}){
     {droppedOff?<><p role="status">Your physical bottle delivery is recorded. You’re ready for the event.</p>{data.canConfirmDropoff&&<button className="secondary" disabled={busy} onClick={()=>confirmDropoff(false)}>Undo drop-off confirmation</button>}</>:<><p className="fine">Only confirm after you have physically delivered the bottle. Saving its details does not confirm delivery.</p><button disabled={busy||!bottleSubmitted||!data.canConfirmDropoff} onClick={()=>confirmDropoff(true)}>{busy?'Saving…':'Confirm bottle drop-off'}</button>{!bottleSubmitted&&<p className="fine">Submit your bottle details first to unlock confirmation.</p>}</>}
    </section>
   </>}
+  <PreparationProgress progress={data.preparationProgress}/>
   <section className="panel"><details><summary>About this event & tasting rules</summary><p>Each participant brings one bottle and judges every round, including their own anonymous bottle. Bottle identities stay hidden from other tasters until The Reveal.</p>{data.icebreakerEnabled&&<p>This event includes an Ice Breaker before bourbon Round 1. Your host will introduce the challenge when it begins.</p>}{data.eventType==='bourbon-tasting'&&<>              <details>
                 <summary>Bourbon Tasting rules</summary>
                 {data.scoringVersion === 2 ? <>

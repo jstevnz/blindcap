@@ -12,6 +12,7 @@ function prepared(count=3) {
  for(let i=0;i<count;i++)e=applyCommand(e,host,{type:"roster-seat",slot:i,firstName:i===0?"Steve":"Taster",lastName:i===0?"Barth":String(i),email:`p${i}@example.com`,accountId:randomUUID()});
  for(const p of e.participants)e=applyCommand(e,host,{type:"bottle-entry",participantId:p.id,name:`Bourbon ${p.name}`,distillery:"Distillery",proof:100});
  e=applyCommand(e,host,{type:"invite-roster"});
+ for(const p of e.participants)e=applyCommand(e,host,{type:"bottle-dropoff",participantId:p.id,delivered:true,confirmed:true});
  return applyCommand(e,host,{type:"start"});
 }
 const taster=(e:Event,i=0)=>({id:`p${i}`,email:`p${i}@example.com`,accountId:randomUUID(),guestParticipantId:e.participants[i].id});

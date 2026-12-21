@@ -19,6 +19,7 @@ export function icebreakerCommand(event:Event,actor:Actor,command:Command,admin:
   const ice=event.icebreaker;check(ice,"This event has no icebreaker.");
   if(command.type==="icebreaker-start") {
     check(admin && event.phase!=="setup" && event.groups.length>0 && event.groups.every(group=>group.status==="waiting"),"Prepare the event before starting its icebreaker.");
+    check(event.workflowVersion!==2||event.participants.every(p=>!!p.bottleDroppedOffAt),"Every participant must confirm bottle drop-off before the event starts.");
     check(ice.status==="waiting","The icebreaker has already started.");ice.status="open";ice.openedAt=Date.now();return;
   }
   if(command.type==="icebreaker-reveal") {
