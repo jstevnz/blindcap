@@ -136,7 +136,7 @@ export async function enrollmentAction(
 ) {
   if (e.workflowVersion !== 2)
     throw new Error("This event uses the original setup process.");
-  if (input.operation === "welcome") {
+  if (input.operation === "welcome"||input.operation === "progress") {
     const admin = isEventAdmin(e, a),
       { data: invitation, error } = await db
         .from("bourbon_member_invites")
@@ -156,13 +156,14 @@ export async function enrollmentAction(
         invitation?.status === "accepted"
           ? e.bottles.find((b) => b.ownerId === seat?.id)
           : null;
+    const {data:allInvites,error:progressError}=await db.from("bourbon_member_invites").select("participant_id,invitee_id,status").eq("event_id",e.id);
+    if(progressError)throw new Error("Unable to load event preparation progress.");
+    if(input.operation==='progress')return {revision:e.revision,phase:e.phase,revealed:e.revealed,accepted:invitation?.status==='accepted',preparationProgress:preparationProgress(e,allInvites??[])};
     const { data: edition } = await db
       .from("bourbon_editions")
       .select("series_id")
       .eq("event_id", e.id)
       .maybeSingle();
-    const {data:allInvites,error:progressError}=await db.from("bourbon_member_invites").select("participant_id,invitee_id,status").eq("event_id",e.id);
-    if(progressError)throw new Error("Unable to load event preparation progress.");
     const people=await resultPeople(db,e);
     return {
       preparationProgress:preparationProgress(e,allInvites??[],people),

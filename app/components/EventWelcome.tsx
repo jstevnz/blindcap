@@ -5,16 +5,28 @@ import EventBrand from "./EventBrand";
 import PreparationProgress from "./PreparationProgress";
 import type {PreparationProgress as Progress} from "@/lib/preparation-progress";
 import TasterPreparationSteps from "./TasterPreparationSteps";
-import {useEffect,useState} from "react";
+import {useLiveRefresh} from "./useLiveRefresh";
+import {mergePreparationProgress,type PreparationUpdate} from "@/lib/preparation-sync";
+import {useEffect,useRef,useState} from "react";
 import {request} from "@/lib/browser";
 import BottleEntryForm,{type BottleInput} from "./BottleEntryForm";
 type Welcome={preparationProgress:Progress;seriesId?:string|null;icebreakerEnabled?:boolean;cupNumbering?:"fixed";scoringVersion?:number;eventType:string;id:string;title:string;phase:string;revision:number;accepted:boolean;participantId:string|null;logoUrl?:string|null;ownBottle:BottleInput|null;winnerAward:string;swillAward:string;admin:boolean;canConfirmDropoff:boolean;bottleDroppedOffAt:string|null};
 export default function EventWelcome({id}:{id:string}){
  const [data,setData]=useState<Welcome|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
- async function load(){setData(await request(`/api/events/${id}/enrollment`,{operation:'welcome'}));}
- useEffect(()=>{let active=true;const refresh=()=>{if(active&&document.visibilityState==='visible')load().catch(e=>setError(e.message));};void load().catch(e=>setError(e.message));const timer=window.setInterval(refresh,15000);window.addEventListener('focus',refresh);return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);};},[id]);
+ const mutation=useRef(0);
+ async function load(signal?:AbortSignal,generation=mutation.current){const value:Welcome=await request(`/api/events/${id}/enrollment`,{operation:'welcome'},{signal});if(!signal?.aborted&&generation===mutation.current)setData(old=>!old||value.revision>=old.revision?value:old);}
+ useLiveRefresh(async(signal,reason)=>{
+  const generation=mutation.current;
+  try{
+  if(!data||reason==='initial'||reason==='resume'){await load(signal,generation);if(!data)setError('');return;}
+  const status:PreparationUpdate=await request(`/api/events/${id}/readiness`,undefined,{signal});
+  if(signal.aborted||generation!==mutation.current||status.revision<data.revision)return;
+  if(status.revision>data.revision||status.phase!==data.phase||status.accepted!==data.accepted)await load(signal,generation);
+  else setData(old=>old?{...old,preparationProgress:mergePreparationProgress(old.preparationProgress,status.preparationProgress)}:old);
+  }catch(error){if(!signal.aborted){const message=(error as Error).message;if(/sign in|not invited|approved profile/i.test(message)){setData(null);setError(message);}else if(!data)setError(message);}throw error;}
+ },{scope:id});
  useEffect(()=>{if(data?.accepted&&!data.canConfirmDropoff&&data.phase!=='setup')location.replace(`/event/${id}?resume=current`);},[data?.accepted,data?.canConfirmDropoff,data?.phase,id]);
- async function run(f:()=>Promise<void>){setBusy(true);setError('');try{await f();await load();window.dispatchEvent(new Event(EVENT_PREPARATION_SIGNAL));}catch(e){setError((e as Error).message);await load().catch(()=>{});}finally{setBusy(false);}}
+ async function run(f:()=>Promise<void>){setBusy(true);mutation.current++;setError('');try{await f();await load();window.dispatchEvent(new Event(EVENT_PREPARATION_SIGNAL));}catch(e){setError((e as Error).message);await load().catch(()=>{});}finally{mutation.current++;setBusy(false);}}
  const bottleSubmitted=!!(data?.ownBottle?.name&&data.ownBottle.distillery&&data.ownBottle.proof),droppedOff=!!data?.bottleDroppedOffAt;
  async function confirmDropoff(delivered:boolean){if(!data)return;if(!window.confirm(delivered?'Have you physically delivered this bottle, hidden in a bag with your name or initials on the bottle and bag?':'Mark this bottle as not dropped off yet?'))return;await run(async()=>{await request(`/api/events/${id}`,{type:'bottle-dropoff',revision:data.revision,delivered,confirmed:true});setNotice(delivered?'Bottle drop-off confirmed. You’re ready—wait for your host to start.':'Drop-off confirmation cleared. Confirm again once your bottle is delivered.');});}
  return <main className="event-main"><p className="eyebrow">WELCOME TO YOUR EVENT</p><EventBrand logoUrl={data?.logoUrl} title={data?.title??'Your event'} seriesId={data?.seriesId}/><h1>{data?.title??'Your invitation.'}</h1>

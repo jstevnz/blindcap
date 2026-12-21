@@ -1,5 +1,7 @@
 "use client";
 import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL} from "@/lib/active-event-return";
+import {useLiveRefresh} from "@/app/components/useLiveRefresh";
+import {mergePreparationProgress,type PreparationUpdate} from "@/lib/preparation-sync";
 import PreparationProgress from "@/app/components/PreparationProgress";
 import RoundTimer from "@/app/components/RoundTimer";
 import EventBrand from "@/app/components/EventBrand";
@@ -67,13 +69,13 @@ export default function EventPage({
     setTasterRound(null);
     setIcebreakerSelected(false);
   }, [id]);
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?:AbortSignal) => {
     let data:Snapshot;
-    try{data=await request(`/api/events/${id}`);}catch(error){
+    try{data=await request(`/api/events/${id}`,undefined,{signal});}catch(error){
       if(/not invited|Please sign in|Approved membership|approved.*required/i.test((error as Error).message)){setEvent(null);setRows(blank());setInviteLinks({});setDeliveryEmails({});}
       throw error;
     }
-    if (requestedEvent.current !== id) return;
+    if (signal?.aborted||requestedEvent.current !== id) return;
     if(data.hostInvitationPending){location.replace(`/event/${id}/host`);return;}
     if(!data.admin){setRows(blank(data.tasterCount));setInviteLinks({});setDeliveryEmails({});}
     if (!hostRestored.current && data.admin) {
@@ -121,12 +123,6 @@ export default function EventPage({
     }
   }, [id]);
   useEffect(() => {
-    const refresh=()=>{if(document.visibilityState==='visible')load().catch((x)=>setError(x.message));};
-    load().catch((x)=>setError(x.message));
-    window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
-    return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
-  }, [load]);
-  useEffect(() => {
     if (!e?.admin || !hostRestored.current || tab !== "host") return;
     try {
       localStorage.setItem(`blindcap:host-view:${id}`, JSON.stringify({ section: hostSection, phase: e.phase, focus: hostFocusKey(e) }));
@@ -138,17 +134,17 @@ export default function EventPage({
     const resume=(event:Event)=>{if((event as CustomEvent).detail?.id!==id)return;event.preventDefault();const focus=hostFocus(e);if(e.admin){setHostSection(focus);setTab(e.revealed?"results":"host");}else{setTasterRound(focus==="edit"||focus==="icebreaker"?eventRounds(e)[0].id:focus);setIcebreakerSelected(focus==="icebreaker");setTab(e.phase==="complete"&&e.revealed?"results":"taste");}window.scrollTo({top:0,behavior:"smooth"});};
     window.addEventListener(EVENT_RESUME_SIGNAL,resume);return()=>window.removeEventListener(EVENT_RESUME_SIGNAL,resume);
   },[e,id]);
-  const hasOpenFlight = !!e?.groups.some((g) => g.status === "open") || (!!e?.icebreaker && e.icebreaker.status !== "revealed");
-  useEffect(() => {
-    if (e?.phase === "complete" && e.revealed) return;
-    const timer = setInterval(
-      () => {
-        if (document.visibilityState === "visible") load().catch(() => {});
-      },
-      hasOpenFlight ? 5000 : 15000,
-    );
-    return () => clearInterval(timer);
-  }, [load, e?.phase, e?.revealed, hasOpenFlight]);
+  const hasOpenFlight=!!e?.groups.some(g=>g.status==='open')||!!e?.icebreaker&&e.icebreaker.status!=='revealed';
+  const preStart=e?.workflowVersion===2&&e.groups.every(g=>g.status==='waiting')&&(!e.icebreaker||e.icebreaker.status==='waiting');
+  useLiveRefresh(async(signal,reason)=>{
+    try{
+    if(!e||!preStart||reason==='initial'||reason==='resume'){await load(signal);return;}
+    const status:PreparationUpdate=await request(`/api/events/${id}/readiness`,undefined,{signal});if(signal.aborted)return;
+    if(status.revision>e.revision||status.phase!==e.phase){await load(signal);return;}
+    if(status.revision<e.revision)return;
+    setEvent(old=>old&&old.revision===status.revision?{...old,preparationProgress:mergePreparationProgress(old.preparationProgress,status.preparationProgress),enrollmentProgress:{confirmed:status.preparationProgress.accepted,complete:status.preparationProgress.submitted}}:old);
+    }catch(error){if(!signal.aborted){const message=(error as Error).message;if(/sign in|not invited|approved profile/i.test(message)){setEvent(null);setRows(blank());setInviteLinks({});setDeliveryEmails({});setError(message);}else if(!e)setError(message);}throw error;}
+  },{scope:id,enabled:!(e?.phase==='complete'&&e.revealed)&&!(e?.workflowVersion===2&&!e.admin&&e.phase==='setup'),intervalMs:preStart||hasOpenFlight?5000:15000});
   async function send(c: Command) {
     if (!e) return;
     setBusy(true);

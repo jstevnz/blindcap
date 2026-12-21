@@ -1,4 +1,5 @@
 "use client";
+import {useLiveRefresh} from "./useLiveRefresh";
 import {singleWinnerSeries,singleAwardSeries,seriesAwardArtwork} from "@/lib/award-art";
 
 import {portalHistoryStats} from "@/lib/portal-history-stats";
@@ -95,15 +96,8 @@ export default function MemberPortal({
     });
     async function refreshEvents() {
       if(document.visibilityState !== "visible")return;
-      const [catalog,invited,history]=await Promise.allSettled([
-        request("/api/events/catalog"),
-        request("/api/community",{operation:"invitations",includeLogo:true,notify:false}),
-        request("/api/history"),
-      ]);
-      if(!active)return;
-      if(catalog.status === "fulfilled")setEvents(catalog.value.events);
-      if(invited.status === "fulfilled")setInvitations(invited.value.invitations);
-      if(history.status === "fulfilled")setRecaps(history.value.events.filter((event:Recap)=>event.participating||event.host));
+      const history=await Promise.allSettled([request("/api/history")]);
+      if(active&&history[0].status==='fulfilled')setRecaps(history[0].value.events.filter((event:Recap)=>event.participating||event.host));
     }
     async function refreshSummaries() {
       if(document.visibilityState !== "visible")return;
@@ -122,6 +116,11 @@ export default function MemberPortal({
     document.addEventListener("visibilitychange",refreshEvents);
     return () => { active = false;window.removeEventListener("focus",refreshSummaries);document.removeEventListener("visibilitychange",refreshSummaries);window.clearInterval(timer);window.removeEventListener("focus",refreshEvents);document.removeEventListener("visibilitychange",refreshEvents); };
   }, []);
+
+  useLiveRefresh(async(signal)=>{
+    const [catalog,invited]=await Promise.allSettled([request('/api/events/catalog',undefined,{signal}),request('/api/community',{operation:'invitations',includeLogo:true,notify:false},{signal})]);
+    if(signal.aborted)return;if(catalog.status==='fulfilled')setEvents(catalog.value.events);if(invited.status==='fulfilled')setInvitations(invited.value.invitations);
+  },{enabled:!loading});
 
   const winnerIconSeries=singleWinnerSeries(awards??[]),swillIconSeries=singleAwardSeries(awards??[],"swill");
   const winnerArt=seriesAwardArtwork("winner",winnerIconSeries),swillArt=seriesAwardArtwork("swill",swillIconSeries);
