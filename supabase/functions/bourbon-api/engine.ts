@@ -444,6 +444,12 @@ export function preparePours(e: Event) {
   // Keep already-prepared cups stable if a seat changes before tasting.
   const prior={...e.preparedCupNumbers,...Object.assign({},...e.groups.map(g=>g.cupNumbers??{}))};
   e.preparedCupNumbers=Object.fromEntries(e.bottles.flatMap(b=>Number.isInteger(prior[b.id])&&prior[b.id]>0?[[b.id,prior[b.id]]]:[]));
+  // Once pours have been prepared, replacements get a free cup immediately,
+  // even while another replacement has not finished their bottle submission.
+  if(e.scoringVersion===2&&e.cupNumbering==="fixed"&&(Object.keys(prior).length>0||e.rosterChanges?.some(change=>change.removed.some(row=>row.cup!==undefined)))){
+    const used=new Set(Object.values(e.preparedCupNumbers));
+    for(const bottle of e.bottles)if(!e.preparedCupNumbers[bottle.id]){let cup=1;while(used.has(cup))cup++;e.preparedCupNumbers[bottle.id]=cup;used.add(cup);}
+  }
   const ready=e.participants.length===count&&e.bottles.length===count&&e.participants.every(p=>e.bottles.some(b=>b.ownerId===p.id&&b.name&&b.distillery&&b.proof));
   if(!ready){const changed=e.groups.length>0;e.groups=[];return changed;}
   const existing=e.groups.flatMap(g=>g.bottleIds);

@@ -2042,3 +2042,12 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .withdrawn-pours li { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; }
 .withdrawn-pours li strong { color:var(--ink); min-width:64px; }
 .withdrawn-pours p:last-child { margin-bottom:0; }
+
+.replacement-pours { margin:16px 0; border-left:4px solid #2b6e55; background:#edf5ee; }
+.replacement-pours h3 { margin-top:0; }
+.replacement-pours ul { list-style:none; padding:0; margin:12px 0; display:grid; gap:12px; }
+.replacement-pours li { display:flex; align-items:flex-start; gap:14px; }
+.replacement-pours li>strong { flex:0 0 64px; }
+.replacement-pours li>div { min-width:0; overflow-wrap:anywhere; }
+.replacement-pours li span,.replacement-pours li small { display:block; margin-top:4px; }
+.replacement-pours p:last-child { margin-bottom:0; }
