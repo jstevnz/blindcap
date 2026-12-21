@@ -189,16 +189,16 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
               <p>Award totals appear after results are recorded or revealed.</p>
             ) : (
               <><div className="series-leader-preview">{detail.leaderboard.slice(0,3).map(row=><div key={row.personId}><strong>{row.name}</strong><span>{row.wins} {row.wins===1?"win":"wins"} · Avg. finish {row.averagePlace?.toFixed(2)??"—"} · {row.years.length} {row.years.length===1?"year":"years"} · {row.swills} Swill</span></div>)}</div><details className="series-leaderboard-all"><summary>Full leaderboard · {detail.leaderboard.length} participants</summary>              <div className="table-scroll">
-                <table>
+                <table className="series-leader-table"><colgroup><col/><col/><col/><col/><col/></colgroup>
                   <thead>
-                    <tr><th>Participant</th><th>{detail.winnerAward}</th><th>Avg. finish</th><th>Years</th><th>{detail.swillAward}</th></tr>
+                    <tr><th>Participant</th><th title={detail.winnerAward}>Tumbler</th><th>Avg. Finish</th><th>Years</th><th title={detail.swillAward}>Swill</th></tr>
                   </thead>
                   <tbody>
                     {detail.leaderboard.map((r) => (
                       <tr key={r.personId}>
                         <th scope="row">{r.name}</th><td>{r.wins}</td>
-                        <td>{r.averagePlace?.toFixed(2)??"—"}<small>{r.averageFieldBeaten==null?"No recorded placements":`${r.averageFieldBeaten.toFixed(1)}% of field beaten`}</small></td>
-                        <td><details className="leaderboard-years"><summary>{r.years.length} {r.years.length===1?"year":"years"}</summary><small>{[...r.years].sort((a,b)=>a-b).join(", ")}</small></details></td><td>{r.swills}</td>
+                        <td title={r.averageFieldBeaten==null?"No recorded placements":`${r.averageFieldBeaten.toFixed(1)}% of field beaten`}>{r.averagePlace?.toFixed(2)??"—"}</td>
+                        <td><details className="leaderboard-years"><summary aria-label={`${r.years.length} ${r.years.length===1?"year":"years"} participated; show years`}>{r.years.length}</summary><small>{[...r.years].sort((a,b)=>a-b).join(", ")}</small></details></td><td>{r.swills}</td>
                       </tr>
                     ))}
                   </tbody>
