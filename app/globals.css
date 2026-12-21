@@ -1884,7 +1884,7 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .series-hero .series-title-wrap h1 { font-size:clamp(22px,7.3cqi,52px); margin:4px 0 10px; letter-spacing:-.035em; }
 .series-hero .series-title-wrap>p:last-child { margin:0; color:var(--muted); max-width:640px; }
 .series-summary-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0; max-width:680px; }
-.series-summary-stats>div { display:flex; flex-direction:column-reverse; padding:14px 18px; background:#ebe9dd; border:1px solid #deded1; border-radius:14px; }
+.series-summary-stats>div { display:flex; flex-direction:column-reverse; justify-content:flex-end; padding:14px 18px; background:#ebe9dd; border:1px solid #deded1; border-radius:14px; }
 .series-summary-stats dt { font-size:12px; color:var(--muted); }
 .series-summary-stats dd { font:36px/1.15 Georgia,serif; margin:0 0 6px; }
 .series-dashboard-nav { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:0 0 24px; }

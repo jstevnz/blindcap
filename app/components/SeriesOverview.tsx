@@ -9,7 +9,7 @@ export function seriesOverview(editions:InsightEdition[]){
 }
 export function SeriesSummary({title,editions}:{title:string;editions:InsightEdition[]}){
  const {stats,people}=seriesOverview(editions);
- return <header className="series-hero"><div className="series-title-wrap"><p className="eyebrow">YOUR SERIES · YEAR AFTER YEAR</p><h1>{title}</h1><p>Every bottle, every result, every story. One home for your table’s history.</p></div><dl className="series-summary-stats"><div><dt>Recorded editions</dt><dd>{stats.years}</dd></div><div><dt>Bottles tasted</dt><dd>{stats.bottles}</dd></div><div><dt>People at the table</dt><dd>{people}</dd></div></dl></header>;
+ return <header className="series-hero"><div className="series-title-wrap"><p className="eyebrow">YOUR SERIES · YEAR AFTER YEAR</p><h1>{title}</h1><p>Every bottle, every result, every story. One home for your table’s history.</p></div><dl className="series-summary-stats"><div><dt>Number of years</dt><dd>{stats.years}</dd></div><div><dt>Bottles tasted</dt><dd>{stats.bottles}</dd></div><div><dt>Tasters over the Years</dt><dd>{people}</dd></div></dl></header>;
 }
 export function LatestSeriesHonors({editions,winnerAward,swillAward,seriesId}:{editions:InsightEdition[];winnerAward:string;swillAward:string;seriesId?:string}){
  const {latest,winner,swill}=seriesOverview(editions);
