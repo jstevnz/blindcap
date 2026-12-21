@@ -1,4 +1,5 @@
 "use client";
+import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL} from "@/lib/active-event-return";
 import RoundTimer from "@/app/components/RoundTimer";
 import EventBrand from "@/app/components/EventBrand";
 import FinalResultsWaiting from "@/app/components/FinalResultsWaiting";
@@ -121,6 +122,12 @@ export default function EventPage({
       localStorage.setItem(`blindcap:host-view:${id}`, JSON.stringify({ section: hostSection, phase: e.phase, focus: hostFocusKey(e) }));
     } catch {}
   }, [id, e, hostSection, tab]);
+  useEffect(()=>{if(e)window.dispatchEvent(new CustomEvent(EVENT_PRESENCE_SIGNAL,{detail:{id:e.id,phase:e.phase,revealed:e.revealed,revision:e.revision}}));},[e?.id,e?.phase,e?.revealed]);
+  useEffect(()=>{
+    if(!e)return;
+    const resume=(event:Event)=>{if((event as CustomEvent).detail?.id!==id)return;event.preventDefault();const focus=hostFocus(e);if(e.admin){setHostSection(focus);setTab(e.revealed?"results":"host");}else{setTasterRound(focus==="edit"||focus==="icebreaker"?eventRounds(e)[0].id:focus);setIcebreakerSelected(focus==="icebreaker");setTab(e.phase==="complete"&&e.revealed?"results":"taste");}window.scrollTo({top:0,behavior:"smooth"});};
+    window.addEventListener(EVENT_RESUME_SIGNAL,resume);return()=>window.removeEventListener(EVENT_RESUME_SIGNAL,resume);
+  },[e,id]);
   const hasOpenFlight = !!e?.groups.some((g) => g.status === "open") || (!!e?.icebreaker && e.icebreaker.status !== "revealed");
   useEffect(() => {
     if (e?.phase === "complete" && e.revealed) return;

@@ -1,3 +1,4 @@
+import ActiveEventBanner from "@/app/components/ActiveEventBanner";
 import LoadingLink from "@/app/components/LoadingLink";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -32,6 +33,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <a href="/#sign-in">Sign up / Sign in</a>
           </nav>
         </header>
+        <ActiveEventBanner />
         {children}
         <footer>
           BLINDCAP
