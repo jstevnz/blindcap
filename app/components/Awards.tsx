@@ -1,3 +1,4 @@
+import {seriesAwardArtwork} from "@/lib/award-art";
 import AwardIcon from "./AwardIcon";
 import FinalScore from "./FinalScore";
 import ResultPerson from "./ResultPerson";
@@ -6,9 +7,11 @@ export default function Awards({
   results,
   owner,
   label,
+  seriesId,
   winnerAward = "Yorktown Tumbler",
   swillAward = "Swill Award",
 }: {
+  seriesId?: string|null;
   winnerAward?: string;
   swillAward?: string;
   results: Result[];
@@ -24,16 +27,16 @@ export default function Awards({
     <div className="award-grid">
       <section className="award winner">
         <p className="eyebrow">THE CHAMPION</p>
-        <span className="award-mark"><AwardIcon kind="winner" /></span>
-        <p className="award-title">{winnerAward}</p>
+        <span className="award-mark"><AwardIcon kind="winner" seriesId={seriesId} variant="detailed" /></span>
+        {!seriesAwardArtwork("winner",seriesId)&&<p className="award-title">{winnerAward}</p>}
         <h2>{label(winner.bottleId)}</h2>
         {winnerOwner && <ResultPerson {...winnerOwner} name={winnerOwner.fullName ?? winnerOwner.name} />}
         <p>First place</p><FinalScore result={winner} modern={!!winner.scoreBand} />
       </section>
       <section className="award swill">
         <p className="eyebrow">LAST PLACE</p>
-        <span className="award-mark"><AwardIcon kind="swill" /></span>
-        <p className="award-title">{swillAward}</p>
+        <span className="award-mark"><AwardIcon kind="swill" seriesId={seriesId} variant="detailed" /></span>
+        {!seriesAwardArtwork("swill",seriesId)&&<p className="award-title">{swillAward}</p>}
         <h2>{label(loser.bottleId)}</h2>
         {loserOwner && <ResultPerson {...loserOwner} name={loserOwner.fullName ?? loserOwner.name} />}
         <p>A bottle to remember. For other reasons.</p>

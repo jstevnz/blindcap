@@ -16,5 +16,5 @@ test('historical recap with no ballots, proof or host invents neither preference
  const draft=recapDraft({...model,hostName:'',prior:[],anomalies:[],entries:[{name:'A',bottle:'A',place:1},{name:'B',bottle:'B',place:2}]});assert.match(draft.message,/our host/);assert.doesNotMatch(draft.message,/proof|split the table|Earlier editions/);
 });
 test('backend and frontend produce identical recap content',async()=>{
- const {readFile}=await import('node:fs/promises');const client=await readFile('lib/post-event-recap.ts','utf8'),edge=await readFile('supabase/functions/bourbon-api/post-event-recap-shared.ts','utf8');assert.equal(edge.replaceAll('./series-insights.ts','./series-insights').replaceAll('./email-presentation.ts','./email-presentation'),client);
+ const {readFile}=await import('node:fs/promises');const client=await readFile('lib/post-event-recap.ts','utf8'),edge=await readFile('supabase/functions/bourbon-api/post-event-recap-shared.ts','utf8');assert.equal(edge.replaceAll('./award-art.ts','./award-art').replaceAll('./series-insights.ts','./series-insights').replaceAll('./email-presentation.ts','./email-presentation'),client);
 });

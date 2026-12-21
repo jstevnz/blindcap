@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" fill="none">
+ <title>The Yorktown Tumbler</title>
+ <desc>A detailed illustration of the Yorktown Bourbon Night trophy: a glass of bourbon above a silver nameplate and stepped black base.</desc>
+ <defs>
+  <linearGradient id="silver" x1="74" y1="184" x2="245" y2="368" gradientUnits="userSpaceOnUse"><stop stop-color="#eef0e9"/><stop offset=".45" stop-color="#cdd4cb"/><stop offset="1" stop-color="#e5e9df"/></linearGradient>
+  <linearGradient id="bourbon" x1="119" y1="107" x2="197" y2="176" gradientUnits="userSpaceOnUse"><stop stop-color="#cd9447"/><stop offset=".6" stop-color="#b1722c"/><stop offset="1" stop-color="#88501e"/></linearGradient>
+  <linearGradient id="glass" x1="108" y1="72" x2="212" y2="72" gradientUnits="userSpaceOnUse"><stop stop-color="#e4eee5" stop-opacity=".7"/><stop offset=".45" stop-color="#f9fcf6" stop-opacity=".16"/><stop offset="1" stop-color="#d7e5d9" stop-opacity=".65"/></linearGradient>
+ </defs>
+ <path d="M108 20 116 171Q160 187 204 171L212 20" fill="url(#glass)" stroke="#496358" stroke-width="3.2" stroke-linejoin="round"/>
+ <path d="M112.8 104Q160 117 207.2 104L202 169Q160 183 118 169Z" fill="url(#bourbon)"/>
+ <path d="M113 104Q160 117 207 104" stroke="#8d5b27" stroke-width="2"/>
+ <ellipse cx="160" cy="20" rx="52" ry="12" fill="#f5f9f0" fill-opacity=".4" stroke="#496358" stroke-width="3.2"/>
+ <ellipse cx="160" cy="20" rx="45" ry="7.5" stroke="#c6d8c8" stroke-width="1.5"/>
+ <path d="m118 37 5 115M202 38l-3 73" stroke="#fffdf8" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+ <path d="M128 163q32 8 64 0" stroke="#fffdf8" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+ <path d="M65 173h190v103H65z" fill="#1d3329" stroke="#11271d" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M69 177h182" stroke="#546457" stroke-width="2"/>
+ <path d="M75 184h170v80H75z" fill="url(#silver)" stroke="#8a998b" stroke-width="2"/>
+ <path d="M80 189h160v70H80z" stroke="#2e4839" stroke-width="1.5"/>
+ <g fill="#213a2c" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700">
+  <text x="160" y="208" font-size="15" letter-spacing="1">THE</text>
+  <text x="160" y="231" font-size="22" letter-spacing=".2">YORKTOWN</text>
+  <text x="160" y="252" font-size="20" letter-spacing=".7">TUMBLER</text>
+ </g>
+ <path d="M42 276h236l20 14H22z" fill="#3d5143" stroke="#152e22" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M22 290h276v88H22z" fill="#1c3227" stroke="#11271d" stroke-width="3"/>
+ <path d="M33 300h254v67H33z" fill="url(#silver)" stroke="#839486" stroke-width="2"/>
+ <path d="M49 314h105M49 325h128M49 336h94M49 347h142" stroke="#839588" stroke-width="2.5" stroke-linecap="round"/>
+ <g fill="#344d3d"><circle cx="40" cy="307" r="2.5"/><circle cx="280" cy="307" r="2.5"/><circle cx="40" cy="360" r="2.5"/><circle cx="280" cy="360" r="2.5"/></g>
+ <path d="M13 378h294l6 11H7z" fill="#182d22" stroke="#11271d" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M14 381h292" stroke="#4b6050" stroke-width="1.5"/>
+</svg>

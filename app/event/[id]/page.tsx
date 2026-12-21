@@ -763,6 +763,7 @@ export default function EventPage({
                 </section>
               )}
               <Awards
+                seriesId={e.series?.id}
                 results={e.results}
                 owner={ownerForBottle}
                 label={bid => {

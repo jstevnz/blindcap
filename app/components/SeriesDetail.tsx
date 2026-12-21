@@ -176,7 +176,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
         <SeriesSummary title={detail.title} editions={detail.editions}/>
         <nav className="series-dashboard-nav" aria-label="Series sections"><a href="#series-years">Through the years</a><a href="#series-insights">Series stats</a><a href="#series-leaderboard">Leaderboard</a>{hasAdmin&&<button className="secondary" type="button" onClick={openAdmin}>Admin & editing</button>}</nav>
         {activeEditions.length>0&&<div className="series-active-events">{activeEditions.map(edition=>{const resume=seriesEventReturn(edition);return <section className="series-card series-active-event" key={edition.id} aria-label={`Active event: ${edition.eventTitle}`}><p className="eyebrow">● Active event · {edition.year}</p><h2>{edition.eventTitle}</h2><p>{resume.status}. Pick up where you left off.</p><a className="button" href={resume.href}>{resume.action} →</a></section>;})}</div>}
-        <div className="series-dashboard-grid"><LatestSeriesHonors editions={detail.editions} winnerAward={detail.winnerAward} swillAward={detail.swillAward}/>
+        <div className="series-dashboard-grid"><LatestSeriesHonors seriesId={detail.id} editions={detail.editions} winnerAward={detail.winnerAward} swillAward={detail.swillAward}/>
           <section className="series-card" id="series-leaderboard">
             <p className="eyebrow">THE LONG GAME</p><h2>The running leaderboard</h2>
             <p>
@@ -245,7 +245,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
                   )}
                   {edition.publishedRecap && <PublishedRecap recap={edition.publishedRecap} title={`${detail.title} ${edition.year}`} />}
                   {edition.entries ? (
-                    <><YearHonors entries={edition.entries} winnerAward={detail.winnerAward} swillAward={detail.swillAward}/><details className="series-year-results" open={selectedYear!=="all"}><summary>Final standings · {edition.entries.length} bottles</summary><div className="table-scroll">
+                    <><YearHonors seriesId={detail.id} entries={edition.entries} winnerAward={detail.winnerAward} swillAward={detail.swillAward}/><details className="series-year-results" open={selectedYear!=="all"}><summary>Final standings · {edition.entries.length} bottles</summary><div className="table-scroll">
                       <table>
                         <thead>
                           <tr>

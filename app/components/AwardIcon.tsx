@@ -1,4 +1,7 @@
-export default function AwardIcon({ kind }: {kind:"winner"|"swill"|"pepsi-miss"}) {
+import {seriesAwardArtwork,type AwardArtworkVariant} from "@/lib/award-art";
+export default function AwardIcon({kind,seriesId,variant="compact"}:{kind:"winner"|"swill"|"pepsi-miss";seriesId?:string|null;variant?:AwardArtworkVariant}) {
+  const artwork=kind==="winner"||kind==="swill"?seriesAwardArtwork(kind,seriesId,variant):null;
+  if(artwork)return <img className={`cabinet-icon yorktown-award-icon yorktown-${kind==="winner"?"tumbler":"swill"}-icon${variant==="detailed"?" yorktown-award-detailed":""}`} src={artwork.svg} alt={artwork.alt} width={variant==="detailed"?320:96} height={variant==="detailed"?400:112} decoding="async"/>;
   if(kind === "pepsi-miss")return <svg className="cabinet-icon" viewBox="0 0 80 80" role="img" aria-label="Pepsi can crossed out with a red circle and slash">
     <rect x="23" y="12" width="34" height="57" rx="7" fill="#1455a0" stroke="#123b6d" strokeWidth="2" />
     <ellipse cx="40" cy="13" rx="16" ry="4" fill="#c9d1db" stroke="#66798e" strokeWidth="2" />

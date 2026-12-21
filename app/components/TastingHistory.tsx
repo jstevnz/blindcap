@@ -73,7 +73,7 @@ export default function TastingHistory() {
             {h.own?<p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>:<p className="fine">{h.host?"You hosted this event and did not taste. This is the event summary.":"You did not participate in this year. These are the series results."}</p>}
             {h.own?.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}
             {h.publishedRecap&&<PublishedRecap recap={h.publishedRecap} title={`${h.title} ${h.year}`} />}
-            <HistoryStandings entries={h.entries.map(e=>({...e,id:e.personId,mine:!!e.personId&&e.personId===h.own?.personId}))} winnerAward={h.winnerAward} swillAward={h.swillAward}/>
+            <HistoryStandings seriesId={h.seriesId} entries={h.entries.map(e=>({...e,id:e.personId,mine:!!e.personId&&e.personId===h.own?.personId}))} winnerAward={h.winnerAward} swillAward={h.swillAward}/>
             {h.eventId&&h.canOpen&&<p><a href={`/event/${h.eventId}`}>Open event reveal →</a></p>}
           </details>)}
         </section>)}
