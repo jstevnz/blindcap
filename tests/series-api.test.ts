@@ -358,13 +358,24 @@ test("standalone revealed events award the winner and last-place profiles exactl
 });
 
 test('planned year details prefill authorized creation, allow overrides and do not carry into other years',async()=>{
- const {db,tables}=fixture(),planned={date:'2026-12-27',location:'4405 Yorktown Dr., McDonald, PA 15057'};
+ const {db,tables}=fixture(),planned={date:'2026-12-27',location:'4405 Yorktown Dr., McDonald, PA 15057',dropOffBefore:'2026-12-24',bourbonOnly:true};
  tables.bourbon_series[0].planned_editions={'2026':planned};
  const manager:any=await seriesAction({operation:'list'},db,actor('host'));assert.deepEqual(manager.series[0].plannedEditions,{'2026':planned});
  const invited:any=await seriesAction({operation:'list'},db,actor('invited'));assert.equal(invited.series[0].plannedEditions,undefined);
  const created:any[]=[];(db as any).rpc=async(name:string,args:any)=>{if(name==='bourbon_create_edition')created.push(args.p_event);return {data:true,error:null};};
  await seriesAction({operation:'create-edition',seriesId:'series',year:2026},db,actor('host'));assert.deepEqual(created[0].eventDetails,planned);
  await seriesAction({operation:'create-edition',seriesId:'series',year:2027},db,actor('host'));assert.deepEqual(created[1].eventDetails,{});
- await seriesAction({operation:'create-edition',seriesId:'series',year:2026,eventDetails:{date:'',location:''}},db,actor('host'));assert.deepEqual(created[2].eventDetails,{});
- await assert.rejects(seriesAction({operation:'create-edition',seriesId:'series',year:2026,eventDetails:{date:'2026-02-30'}},db,actor('host')),/valid event date/);assert.equal(created.length,3);
+ await seriesAction({operation:'create-edition',seriesId:'series',year:2026,eventDetails:{date:'',location:'',dropOffBefore:'',bourbonOnly:false}},db,actor('host'));assert.deepEqual(created[2].eventDetails,{});
+ await seriesAction({operation:'create-edition',seriesId:'series',year:2026,eventDetails:{date:planned.date,location:planned.location}},db,actor('host'));assert.deepEqual(created[3].eventDetails,planned);
+ await assert.rejects(seriesAction({operation:'create-edition',seriesId:'series',year:2026,eventDetails:{date:'2026-02-30'}},db,actor('host')),/valid event date/);assert.equal(created.length,4);
+});
+
+test('series origin stories are visible only through authorized series access and editable only by series managers',async()=>{
+ const {db,tables}=fixture();tables.bourbon_series[0].origin_story='It began with a blind wine tasting.';
+ const visible:any=await seriesAction({operation:'detail',seriesId:'series'},db,actor('invited'));assert.equal(visible.originStory,'It began with a blind wine tasting.');
+ await assert.rejects(seriesAction({operation:'detail',seriesId:'series'},db,actor('outsider')),/not invited/);
+ await assert.rejects(seriesAction({operation:'save-origin-story',seriesId:'series',originStory:'Changed'},db,actor('invited')),/Only the series creator/);
+ await seriesAction({operation:'save-origin-story',seriesId:'series',originStory:'  Updated story.  '},db,actor('host'));assert.equal(tables.bourbon_series[0].origin_story,'Updated story.');
+ for(const originStory of [null,{},'x'.repeat(4001),'bad\0text'])await assert.rejects(seriesAction({operation:'save-origin-story',seriesId:'series',originStory},db,actor('host')),/4,000/);
+ await seriesAction({operation:'save-origin-story',seriesId:'series',originStory:''},db,actor('owner'));assert.equal(tables.bourbon_series[0].origin_story,'');
 });

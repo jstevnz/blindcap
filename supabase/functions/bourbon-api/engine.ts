@@ -1,4 +1,4 @@
-import {eventDetails} from "./event-details.ts";
+import {bottleEligible,eventDetails} from "./event-details.ts";
 import {tastingHasStarted,type PreparationProgress} from "./preparation-progress.ts";
 import {roundTiming} from "./round-timing.ts";
 import {eventNames} from "./names.ts";
@@ -20,6 +20,7 @@ export type Participant = {
   accountId?: string;
 };
 export type Bottle = {
+  bourbonConfirmed?:boolean;
   id: string;
   number: number;
   distillery?: string;
@@ -456,7 +457,7 @@ export function preparePours(e: Event) {
     const used=new Set(Object.values(e.preparedCupNumbers));
     for(const bottle of e.bottles)if(!e.preparedCupNumbers[bottle.id]){let cup=1;while(used.has(cup))cup++;e.preparedCupNumbers[bottle.id]=cup;used.add(cup);}
   }
-  const ready=e.participants.length===count&&e.bottles.length===count&&e.participants.every(p=>e.bottles.some(b=>b.ownerId===p.id&&b.name&&b.distillery&&b.proof));
+  const ready=e.participants.length===count&&e.bottles.length===count&&e.participants.every(p=>e.bottles.some(b=>b.ownerId===p.id&&b.name&&b.distillery&&b.proof&&bottleEligible(e.eventDetails,b)));
   if(!ready){const changed=e.groups.length>0;e.groups=[];return changed;}
   const existing=e.groups.flatMap(g=>g.bottleIds);
   if(existing.length===count&&new Set(existing).size===count&&e.bottles.every(b=>existing.includes(b.id)))return false;
@@ -486,7 +487,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
     assert(seat&&(admin||!c.participantId||c.participantId===seat.id),"You can confirm only your own bottle drop-off.");
     assert(c.confirmed===true&&typeof c.delivered==="boolean","Confirm whether the bottle has physically been delivered.");
     const bottle=e.bottles.find(b=>b.ownerId===seat.id);
-    assert(bottle?.name&&bottle.distillery&&bottle.proof,"Submit your bottle name, distillery and proof first.");
+    assert(bottle?.name&&bottle.distillery&&bottle.proof&&bottleEligible(e.eventDetails,bottle),"Submit your bottle name, distillery and proof first.");
     if(c.delivered)seat.bottleDroppedOffAt??=new Date().toISOString();else delete seat.bottleDroppedOffAt;
     e.revision++;return e;
   }
@@ -496,10 +497,11 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
     assert(seat && (admin||!c.participantId||c.participantId===seat.id),"You can edit only your own bottle.");
     const name=String(c.name??"").trim(),distillery=String(c.distillery??"").trim(),proof=Number(c.proof);
     assert(name.length>0&&name.length<=150&&distillery.length>0&&distillery.length<=150&&Number.isFinite(proof)&&proof>0&&proof<=200,"Enter bottle name, distillery and proof (greater than 0 and no more than 200).");
+    assert(!e.eventDetails?.bourbonOnly||c.bourbonConfirmed===true,"Confirm that your bottle is bourbon. Rye whiskey and other whiskey styles are not eligible for this event.");
     const previous=e.bottles.find(b=>b.ownerId===seat.id);
     if(previous&&(previous.name!==name||previous.distillery!==distillery||previous.proof!==proof))delete seat.bottleDroppedOffAt;
     e.bottles=e.bottles.filter(b=>b.ownerId!==seat.id);
-    e.bottles.push({id:previous?.id??randomUUID(),ownerId:seat.id,number:(seat.slot??e.participants.indexOf(seat))+1,name,distillery,proof});
+    e.bottles.push({id:previous?.id??randomUUID(),ownerId:seat.id,number:(seat.slot??e.participants.indexOf(seat))+1,name,distillery,proof,...(e.eventDetails?.bourbonOnly?{bourbonConfirmed:true}:{})});
     preparePours(e);e.revision++;return e;
   }
 
@@ -571,9 +573,12 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
   } else {
     assert(admin, "Only the event admin can do that.");
     switch (c.type) {
-      case "event-details":
-        e.eventDetails=eventDetails(c.eventDetails);
+      case "event-details": {
+        const details=eventDetails(c.eventDetails);
+        assert(!tastingHasStarted(e)||!!details.bourbonOnly===!!e.eventDetails?.bourbonOnly,"Bottle eligibility locks when tasting begins.");
+        e.eventDetails=details;
         break;
+      }
       case "roster-adjust": {
         assert(e.workflowVersion===2&&rosterCanChange(e),"Withdrawals and replacements lock once the Ice Breaker or any tasting round starts.");
         assert(c.confirmed===true,"Confirm the participants and bottles being removed.");
@@ -702,7 +707,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           e.phase === "setup" && e.bottles.length === count,
           `Save all ${count} tasters and bottles first.`,
         );
-        if(e.workflowVersion===2)assert(e.rosterInvited&&e.participants.length===count&&e.participants.every(p=>p.accountId)&&e.bottles.every(b=>b.name&&b.distillery&&b.proof),"Every participant must join and complete their bottle before preparation.");
+        if(e.workflowVersion===2)assert(e.rosterInvited&&e.participants.length===count&&e.participants.every(p=>p.accountId)&&e.bottles.every(b=>b.name&&b.distillery&&b.proof&&bottleEligible(e.eventDetails,b)),"Every participant must join and complete their bottle before preparation.");
         if(e.workflowVersion===2)assert(e.participants.every(p=>!!p.bottleDroppedOffAt),"Every participant must confirm bottle drop-off before the event starts.");
         if(!e.groups.length){
         const plan = tournamentPlan(count, e.scoringVersion),
@@ -854,7 +859,7 @@ export function snapshot(e: Event, a: Actor) {
     withdrawnPours:admin?(e.rosterChanges??[]).flatMap(change=>change.removed).filter(row=>row.cup!==undefined):[],
     rosterCupNumbers:admin?Object.fromEntries(e.bottles.flatMap(b=>{const cup=e.groups.find(g=>g.cupNumbers?.[b.id])?.cupNumbers?.[b.id]??e.preparedCupNumbers?.[b.id];return cup===undefined?[]:[[b.ownerId,cup]];})):undefined,
     resultPeople: {} as Record<string, { name: string; fullName?: string; avatarUrl: string | null }>,
-    ownBottle:e.workflowVersion===2&&ownBottle?{name:ownBottle.name,distillery:ownBottle.distillery??"",proof:ownBottle.proof??null}:null,
+    ownBottle:e.workflowVersion===2&&ownBottle?{name:ownBottle.name,bourbonConfirmed:ownBottle.bourbonConfirmed,distillery:ownBottle.distillery??"",proof:ownBottle.proof??null}:null,
     series: null as {id:string;title:string;year:number;logoUrl?:string|null;winnerAward:string;swillAward:string}|null,
     title: e.title,
     eventDetails:e.eventDetails,

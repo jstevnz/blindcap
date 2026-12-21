@@ -64,7 +64,7 @@ export default function ParticipantEnrollment({
       setEmailBusy(false);
     }
   }
-  const complete = e.bottles.filter(
+  const complete = e.preparationProgress?.submitted ?? e.bottles.filter(
       (b) => "name" in b && b.name && b.distillery && b.proof,
     ).length,
     confirmed = e.enrollmentProgress?.confirmed ?? 0;
@@ -134,11 +134,13 @@ export default function ParticipantEnrollment({
                 {e.phase === "setup" ||
                 e.groups.every((g) => g.status === "waiting") ? (
                   <BottleEntryForm
+                    bourbonOnly={e.eventDetails?.bourbonOnly}
                     key={b && "name" in b ? `${b.name}:${b.proof}` : p.id}
                     initial={
                       b && "name" in b
                         ? {
                             name: b.name,
+                            bourbonConfirmed:b.bourbonConfirmed,
                             distillery: b.distillery ?? "",
                             proof: b.proof ?? "",
                           }

@@ -467,7 +467,7 @@ Deno.serve(async (req: Request) => {
         ...view,
         resultPeople: people,
         preparationProgress:event.workflowVersion===2?preparationProgress(event,memberInvites??[],people):null,
-        enrollmentProgress:event.workflowVersion===2?{confirmed:(memberInvites??[]).filter(i=>i.status==="accepted").length,complete:event.bottles.filter(b=>b.name&&b.distillery&&b.proof).length}:null,
+        enrollmentProgress:event.workflowVersion===2?{confirmed:(memberInvites??[]).filter(i=>i.status==="accepted").length,complete:preparationProgress(event,memberInvites??[],people).submitted}:null,
         series:series ? {id:series.id,title:series.title,year:edition!.year,logoUrl:await seriesLogoUrl(db,series.logo_path),winnerAward:series.winner_award,swillAward:series.swill_award} : null,
         memberInvitations:
           isEventAdmin(event,a)

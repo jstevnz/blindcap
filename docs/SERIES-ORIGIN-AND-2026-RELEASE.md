@@ -1,0 +1,9 @@
+# Series origin and 2026 bottle instructions
+
+Adds a shared Event history section using the series navigation and card styling, with an editable plain-text origin story under Admin & editing. Existing series authorization protects reading and editing. Stored text is rendered safely, limited to 4,000 characters and optional for other series. Yorktown's paragraph comes from the supplied letter.
+
+Yorktown 2026 planned defaults retain December 27 and the supplied address, and add dropOffBefore 2026-12-24 (exclusive; before Christmas Eve) and bourbonOnly true. These are per-edition instructions, not global changes. Creation forms prefill them; event pages, welcome pages and invitation emails show them. Hosts can adjust them before tasting. The bottle form requires an explicit bourbon confirmation for restricted events, and the backend validates that acknowledgment for both participant and host entry. Eligibility confirmation contributes to preparation readiness. It is not automated label verification. The deadline is a reminder and does not prevent late submissions or host corrections. Eligibility cannot change after tasting begins.
+
+Old creation forms inherit newly added planned fields until the new website loads; current forms explicitly send unchecked/blank values when clearing rules. Historical editions, scores, round format, cup assignments and awards are unchanged. No invitations were sent during implementation.
+
+Validation: 336 tests, both type checks and production build. Covers origin reading/edit permissions and safe rendering, private series defaults, year isolation, clearing/overrides, participant and host bottle acknowledgment, event instructions in invitation email/welcome data, and unchanged unrestricted submissions. Fixes a flaky privacy assertion that mistook the digits 137 within a random UUID for a leaked proof value; it now checks the actual proof key/value.

@@ -1,4 +1,5 @@
 "use client";
+import {eventDetailsFromForm} from "@/lib/event-details";
 import {EventDetailsFields} from "./EventDetails";
 import type {EventDetails} from "@/lib/event-details";
 import { useState } from "react";
@@ -13,7 +14,7 @@ export default function CreateEvent({series}:{series:EventSeries[]}) {
   const [kind,setKind]=useState("once"),[title,setTitle]=useState(""),[seriesId,setSeriesId]=useState(""),[year,setYear]=useState(new Date().getFullYear()),[count,setCount]=useState(12),[winner,setWinner]=useState("Yorktown Tumbler"),[swill,setSwill]=useState("Swill Award"),[logo,setLogo]=useState<File|null>(null),[created,setCreated]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const plan=tournamentPlan(count, 2);
   return <section className="panel"><a href="/events">← Events</a><h1>Create an Event.</h1><p>Name your event and choose whether it stands alone or belongs to a recurring series. You’ll select participants next.</p>
-    <form onSubmit={async e=>{e.preventDefault();const fields=new FormData(e.currentTarget),eventType=fields.get("eventType"),eventDetails={date:String(fields.get("eventDate")??""),location:String(fields.get("eventLocation")??"")};setBusy(true);setError("");try{
+    <form onSubmit={async e=>{e.preventDefault();const fields=new FormData(e.currentTarget),eventType=fields.get("eventType"),eventDetails=eventDetailsFromForm(fields);setBusy(true);setError("");try{
       let id=seriesId;
       if(kind==="new") {
         const prepared=logo?await prepareSeriesLogo(logo):null;

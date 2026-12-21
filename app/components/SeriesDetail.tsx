@@ -1,5 +1,7 @@
 "use client";
+import {eventDetailsFromForm} from "@/lib/event-details";
 import {activeSeriesEditions,seriesEventReturn} from "@/lib/series-navigation";
+import SeriesStory from "./SeriesStory";
 import NightNotes from "./NightNotes";
 import PublishedRecap, {type PublishedRecapData} from "./PublishedRecap";
 import PostEventRecap from "./PostEventRecap";
@@ -48,6 +50,7 @@ type Edition = {
   entries: Entry[] | null;
 };
 type Series = {
+  originStory?:string;
   plannedEditions?:Record<string,import("@/lib/event-details").EventDetails>;
   logoUrl?: string | null;
   id: string;
@@ -180,7 +183,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
       {notice&&<p role="status" className="notice">{notice}</p>}
       {!detail?<BlindcapLoading label="Loading series…"/>:<>
         <SeriesSummary title={detail.title} editions={detail.editions}/>
-        <nav className="series-dashboard-nav" aria-label="Series sections"><a href="#series-years">Through the years</a><a href="#series-insights">Series stats</a><a href="#series-leaderboard">Leaderboard</a>{hasAdmin&&<button className="secondary" type="button" onClick={openAdmin}>Admin & editing</button>}</nav>
+        <nav className="series-dashboard-nav" aria-label="Series sections"><a href="#series-years">Through the years</a><a href="#series-insights">Series stats</a><a href="#series-leaderboard">Leaderboard</a>{detail.originStory?.trim()&&<a href="#series-event-history">Event history</a>}{hasAdmin&&<button className="secondary" type="button" onClick={openAdmin}>Admin & editing</button>}</nav>
         {activeEditions.length>0&&<div className="series-active-events">{activeEditions.map(edition=>{const resume=seriesEventReturn(edition);return <section className="series-card series-active-event" key={edition.id} aria-label={`Active event: ${edition.eventTitle}`}><p className="eyebrow">● Active event · {edition.year}</p><h2>{edition.eventTitle}</h2><p>{resume.status}. Pick up where you left off.</p><a className="button" href={resume.href}>{resume.action} →</a></section>;})}</div>}
         <div className="series-dashboard-grid"><LatestSeriesHonors seriesId={detail.id} editions={detail.editions} winnerAward={detail.winnerAward} swillAward={detail.swillAward}/>
           <section className="series-card" id="series-leaderboard">
@@ -210,6 +213,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
             )}
           </section>
         </div>
+        <SeriesStory story={detail.originStory}/>
         <div id="series-insights"><SeriesInsights editions={detail.editions} seriesName={detail.title}/></div>
           <section className="series-years" id="series-years">
             <div className="series-section-heading"><div><p className="eyebrow">YOUR COLLECTION OF NIGHTS</p><h2>Through the years</h2><p>Open a year for its bottles, final standings and shared recap.</p></div>
@@ -296,6 +300,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
             {detail.canManage&&!adminEdition.eventId&&<button className="secondary" onClick={()=>editHistory(adminEdition)}>Edit historical record</button>}
             {adminEdition.canDelete&&<button className="secondary danger-outline" type="button" disabled={busy} onClick={()=>removeEdition(adminEdition)}>Delete {adminEdition.year} event</button>}
           </div></section>}
+          {detail.canManage&&<details className="series-admin-tool"><summary>Event history</summary><form onSubmit={event=>{event.preventDefault();const originStory=String(new FormData(event.currentTarget).get("originStory")??"");void run(async()=>{await api("save-origin-story",{originStory});await load();setNotice("Event history saved.");});}}><label>How it all started<textarea key={detail.originStory??""} name="originStory" defaultValue={detail.originStory??""} maxLength={4000} rows={7} disabled={busy} placeholder="Share the story behind this series…"/></label><p className="fine">Visible to members who have access to this series. Keep annual plans and tasting rules in their event pages. Leave blank to hide this section.</p><button disabled={busy}>Save event history</button></form></details>}
           {detail.canManage && (
             <details className="series-admin-tool"><summary>Series logo</summary><SeriesLogoEditor
               seriesId={detail.id}
@@ -348,7 +353,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
                     const selectedEventType = new FormData(e.currentTarget).get(
                       "eventType",
                     );
-                    const fields=new FormData(e.currentTarget),eventDetails={date:String(fields.get("eventDate")??""),location:String(fields.get("eventLocation")??"")};
+                    const fields=new FormData(e.currentTarget),eventDetails=eventDetailsFromForm(fields);
                     const blindConfirmed=fields.get("blindConfirmed")==="on";
                     run(async () => {
                       const r = await api("create-edition", {

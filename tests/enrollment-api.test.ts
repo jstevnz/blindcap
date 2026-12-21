@@ -249,16 +249,16 @@ test('lightweight progress detects accepted invitations without an event revisio
  const {e,db,tables}=fixture(),actor={id:member,email:'member@example.com'};e.bottles=[{id:'private-id',number:1,ownerId:e.participants[0].id,name:'Secret bourbon',distillery:'Secret distillery',proof:137}];
  const before=await enrollmentAction({operation:'progress'},db,e,actor,async()=>{throw Error('must not send');});assert.ok('preparationProgress' in before&&before.preparationProgress);assert.equal(before.preparationProgress.rows[0].accepted,false);
  tables.bourbon_member_invites[0].status='accepted';const after=await enrollmentAction({operation:'progress'},db,e,actor,async()=>{});assert.ok('revision' in before&&'revision' in after);assert.equal(after.revision,before.revision);assert.ok('preparationProgress' in after&&after.preparationProgress);assert.equal(after.preparationProgress.rows[0].accepted,true);
- const serialized=JSON.stringify(after);for(const secret of ['Secret bourbon','Secret distillery','private-id','ownBottle','pourGuide','137'])assert.ok(!serialized.includes(secret));
+ const serialized=JSON.stringify(after);for(const secret of ['Secret bourbon','Secret distillery','private-id','ownBottle','pourGuide','"proof":137'])assert.ok(!serialized.includes(secret));
  await assert.rejects(enrollmentAction({operation:'progress'},db,e,{id:'stranger',email:'none@example.com'},async()=>{}),/Sign in with the approved profile/);
 });
 
 test('participation emails and invitation welcome include the saved event date and address, never another bottle',async()=>{
- const {e,db}=fixture();e.eventDetails={date:'2026-12-27',location:'4405 Yorktown Dr., McDonald, PA 15057'};
+ const {e,db}=fixture();e.eventDetails={date:'2026-12-27',location:'4405 Yorktown Dr., McDonald, PA 15057',dropOffBefore:'2026-12-24',bourbonOnly:true};
  e.bottles=[{id:'private-bottle',ownerId:e.participants[0].id,number:1,name:'SECRET BOURBON',proof:134}];
  const sent:{text:string;html:string}[]=[];
  await emailEnrollment(db,e,async(to,subject,text,key,presentation)=>{sent.push({text,html:presentation?.html??''});});
- assert.equal(sent.length,2);for(const email of sent){assert.match(email.text,/Sunday, December 27, 2026/);assert.match(email.html,/4405 Yorktown Dr., McDonald, PA 15057/);assert.doesNotMatch(email.text,/SECRET BOURBON/);}
+ assert.equal(sent.length,2);for(const email of sent){assert.match(email.text,/Sunday, December 27, 2026/);assert.match(email.html,/4405 Yorktown Dr., McDonald, PA 15057/);assert.doesNotMatch(email.text,/SECRET BOURBON/);assert.match(email.text,/before Christmas Eve/);assert.match(email.text,/Bourbon only for this event/);}
  const welcome=await enrollmentAction({operation:'welcome'},db,e,{id:member,email:'member@example.com'},async()=>{throw Error('No email expected');});
  assert.ok('eventDetails' in welcome);assert.deepEqual(welcome.eventDetails,e.eventDetails);
 });

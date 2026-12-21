@@ -80,6 +80,7 @@ export async function seriesAction(
     logoUrl: await seriesLogoUrl(db, s.logo_path),
     id: s.id,
     title: s.title,
+    originStory:s.origin_story ?? "",
     eventType:requireEventType(s.event_type),
     winnerAward: s.winner_award,
     swillAward: s.swill_award,
@@ -256,6 +257,14 @@ export async function seriesAction(
     throw new Error(
       "Only the series creator or site owner can manage its history and editions.",
     );
+  if(input.operation === "save-origin-story") {
+    if(typeof input.originStory!=="string" || input.originStory.trim().length>4000 || /[\x00]/.test(input.originStory))throw new Error("Enter an event history of up to 4,000 characters, or leave it blank.");
+    let update=db.from("bourbon_series").update({origin_story:input.originStory.trim()}).eq("id",s.id);
+    if(!global)update=update.eq("owner_id",a.id);
+    const {data:saved,error:saveError}=await update.select("id").maybeSingle();check(saveError);
+    if(!saved)throw new Error("Series access changed. Refresh and try again.");
+    return {saved:true};
+  }
   if(input.operation === "save-icebreaker-history") {
     const target=await getProfile(db,String(input.profileId ?? ""));
     if(!target || target.status !== "active" || !isSteveBarth(profileName(target)))throw new Error("Choose Steve Barth’s approved profile.");
@@ -322,7 +331,7 @@ export async function seriesAction(
       `${s.title} ${year}`,
       Number(input.tasterCount ?? 12),
       type,
-      input.eventDetails ?? s.planned_editions?.[String(year)],
+      input.eventDetails===undefined ? s.planned_editions?.[String(year)] : input.eventDetails && typeof input.eventDetails==="object" && !Array.isArray(input.eventDetails) ? {...s.planned_editions?.[String(year)],...input.eventDetails} : input.eventDetails,
     );
     Object.assign(event,sealSeriesCreator(event,a.id,input.blindConfirmed,new Date().toISOString()));
     if(input.icebreaker === true)event.icebreaker=newIcebreaker();

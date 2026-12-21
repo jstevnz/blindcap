@@ -24,3 +24,11 @@ test('new series has useful empty states without imaginary awards or results',()
 });
 
 test('leaderboard shows average finish and participation without a rank number or composite rating',()=>{const html=renderToStaticMarkup(createElement(SeriesPage,{initialDetail:fixture(false)}));const section=html.split('id="series-leaderboard"')[1].split('id="series-insights"')[0];assert.match(section,/2.75/);assert.match(section,/1 year/);assert.doesNotMatch(section,/Series rating|<th>Rank<|<th>Rating<|How the series rating/);});
+
+test('series origin history uses the existing navigation and a readable shared card; editor stays admin-only',()=>{
+ const participant={...fixture(false),originStory:'Wine before bourbon.\n\nDo you like it? <script>bad()</script>'};
+ const html=renderToStaticMarkup(createElement(SeriesPage,{initialDetail:participant}));
+ assert.match(html,/<a href="#series-event-history">Event history<\/a>/);assert.match(html,/id="series-event-history"/);assert.match(html,/How it all started/);assert.match(html,/Wine before bourbon\.<\/p><p>/);assert.doesNotMatch(html,/<script>|Save event history/);assert.match(html,/&lt;script&gt;/);
+ const admin=renderToStaticMarkup(createElement(SeriesPage,{initialDetail:{...participant,canManage:true}}));assert.match(admin,/Save event history/);assert.match(admin,/maxlength="4000"/i);
+ const empty=renderToStaticMarkup(createElement(SeriesPage,{initialDetail:fixture(false)}));assert.doesNotMatch(empty,/href="#series-event-history"|id="series-event-history"/);
+});

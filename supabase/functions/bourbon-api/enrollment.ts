@@ -184,7 +184,7 @@ export async function enrollmentAction(
       canConfirmDropoff:rosterCanChange(e),
       bottleDroppedOffAt:invitation?.status==='accepted'?seat?.bottleDroppedOffAt??null:null,
       ownBottle: b
-        ? { name: b.name, distillery: b.distillery ?? "", proof: b.proof ?? "" }
+        ? { name: b.name, bourbonConfirmed:b.bourbonConfirmed, distillery: b.distillery ?? "", proof: b.proof ?? "" }
         : null,
       ready: e.phase !== "setup",
     };

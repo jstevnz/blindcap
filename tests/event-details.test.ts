@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {eventDetails,eventDateLabel,eventDetailsCopy} from '../lib/event-details';
+import {eventDetails,eventDateLabel,eventDetailsCopy,eventDetailsFromForm} from '../lib/event-details';
 import {createEvent,applyCommand,snapshot} from '../lib/engine';
 import EventDetails,{EventDetailsFields} from '../app/components/EventDetails';
 const host={id:'host',email:'host@example.test'},details={date:'2026-12-27',location:'4405 Yorktown Dr., McDonald, PA 15057'};
@@ -31,3 +31,17 @@ test('event details display safely on small screens and creation allows unknown 
  const escaped=renderToStaticMarkup(createElement(EventDetails,{details:{location:'<script>alert(1)</script>'}}));assert.doesNotMatch(escaped,/<script>/);assert.match(escaped,/&lt;script&gt;/);
 });
 test('frontend and backend event-detail validation remain identical',async()=>assert.equal(await readFile('lib/event-details.ts','utf8'),await readFile('supabase/functions/bourbon-api/event-details.ts','utf8')));
+
+
+test('year-specific bourbon eligibility requires acknowledgment for taster and host submissions, with no effect on unrestricted events',()=>{
+ const actor={id:'a',email:'a@example.test'},rules={...details,dropOffBefore:'2026-12-24',bourbonOnly:true};
+ let e=createEvent(host.id,'Yorktown 2026',2,'bourbon-tasting',rules);e.workflowVersion=2;
+ e=applyCommand(e,host,{type:'roster-save',seats:[{firstName:'A',lastName:'One',accountId:'11111111-1111-4111-8111-111111111111',email:actor.email},{firstName:'B',lastName:'Two',accountId:'22222222-2222-4222-8222-222222222222',email:'b@example.test'}]});
+ const seat=e.participants[0];const taster={...actor,guestParticipantId:seat.id};
+ for(const a of [host,taster])assert.throws(()=>applyCommand(e,a,{type:'bottle-entry',participantId:seat.id,name:'Rye whiskey',distillery:'Example',proof:100}),/Confirm that your bottle is bourbon/);
+ e=applyCommand(e,taster,{type:'bottle-entry',name:'Bourbon Whiskey',distillery:'Example',proof:100,bourbonConfirmed:true});assert.equal(e.bottles[0].bourbonConfirmed,true);
+ assert.equal(snapshot(e,taster).ownBottle?.bourbonConfirmed,true);
+ assert.match(eventDetailsCopy(rules),/before Christmas Eve \(Thursday, December 24, 2026\)/);assert.match(eventDetailsCopy(rules),/Bourbon Whiskey/);
+ const form=new FormData();form.set('dropOffBefore','2026-12-24');form.set('bourbonOnly','on');assert.equal(eventDetails(eventDetailsFromForm(form)).bourbonOnly,true);
+ const plain=applyCommand(e,host,{type:'event-details',eventDetails:details});assert.doesNotThrow(()=>applyCommand(plain,taster,{type:'bottle-entry',name:'Historical Rye',distillery:'Example',proof:100}));
+});

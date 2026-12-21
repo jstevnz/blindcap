@@ -1,4 +1,4 @@
-export type EventDetails={date?:string;location?:string};
+export type EventDetails={date?:string;location?:string;dropOffBefore?:string;bourbonOnly?:boolean};
 // Dates are calendar days, not timestamps; UTC formatting prevents a day shift on phones.
 export function eventDetails(value:unknown):EventDetails{
  if(value===undefined||value===null)return {};
@@ -16,7 +16,14 @@ export function eventDetails(value:unknown):EventDetails{
   if(location.length>300||/[\x00-\x1f\x7f]/.test(location))throw new Error('Enter a location of up to 300 characters on one line.');
   if(location)result.location=location;
  }
+ if(input.dropOffBefore!==undefined&&input.dropOffBefore!==null&&input.dropOffBefore!=='')result.dropOffBefore=eventDetails({date:input.dropOffBefore}).date;
+ if(input.bourbonOnly!==undefined&&typeof input.bourbonOnly!=='boolean')throw new Error('Choose whether this event requires bourbon only.');
+ if(input.bourbonOnly===true)result.bourbonOnly=true;
  return result;
 }
 export function eventDateLabel(date?:string){return date?new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z')):'To be announced';}
-export function eventDetailsCopy(details?:EventDetails){return `When: ${eventDateLabel(details?.date)}\nWhere: ${details?.location||'To be announced'}`;}
+export function dropOffDeadlineLabel(date:string){return date.slice(5)==='12-24'?`Christmas Eve (${eventDateLabel(date)})`:eventDateLabel(date);}
+export const bourbonOnlyCopy='Bourbon only for this event. Bring a bottle labeled Bourbon or Bourbon Whiskey; rye whiskey and other whiskey styles are not eligible.';
+export function eventDetailsCopy(details?:EventDetails){return [`When: ${eventDateLabel(details?.date)}`,`Where: ${details?.location||'To be announced'}`,...(details?.dropOffBefore?[`Bottle drop-off: before ${dropOffDeadlineLabel(details.dropOffBefore)}.`]:[]),...(details?.bourbonOnly?[bourbonOnlyCopy]:[])].join('\n');}
+export function eventDetailsFromForm(fields:FormData){return {date:String(fields.get('eventDate')??''),location:String(fields.get('eventLocation')??''),dropOffBefore:String(fields.get('dropOffBefore')??''),bourbonOnly:fields.get('bourbonOnly')==='on'};}
+export function bottleEligible(details:EventDetails|undefined,bottle:{bourbonConfirmed?:boolean}|null|undefined){return !details?.bourbonOnly||bottle?.bourbonConfirmed===true;}

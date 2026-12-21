@@ -1,5 +1,6 @@
 "use client";
 import {EVENT_PREPARATION_SIGNAL} from "@/lib/active-event-return";
+import {bottleEligible} from "@/lib/event-details";
 import {bottleDropOff} from "@/lib/bottle-drop-off";
 import EventDetails from "./EventDetails";
 import EventBrand from "./EventBrand";
@@ -28,7 +29,7 @@ export default function EventWelcome({id}:{id:string}){
  },{scope:id});
  useEffect(()=>{if(data?.accepted&&!data.canConfirmDropoff&&data.phase!=='setup')location.replace(`/event/${id}?resume=current`);},[data?.accepted,data?.canConfirmDropoff,data?.phase,id]);
  async function run(f:()=>Promise<void>){setBusy(true);mutation.current++;setError('');try{await f();await load();window.dispatchEvent(new Event(EVENT_PREPARATION_SIGNAL));}catch(e){setError((e as Error).message);await load().catch(()=>{});}finally{mutation.current++;setBusy(false);}}
- const bottleSubmitted=!!(data?.ownBottle?.name&&data.ownBottle.distillery&&data.ownBottle.proof),droppedOff=!!data?.bottleDroppedOffAt;
+ const bottleSubmitted=!!(data?.ownBottle?.name&&data.ownBottle.distillery&&data.ownBottle.proof&&bottleEligible(data.eventDetails,data.ownBottle)),droppedOff=!!data?.bottleDroppedOffAt;
  async function confirmDropoff(delivered:boolean){if(!data)return;if(!window.confirm(delivered?'Have you physically delivered this bottle, hidden in a bag with your name or initials on the bottle and bag?':'Mark this bottle as not dropped off yet?'))return;await run(async()=>{await request(`/api/events/${id}`,{type:'bottle-dropoff',revision:data.revision,delivered,confirmed:true});setNotice(delivered?'Bottle drop-off confirmed. You’re ready—wait for your host to start.':'Drop-off confirmation cleared. Confirm again once your bottle is delivered.');});}
  return <main className="event-main"><p className="eyebrow">WELCOME TO YOUR EVENT</p><EventBrand logoUrl={data?.logoUrl} title={data?.title??'Your event'} seriesId={data?.seriesId}/><h1>{data?.title??'Your invitation.'}</h1>
  {error&&<p className="error" role="alert">{error} <a href="/">Sign in or check your approval status →</a></p>}
@@ -41,7 +42,7 @@ export default function EventWelcome({id}:{id:string}){
   {data.accepted&&<>
    <section className="panel" id="submit-bottle"><p className="eyebrow">STEP 2 · YOUR BOTTLE</p><h2>{bottleSubmitted?'Bottle details saved':'The bottle you plan to bring'}</h2>
    {data.ownBottle&&<div className="submitted-bottle"><strong>{data.ownBottle.name}</strong><span>{data.ownBottle.distillery} · {data.ownBottle.proof} proof</span></div>}
-   {data.phase==='setup'&&(bottleSubmitted?<details><summary>Edit your bottle details</summary><p className="fine">Changing bottle details clears the drop-off confirmation so you can confirm the updated bottle has been delivered.</p><BottleEntryForm key={`${data.ownBottle?.name}:${data.ownBottle?.proof}`} initial={data.ownBottle} busy={busy} onSave={values=>run(async()=>{await request(`/api/events/${id}`,{type:'bottle-entry',revision:data.revision,...values});setNotice('Bottle details saved. Confirm drop-off below once the bottle is physically delivered.');})}/></details>:<BottleEntryForm initial={data.ownBottle} busy={busy} onSave={values=>run(async()=>{await request(`/api/events/${id}`,{type:'bottle-entry',revision:data.revision,...values});setNotice('Bottle details saved. Next, deliver your bottle and confirm drop-off below.');})}/>)}
+   {data.phase==='setup'&&(bottleSubmitted?<details><summary>Edit your bottle details</summary><p className="fine">Changing bottle details clears the drop-off confirmation so you can confirm the updated bottle has been delivered.</p><BottleEntryForm bourbonOnly={data.eventDetails?.bourbonOnly} key={`${data.ownBottle?.name}:${data.ownBottle?.proof}`} initial={data.ownBottle} busy={busy} onSave={values=>run(async()=>{await request(`/api/events/${id}`,{type:'bottle-entry',revision:data.revision,...values});setNotice('Bottle details saved. Confirm drop-off below once the bottle is physically delivered.');})}/></details>:<BottleEntryForm bourbonOnly={data.eventDetails?.bourbonOnly} initial={data.ownBottle} busy={busy} onSave={values=>run(async()=>{await request(`/api/events/${id}`,{type:'bottle-entry',revision:data.revision,...values});setNotice('Bottle details saved. Next, deliver your bottle and confirm drop-off below.');})}/>)}
    {data.phase!=='setup'&&<p className="fine">Ask the host if your bottle details need a last-minute correction.</p>}
    </section>
    <section className={`panel bottle-dropoff${droppedOff?' is-complete':''}`} id="bottle-drop-off"><p className="eyebrow">STEP 3 · PHYSICAL BOTTLE DELIVERY</p><h2>{droppedOff?'✓ Bottle drop-off confirmed':'Drop off your bottle, then confirm'}</h2><p>{bottleDropOff}</p>

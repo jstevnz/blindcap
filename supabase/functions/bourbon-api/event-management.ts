@@ -1,5 +1,6 @@
+import {bottleEligible} from './event-details.ts';
 import { isBlindLocked, canControlBlindAccess } from "./blind-access.ts";
-import { authorized, member, isEventAdmin, eventSize, rosterCanChange, type Actor, type Event } from "./engine.ts";
+import { authorized, member, isEventAdmin, eventSize, rosterCanChange, type Actor, type Event } from "./engine";
 type Membership = { status: string; role: string } | null;
 export function canDeleteEvent(
   ownerId: string,
@@ -20,7 +21,7 @@ export function eventSummary(
 ) {
   const seat=member(event,actor),ownBottle=event.bottles.find(b=>b.ownerId===seat?.id);
   return {
-    preparation:event.workflowVersion===2&&seat&&!isEventAdmin(event,actor)&&rosterCanChange(event)?{bottleSubmitted:!!(ownBottle?.name&&ownBottle.distillery&&ownBottle.proof),bottleDroppedOff:!!seat.bottleDroppedOffAt}:null,
+    preparation:event.workflowVersion===2&&seat&&!isEventAdmin(event,actor)&&rosterCanChange(event)?{bottleSubmitted:!!(ownBottle?.name&&ownBottle.distillery&&ownBottle.proof&&bottleEligible(event.eventDetails,ownBottle)),bottleDroppedOff:!!seat.bottleDroppedOffAt}:null,
     id: event.id,
     title: event.title,
     phase: event.phase,
