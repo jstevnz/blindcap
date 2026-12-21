@@ -1,5 +1,5 @@
 import { historicalProfileAction } from "./historical-profiles.ts";
-import type {EmailPresentation} from "./email-presentation.ts";
+import {emailPresentation,type EmailPresentation} from "./email-presentation.ts";
 import {profileName} from "./names.ts";
 import {linkReserved,notifyEnrollmentForUser} from "./enrollment.ts";
 import { seriesLogoUrl } from "./series-logos.ts";
@@ -71,7 +71,7 @@ export async function send(
       to: [to],
       subject,
       text,
-      ...(presentation ?? {}),
+      ...(presentation ?? emailPresentation(text,{title:subject})),
     }),
     signal: AbortSignal.timeout(15000),
   });

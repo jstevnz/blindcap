@@ -3,7 +3,7 @@ import {preparationProgress} from "./preparation-progress.ts";
 import {resultPeople} from "./photos.ts";
 import {invitationHistory} from "./invitation-history.ts";
 import {seriesInvitationCopy} from "./series-invitation.ts";
-import {bottleDropOff} from "./bottle-drop-off.ts";
+import {bottleDropOffEmail} from "./bottle-drop-off.ts";
 import {emailPresentation,type EmailPresentation} from "./email-presentation.ts";
 import {invitationBranding} from "./event-branding.ts";
 import {profileName} from "./names.ts";
@@ -71,7 +71,7 @@ export async function emailEnrollment(
       const link = p.accountId
         ? `https://blindcap.net/event/${e.id}/welcome`
         : "https://blindcap.net/register";
-      const text = `Hi ${p.firstName ?? p.name},\n\n${history ? seriesInvitationCopy(history,p.accountId) : `You’re invited to ${e.title}.`}\n\n${eventDetailsCopy(e.eventDetails)}\n\n${p.accountId ? "Open your welcome page, sign in with this email, accept your event invitation, then enter the bottle name, distillery and proof you plan to bring." : `Create your Blindcap profile using the email address that received this message. Verify your email and wait for the community owner to approve your profile. Your event seat is reserved; once approved, you’ll receive an event invitation. Already have a profile? Sign in with this email to find the reserved invitation.`}\n\n${link}\n\nBottle identities stay hidden from other tasters. Your host can help update a bottle before the event begins.\n\n${bottleDropOff}\n\nBlindcap`;
+      const text = `Hi ${p.firstName ?? p.name},\n\n${history ? seriesInvitationCopy(history,p.accountId) : `You’re invited to ${e.title}.`}\n\n${eventDetailsCopy(e.eventDetails)}\n\n${p.accountId ? "YOUR NEXT STEPS\n1. Open your welcome page and sign in with this email.\n2. Accept your event invitation.\n3. Enter the bottle name, distillery and proof you plan to bring." : `YOUR NEXT STEPS\n1. Create your Blindcap profile using the email address that received this message.\n2. Verify your email and wait for community approval.\n3. Your seat is reserved; once approved, you’ll receive your event invitation.\n\nAlready have a profile? Sign in with this email to find your reserved invitation.`}\n\n${link}\n\nBottle identities stay hidden from other tasters. Your host can help update a bottle before the event begins.\n\n${bottleDropOffEmail}\n\nBlindcap`;
       await deliver(
         p.email,
         `Your seat is reserved: ${e.title.replace(/[\r\n]/g, " ")}`,

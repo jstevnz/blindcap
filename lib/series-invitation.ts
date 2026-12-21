@@ -11,7 +11,7 @@ export function seriesInvitationCopy(history:InvitationHistory,profileId?:string
  const noRepeat=winners.length>=2&&winners.every((w,i)=>i===0||(!w.winner||!winners[i-1].winner?false:!!identity(w.winner)&&!!identity(winners[i-1].winner!)&&identity(w.winner)!==identity(winners[i-1].winner!)));
  const paragraphs=[`Your seat at ${history.title} ${history.year} is reserved. The invitation list is short. You’re on it.`];
  if(appearances.length){
-  paragraphs.push(`YOUR ${history.title.toUpperCase()} RECORD\n${appearances.length} recorded appearance${appearances.length===1?'':'s'} · Years: ${appearances.map(a=>a.year).join(', ')}${ranks.length?` · Average bottle finish: ${(ranks.reduce((a,b)=>a+b,0)/ranks.length).toFixed(1)}${ranks.length<appearances.length?` across ${ranks.length} ranked entries`:''}`:''}.`);
+  paragraphs.push(`YOUR ${history.title.toUpperCase()} RECORD\n- ${appearances.length} recorded appearance${appearances.length===1?'':'s'}\n- Years: ${appearances.map(a=>a.year).join(', ')}${ranks.length?`\n- Average bottle finish: ${(ranks.reduce((a,b)=>a+b,0)/ranks.length).toFixed(1)}${ranks.length<appearances.length?` across ${ranks.length} ranked entries`:''}`:''}.`);
   if(last){const place=Number(last.entry.place);const placement=Number.isInteger(place)&&place>0&&place<=last.size?` finished ${place===1?'1st':place===2?'2nd':place===3?'3rd':`${place}th`} of ${last.size}`:'';
    paragraphs.push(`In ${last.year}, your ${last.entry.bottle}${placement}.`);
    if(last.entry.award==='winner'||place===1)paragraphs.push(`Congratulations again on ${history.winnerAward}. ${noRepeat?'Nobody in our recorded history has won consecutive editions. You’ll need a strong submission to become the first.':'Your title defense awaits. The table will be coming for that trophy.'} No pressure.`);
@@ -24,7 +24,7 @@ export function seriesInvitationCopy(history:InvitationHistory,profileId?:string
  if(stats.winnerProof!==null)facts.push(`Winning bottles averaged ${stats.winnerProof.toFixed(1)} proof (${stats.winnerProofCount} recorded winning proofs).`);
  if(stats.mostSubmitted)facts.push(`Most-submitted distiller: ${stats.mostSubmitted.name}, with ${stats.mostSubmitted.count} entries.`);
  if(stats.mostSuccessful)facts.push(`Strongest average finish distiller: ${stats.mostSuccessful.name}, finishing ahead of ${stats.mostSuccessful.finish!.toFixed(1)}% of the field on average across ${stats.mostSuccessful.ranked} ranked entries.`);
- paragraphs.push(`YOUR SCOUTING REPORT\n${facts.join('\n')}\nHistorical patterns, not shopping instructions. A famous label won’t help once it’s hidden.`);
+ paragraphs.push(`YOUR SCOUTING REPORT\n${facts.map(fact=>'- '+fact).join('\n')}\nHistorical patterns, not shopping instructions. A famous label won’t help once it’s hidden.`);
  }
  paragraphs.push('BlindCap will guide the tasting, handle the scoring, and keep your bottle, results and awards with the series history. Your selections will help build your personal tasting profile over time.');
  return paragraphs.join('\n\n');

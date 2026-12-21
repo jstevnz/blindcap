@@ -1,1 +1,3 @@
 export const bottleDropOff = 'Drop off your bottle before the event, concealed in a brown bag or another opaque covering. Write your name or initials on both the bottle and the bag. Duplicate bottles are welcome—each will be included and tasted separately. After delivery, open your event in Blindcap and select “Confirm bottle drop-off”.';
+
+export const bottleDropOffEmail = 'BOTTLE DROP-OFF CHECKLIST\n- Conceal your bottle in a brown bag or another opaque covering.\n- Write your name or initials on both the bottle and the bag.\n- Duplicate bottles are welcome—each will be included and tasted separately.\n- After delivery, open your event in Blindcap and select “Confirm bottle drop-off”.';
