@@ -3,6 +3,8 @@ import {activeSeriesEditions,seriesEventReturn} from "@/lib/series-navigation";
 import NightNotes from "./NightNotes";
 import PublishedRecap, {type PublishedRecapData} from "./PublishedRecap";
 import PostEventRecap from "./PostEventRecap";
+import EventBrand from "./EventBrand";
+import {SeriesSummary,LatestSeriesHonors,YearHonors} from "./SeriesOverview";
 import SeriesInsights from "./SeriesInsights";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import {isSteveBarth} from "@/lib/icebreaker-awards";
@@ -67,8 +69,9 @@ const empty = (): Entry[] => [
   { name: "", bottle: "", award: "swill" },
 ];
 const currentYear = new Date().getFullYear();
-export default function SeriesPage() {
-  const [detail, setDetail] = useState<Detail | null>(null),
+export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
+  const [adminOpen,setAdminOpen]=useState(false),[adminYear,setAdminYear]=useState("");
+  const [detail, setDetail] = useState<Detail | null>(initialDetail??null),
     [year, setYear] = useState(currentYear),
     [count, setCount] = useState(12),
     [coordinator, setCoordinator] = useState<
@@ -157,79 +160,25 @@ export default function SeriesPage() {
     setEntries((rows) =>
       rows.map((r, j) => (i === j ? { ...r, [key]: value } : r)),
     );
+  const activeEditions=detail?activeSeriesEditions(detail.editions):[];
+  const adminEditions=detail?.editions.filter(e=>detail.canManage||e.canManageNotes||e.canRecap||e.canDelete)??[];
+  const adminEdition=adminEditions.find(e=>e.id===adminYear)??adminEditions.find(e=>String(e.year)===selectedYear)??[...adminEditions].sort((a,b)=>b.year-a.year)[0];
+  const hasAdmin=!!detail&&(detail.canManage||adminEditions.length>0);
+  function openAdmin(){setAdminOpen(true);requestAnimationFrame(()=>document.getElementById("series-admin")?.scrollIntoView({behavior:"smooth",block:"start"}));}
+  function editHistory(edition:Edition){setEditing(edition);setHistoryYear(edition.year);setEntries(edition.entries??empty());setAdminOpen(true);requestAnimationFrame(()=>{const tool=document.getElementById("series-history-editor") as HTMLDetailsElement|null;if(tool)tool.open=true;document.getElementById("history-form")?.scrollIntoView({behavior:"smooth",block:"start"});});}
   return (
-    <main className="narrow">
-      <a href="/events">← Events</a>
-      <p className="eyebrow">EVENT SERIES & HISTORY</p>
-      {detail?.logoUrl && (
-        <a href={`/events?series=${encodeURIComponent(detail.id)}`} aria-label={`${detail.title} series home`}><img
-          className="series-logo"
-          src={detail.logoUrl}
-          alt={`${detail.title} logo`}
-        /></a>
-      )}
-      <div className="series-title-wrap">
-        <h1>{detail ? <a href={`/events?series=${encodeURIComponent(detail.id)}`}>{detail.title}</a> : "Event series."}</h1>
-      </div>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="notice">
-          {notice}
-        </p>
-      )}
-      {!detail ? (<BlindcapLoading label="Loading series…" />) : (
-        <>
-          <a href="/events">← Events</a>
-          {activeSeriesEditions(detail.editions).map(edition=>{const resume=seriesEventReturn(edition);return <section className="panel series-active-event" key={edition.id} aria-label={`Active event: ${edition.eventTitle}`}>
-            <p className="eyebrow"><span aria-hidden="true">●</span> Active event · {edition.year}</p>
-            <h2>{edition.eventTitle}</h2>
-            <p>{resume.status}. Pick up where you left off.</p>
-            <a className="button" href={resume.href}>{resume.action} →</a>
-          </section>;})}
-          {detail.canManage && (
-            <SeriesLogoEditor
-              seriesId={detail.id}
-              hasLogo={!!detail.logoUrl}
-              onSaved={load}
-            />
-          )}
-          {detail.canManage && (
-            <section className="panel">
-              <h2>Award names</h2>
-              <p>These names appear in the series leaderboard, event reveals, and member trophy cabinets.</p>
-              <form onSubmit={(event) => {
-                event.preventDefault();
-                if (busy) return;
-                const values = new FormData(event.currentTarget);
-                void run(async () => {
-                  const saved = await api("rename-awards", {
-                    winnerAward: values.get("winnerAward"),
-                    swillAward: values.get("swillAward"),
-                  });
-                  setDetail((current) => current && ({
-                    ...current,
-                    winnerAward: saved.winnerAward,
-                    swillAward: saved.swillAward,
-                  }));
-                  setNotice("Award names saved.");
-                });
-              }} key={JSON.stringify([detail.id, detail.winnerAward, detail.swillAward])}>
-                <label>Winner award
-                  <input name="winnerAward" defaultValue={detail.winnerAward} required maxLength={80} />
-                </label>
-                <label>Last-place award
-                  <input name="swillAward" defaultValue={detail.swillAward} required maxLength={80} />
-                </label>
-                <button type="submit" disabled={busy}>Save award names</button>
-              </form>
-            </section>
-          )}
-          <section className="panel">
-            <h2>The running leaderboard</h2>
+    <main className="series-dashboard">
+      <a className="series-back-link" href="/events">← Events</a>
+      {detail&&<EventBrand logoUrl={detail.logoUrl} title={detail.title} seriesId={detail.id}/>}
+      {error&&<p role="alert" className="error">{error}</p>}
+      {notice&&<p role="status" className="notice">{notice}</p>}
+      {!detail?<BlindcapLoading label="Loading series…"/>:<>
+        <SeriesSummary title={detail.title} editions={detail.editions}/>
+        <nav className="series-dashboard-nav" aria-label="Series sections"><a href="#series-years">Through the years</a><a href="#series-insights">Series stats</a><a href="#series-leaderboard">Leaderboard</a>{hasAdmin&&<button className="secondary" type="button" onClick={openAdmin}>Admin & editing</button>}</nav>
+        {activeEditions.length>0&&<div className="series-active-events">{activeEditions.map(edition=>{const resume=seriesEventReturn(edition);return <section className="series-card series-active-event" key={edition.id} aria-label={`Active event: ${edition.eventTitle}`}><p className="eyebrow">● Active event · {edition.year}</p><h2>{edition.eventTitle}</h2><p>{resume.status}. Pick up where you left off.</p><a className="button" href={resume.href}>{resume.action} →</a></section>;})}</div>}
+        <div className="series-dashboard-grid"><LatestSeriesHonors editions={detail.editions} winnerAward={detail.winnerAward} swillAward={detail.swillAward}/>
+          <section className="series-card" id="series-leaderboard">
+            <p className="eyebrow">THE LONG GAME</p><h2>The running leaderboard</h2>
             <p>
               {detail.winnerAward} and {detail.swillAward} totals include
               historical records and revealed Blindcap editions.
@@ -237,7 +186,7 @@ export default function SeriesPage() {
             {!detail.leaderboard.length ? (
               <p>Award totals appear after results are recorded or revealed.</p>
             ) : (
-              <div className="table-scroll">
+              <><div className="series-leader-preview">{detail.leaderboard.slice(0,3).map(row=><div key={row.personId}><strong>{row.name}</strong><span>{row.wins} {row.wins===1?"win":"wins"} · {row.swills} Swill {row.swills===1?"Award":"Awards"}</span></div>)}</div><details className="series-leaderboard-all"><summary>Full leaderboard · {detail.leaderboard.length} participants</summary>              <div className="table-scroll">
                 <table>
                   <thead>
                     <tr>
@@ -253,17 +202,18 @@ export default function SeriesPage() {
                         <td>{r.name}</td>
                         <td>{r.wins}</td>
                         <td>{r.swills}</td>
-                        <td>{r.years.sort((a, b) => a - b).join(", ")}</td>
+                        <td>{[...r.years].sort((a, b) => a - b).join(", ")}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </div></details></>
             )}
           </section>
-          <SeriesInsights editions={detail.editions} seriesName={detail.title} />
-          <section className="panel">
-            <h2>Through the years</h2>
+        </div>
+        <div id="series-insights"><SeriesInsights editions={detail.editions} seriesName={detail.title}/></div>
+          <section className="series-years" id="series-years">
+            <div className="series-section-heading"><div><p className="eyebrow">YOUR COLLECTION OF NIGHTS</p><h2>Through the years</h2><p>Open a year for its bottles, final standings and shared recap.</p></div>
             <label>
               Show year
               <select
@@ -277,7 +227,7 @@ export default function SeriesPage() {
                   </option>
                 ))}
               </select>
-            </label>
+            </label></div>
             {!detail.editions.length && <p>No annual editions yet.</p>}
             {detail.editions
               .filter(
@@ -285,24 +235,17 @@ export default function SeriesPage() {
                   selectedYear === "all" || String(e.year) === selectedYear,
               )
               .map((edition) => (
-                <article className="edition" key={edition.id} id={`series-year-${edition.year}`}>
-                  <div className="row-between"><h3>{edition.year}</h3>{edition.canDelete&&<button type="button" className="secondary danger-outline" disabled={busy} onClick={()=>removeEdition(edition)} aria-label={`Delete ${detail.title} ${edition.year}`}>Delete event</button>}</div>
-                  <p className="fine">
-                    {edition.source} · {edition.phase}
-                    {edition.revealed
-                      ? " · Revealed"
-                      : " · Results hidden until reveal"}
-                  </p>
+                <article className="edition series-year-card" key={edition.id} id={`series-year-${edition.year}`}>
+                  <div className="series-year-heading"><h3>{edition.year}</h3><span className="series-year-state">{edition.revealed ? "Results recorded" : edition.phase === "setup" ? "Getting ready" : edition.phase === "complete" ? "Waiting for The Reveal" : "Tasting in progress"}</span></div>
+                  <p className="fine">{edition.source === "Historical entry" ? "Historical record" : "BlindCap tasting"}{!edition.revealed && " · Bottle identities remain hidden"}</p>
                   {edition.canOpen && edition.eventId && (
-                    <a href={`/event/${edition.eventId}`}>
-                      Open this edition →
+                    <a className="series-text-link" href={edition.revealed ? `/event/${edition.eventId}` : seriesEventReturn(edition).href}>
+                      {edition.revealed ? "Open The Reveal" : "Return to active event"} →
                     </a>
                   )}
                   {edition.publishedRecap && <PublishedRecap recap={edition.publishedRecap} title={`${detail.title} ${edition.year}`} />}
-                  {edition.canManageNotes && <NightNotes editionId={edition.id} />}
-                  {edition.canRecap && <PostEventRecap editionId={edition.id} title={`${detail.title} ${edition.year}`} onPublished={()=>void load()} />}
                   {edition.entries ? (
-                    <div className="table-scroll">
+                    <><YearHonors entries={edition.entries} winnerAward={detail.winnerAward} swillAward={detail.swillAward}/><details className="series-year-results" open={selectedYear!=="all"}><summary>Final standings · {edition.entries.length} bottles</summary><div className="table-scroll">
                       <table>
                         <thead>
                           <tr>
@@ -338,32 +281,63 @@ export default function SeriesPage() {
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </div></details></>
                   ) : (
                     <p>The entries and results are still a mystery.</p>
                   )}
-                  {detail.canManage && !edition.eventId && (
-                    <button
-                      className="text-button"
-                      onClick={() => {
-                        setEditing(edition);
-                        setHistoryYear(edition.year);
-                        setEntries(edition.entries ?? empty());
-                        document
-                          .getElementById("history-form")
-                          ?.scrollIntoView({ behavior: "smooth" });
-                      }}
-                    >
-                      Edit historical record
-                    </button>
-                  )}
+
                 </article>
               ))}
           </section>
+        {hasAdmin&&<details className="series-admin" id="series-admin" open={adminOpen} onToggle={event=>setAdminOpen(event.currentTarget.open)}><summary>Admin & editing <span>Year management, private notes and series settings</span></summary><div className="series-admin-content">
+          {adminEdition&&<section className="series-admin-year"><h2>Manage a year</h2><label>Choose year<select value={adminEdition.id} onChange={event=>setAdminYear(event.target.value)}>{[...adminEditions].sort((a,b)=>b.year-a.year).map(e=><option key={e.id} value={e.id}>{e.year} · {e.eventTitle}</option>)}</select></label><div key={adminEdition.id}>
+            {adminEdition.canManageNotes&&<NightNotes editionId={adminEdition.id}/>}
+            {adminEdition.canRecap&&<PostEventRecap editionId={adminEdition.id} title={`${detail.title} ${adminEdition.year}`} onPublished={()=>void load()}/>}
+            {detail.canManage&&!adminEdition.eventId&&<button className="secondary" onClick={()=>editHistory(adminEdition)}>Edit historical record</button>}
+            {adminEdition.canDelete&&<button className="secondary danger-outline" type="button" disabled={busy} onClick={()=>removeEdition(adminEdition)}>Delete {adminEdition.year} event</button>}
+          </div></section>}
+          {detail.canManage && (
+            <details className="series-admin-tool"><summary>Series logo</summary><SeriesLogoEditor
+              seriesId={detail.id}
+              hasLogo={!!detail.logoUrl}
+              onSaved={load}
+            /></details>
+          )}
+          {detail.canManage && (
+            <details className="series-admin-tool" ><summary>Award names</summary><section className="panel">
+              
+              <p>These names appear in the series leaderboard, event reveals, and member trophy cabinets.</p>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                if (busy) return;
+                const values = new FormData(event.currentTarget);
+                void run(async () => {
+                  const saved = await api("rename-awards", {
+                    winnerAward: values.get("winnerAward"),
+                    swillAward: values.get("swillAward"),
+                  });
+                  setDetail((current) => current && ({
+                    ...current,
+                    winnerAward: saved.winnerAward,
+                    swillAward: saved.swillAward,
+                  }));
+                  setNotice("Award names saved.");
+                });
+              }} key={JSON.stringify([detail.id, detail.winnerAward, detail.swillAward])}>
+                <label>Winner award
+                  <input name="winnerAward" defaultValue={detail.winnerAward} required maxLength={80} />
+                </label>
+                <label>Last-place award
+                  <input name="swillAward" defaultValue={detail.swillAward} required maxLength={80} />
+                </label>
+                <button type="submit" disabled={busy}>Save award names</button>
+              </form>
+            </section></details>
+          )}
           {detail.canManage && (
             <>
-              <section className="panel">
-                <h2>Create an annual edition</h2>
+              <details className="series-admin-tool" ><summary>Create an annual edition</summary><section className="panel">
+                
                 <p>
                   The coordinator manages this edition’s setup, invitations,
                   judging and reveal. You keep control of the series.
@@ -429,9 +403,9 @@ export default function SeriesPage() {
                   />
                   <button disabled={busy}>Create annual edition</button>
                 </form>
-              </section>
-              <section className="panel">
-                <h2>Add an existing event to this series</h2>
+              </section></details>
+              <details className="series-admin-tool" ><summary>Add an existing event to this series</summary><section className="panel">
+                
                 <p>Only standalone events can be added. Events already in a series stay with their current series.</p>
                 {!catalog.length && <p>No standalone events are available to add.</p>}
                 <form
@@ -474,8 +448,8 @@ export default function SeriesPage() {
                   </label>
                   <button disabled={busy}>Link existing event</button>
                 </form>
-              </section>
-              <section className="panel" id="history-form">
+              </section></details>
+              <details className="series-admin-tool" id="series-history-editor"><summary>Add or edit historical results</summary><section className="panel" id="history-form">
                 <h2>{editing ? "Edit" : "Add"} a historical year</h2>
                 <p>
                   Record names and awards without recreating Blindcap scores.
@@ -636,10 +610,10 @@ export default function SeriesPage() {
                     )}
                   </div>
                 </form>
-              </section>
+              </section></details>
               {detail.people.some((p) => !p.profile_id) && (
-                <section className="panel">
-                  <h2>Connect historical names to profiles</h2>
+                <details className="series-admin-tool" ><summary>Connect historical names to profiles</summary><section className="panel">
+                  
                   <p>
                     Link a name once to carry its awards across all recorded
                     years onto that member’s profile.
@@ -681,19 +655,18 @@ export default function SeriesPage() {
                       }}
                     />
                   )}
-                </section>
+                </section></details>
               )}
-              <section className="panel">
-                <h2>Delete series</h2>
+              <details className="series-admin-tool" ><summary>Delete series</summary><section className="panel">
+                
                 <p>Remove this series and its historical records. Linked events will become standalone events and keep their scores and invitations.</p>
                 <button className="secondary danger-outline" type="button" disabled={busy} onClick={removeSeries}>
                   Delete series
                 </button>
-              </section>
+              </section></details>
             </>
-          )}
-        </>
-      )}
+          )}        </div></details>}
+      </>}
     </main>
   );
 }
