@@ -50,6 +50,8 @@ export type Group = {
   runoffKey?: string;
 };
 export type Event = {
+  preparedCupNumbers?: Record<string,number>;
+  rosterChanges?: {at:string;actorId:string;mode:"remove"|"replace";previousCount:number;newCount:number;removed:{id:string;name:string;cup?:number}[]}[];
   createdBy?: string;
   hostInvitations?: {recipientId:string;invitedBy:string;createdAt:string;acceptedAt?:string}[];
   icebreaker?: IcebreakerState;
@@ -433,15 +435,28 @@ function finish(e: Event) {
   if (!pending) e.phase = "complete";
 }
 export type Command = { type: string; [key: string]: unknown };
+export function rosterCanChange(e:Pick<Event,"phase"|"revealed"|"groups"|"icebreaker">){
+  return !e.revealed&&e.phase!=="complete"&&e.groups.every(g=>g.status==="waiting"&&!g.openedAt&&!g.closedAt&&!g.ballots.length)&&(!e.icebreaker||(e.icebreaker.status==="waiting"&&!e.icebreaker.openedAt&&!e.icebreaker.ballots.length&&!e.icebreaker.startedIds.length));
+}
 export function preparePours(e: Event) {
   if(e.workflowVersion!==2||e.phase!=="setup")return false;
   const count=eventSize(e);
+  // Keep already-prepared cups stable if a seat changes before tasting.
+  const prior={...e.preparedCupNumbers,...Object.assign({},...e.groups.map(g=>g.cupNumbers??{}))};
+  e.preparedCupNumbers=Object.fromEntries(e.bottles.flatMap(b=>Number.isInteger(prior[b.id])&&prior[b.id]>0?[[b.id,prior[b.id]]]:[]));
   const ready=e.participants.length===count&&e.bottles.length===count&&e.participants.every(p=>e.bottles.some(b=>b.ownerId===p.id&&b.name&&b.distillery&&b.proof));
   if(!ready){const changed=e.groups.length>0;e.groups=[];return changed;}
   const existing=e.groups.flatMap(g=>g.bottleIds);
   if(existing.length===count&&new Set(existing).size===count&&e.bottles.every(b=>existing.includes(b.id)))return false;
   const plan=tournamentPlan(count,e.scoringVersion),ids=shuffle(e.bottles.map(b=>b.id));let offset=0;
-  e.groups=plan.opening.length?plan.opening.map((size,i)=>{const g=group("opening",i,ids.slice(offset,offset+size),e.scoringVersion);offset+=size;return g;}):[group("final",0,ids,e.scoringVersion)];
+  const fixed:Record<string,number>={...e.preparedCupNumbers};
+  if(e.scoringVersion===2&&e.cupNumbering==="fixed"){
+    const used=new Set(Object.values(fixed));
+    for(const id of ids)if(!fixed[id]){let cup=1;while(used.has(cup))cup++;fixed[id]=cup;used.add(cup);}
+  }
+  const assignments=e.scoringVersion===2&&e.cupNumbering==="fixed"?fixed:undefined;
+  e.groups=plan.opening.length?plan.opening.map((size,i)=>{const g=group("opening",i,ids.slice(offset,offset+size),e.scoringVersion,assignments);offset+=size;return g;}):[group("final",0,ids,e.scoringVersion,assignments)];
+  e.preparedCupNumbers=Object.assign({},...e.groups.map(g=>g.cupNumbers??{}));
   return true;
 }
 export function applyCommand(original: Event, actor: Actor, c: Command): Event {
@@ -533,6 +548,23 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
   } else {
     assert(admin, "Only the event admin can do that.");
     switch (c.type) {
+      case "roster-adjust": {
+        assert(e.workflowVersion===2&&rosterCanChange(e),"Withdrawals and replacements lock once the Ice Breaker or any tasting round starts.");
+        assert(c.confirmed===true,"Confirm the participants and bottles being removed.");
+        assert(c.mode==="remove"||c.mode==="replace","Choose fewer tasters or replacement seats.");
+        assert(Array.isArray(c.participantIds)&&c.participantIds.length>0&&new Set(c.participantIds).size===c.participantIds.length&&c.participantIds.every(id=>typeof id==="string"&&e.participants.some(p=>p.id===id)),"Choose distinct current participants.");
+        const ids=new Set(c.participantIds as string[]),newCount=c.mode==="remove"?count-ids.size:count;
+        assert(validCount(newCount),"An event must have at least two tasters. Use replacement seats instead.");
+        const removed=e.participants.filter(p=>ids.has(p.id)).map(p=>{const bottle=e.bottles.find(b=>b.ownerId===p.id);return {id:p.id,name:p.name,...(bottle?{cup:e.groups.find(g=>g.cupNumbers?.[bottle.id])?.cupNumbers?.[bottle.id]??e.preparedCupNumbers?.[bottle.id]}:{})};});
+        // Capture existing assignments before clearing an obsolete prepared draw.
+        e.preparedCupNumbers={...e.preparedCupNumbers,...Object.assign({},...e.groups.map(g=>g.cupNumbers??{}))};
+        const removedSlots=e.participants.filter(p=>ids.has(p.id)).map(p=>p.slot??e.participants.indexOf(p));
+        e.participants=e.participants.filter(p=>!ids.has(p.id)).map(p=>c.mode==="remove"?{...p,slot:(p.slot??original.participants.indexOf(p))-removedSlots.filter(slot=>slot<(p.slot??original.participants.indexOf(p))).length}:p);
+        e.bottles=e.bottles.filter(b=>!ids.has(b.ownerId));
+        e.tasterCount=newCount;e.phase="setup";e.groups=[];e.resolutions={};
+        e.rosterChanges=[...(e.rosterChanges??[]),{at:new Date().toISOString(),actorId:actor.id,mode:c.mode as "remove"|"replace",previousCount:count,newCount,removed}].slice(-100);
+        break;
+      }
       case "roster-save": {
         assert(e.workflowVersion===2&&e.phase==="setup","The participant list is locked after preparation.");
         assert(Array.isArray(c.seats)&&c.seats.length===count,"Enter every participant before saving.");
@@ -788,6 +820,8 @@ export function snapshot(e: Event, a: Actor) {
     cupNumbering:e.cupNumbering,
     scoringVersion:e.scoringVersion,
     rosterInvited:!!e.rosterInvited,
+    canAdjustRoster:admin&&e.workflowVersion===2&&rosterCanChange(e),
+    rosterChange:admin?e.rosterChanges?.at(-1)??null:null,
     resultPeople: {} as Record<string, { name: string; fullName?: string; avatarUrl: string | null }>,
     ownBottle:e.workflowVersion===2&&ownBottle?{name:ownBottle.name,distillery:ownBottle.distillery??"",proof:ownBottle.proof??null}:null,
     series: null as {id:string;title:string;year:number;logoUrl?:string|null;winnerAward:string;swillAward:string}|null,

@@ -159,7 +159,7 @@ export default function EventPage({
         revision: e.revision,
       });
       setEvent(data);
-      if (data.admin && ["start", "open", "close", "advance", "finish", "reveal"].includes(c.type)) {
+      if (data.admin && ["start", "open", "close", "advance", "finish", "reveal", "roster-adjust"].includes(c.type)) {
         setHostSection(hostFocus(data));
         setTab(c.type === "reveal" && data.revealed ? "results" : "host");
         if(c.type === "reveal" && data.revealed)window.scrollTo({top:0,behavior:"auto"});
@@ -169,11 +169,12 @@ export default function EventPage({
           ? ""
           : "Saved.",
       );
+      if(c.type==='roster-adjust'){setNotice('Group updated. Review the current pour sheet before serving.');await load().catch(()=>{});}
       if (c.type === "setup") initialized.current = false;
     } catch (x) {
       setError((x as Error).message);
       await load().catch(() => {});
-      if(c.type === "roster-save" || c.type === "ballot")throw x;
+      if(c.type === "roster-save" || c.type === "ballot" || c.type === "roster-adjust")throw x;
     } finally {
       setBusy(false);
       setConfirm(null);
@@ -374,6 +375,7 @@ export default function EventPage({
           {e.phase==="setup" && <section className="panel"><h3>Optional Ice Breaker</h3><div className="icebreaker-option"><label className="checkbox-label"><input type="checkbox" aria-describedby="edit-icebreaker-description" checked={!!e.icebreaker} disabled={busy} onChange={ev=>send({type:"icebreaker-config",enabled:ev.target.checked})} /><span>Include the Ice Breaker before Round 1</span></label><p id="edit-icebreaker-description" className="fine">An optional early tasting round to help everyone get comfortable using the app and kick off the night. The host introduces the challenge when it begins, then continues into the bourbon rounds. Ice Breaker results are separate from bourbon scores and awards.</p></div></section>}
           {e.workflowVersion === 2 && (
             <ParticipantEnrollment
+              key={`${e.tasterCount}:${e.participants.map(p=>p.id).join(',')}`}
               e={e}
               send={send}
               refresh={load}

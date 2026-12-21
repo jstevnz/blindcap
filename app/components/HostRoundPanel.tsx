@@ -57,6 +57,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
         <p className="eyebrow">READY TO BEGIN</p><h2>{title}</h2>
         <h3>Tasters · {event.participants.length}</h3>
         <ul className="host-ready-tasters">{event.participants.map(person => <li key={person.id}><ResultPerson {...(event.resultPeople[person.id] ?? { name: person.name })} /></li>)}</ul>
+        {event.canAdjustRoster&&<button type="button" className="secondary" onClick={()=>onSection('edit')}>Withdrawals or replacements</button>}
         <details><summary>Event setup & other controls</summary><p>Return to Edit event to review the event team, invitations, and bottle details.</p><button className="secondary" onClick={() => onSection("edit")}>Edit event</button></details>
       </section>
       <section className="panel pour-sheet">

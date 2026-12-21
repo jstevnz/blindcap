@@ -2028,3 +2028,10 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
  .active-event-choice select { font-size:16px; }
  .event-brand { top:var(--active-event-banner-height,0px); }
 }
+
+.roster-contingency { margin:18px 0; padding:16px; border:1px solid var(--line); border-radius:12px; background:#faf7ef; }
+.roster-contingency>summary { cursor:pointer; font-weight:600; }
+.roster-contingency fieldset { margin:16px 0; }
+.roster-contingency .checkbox-label { margin:8px 0; }
+.roster-contingency .checkbox-label input { flex:0 0 18px; width:18px; height:18px; }
+.roster-contingency .notice { margin-top:16px; }
