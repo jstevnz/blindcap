@@ -1,3 +1,4 @@
+import {publishedYearRecaps} from "./published-recap.ts";
 import {recordedRoundTimings} from "./round-timing.ts";
 import {isSteveBarth,missedPepsi,editHistoricalPepsiMiss,PEPSI_MISS_AWARD,type CabinetAward} from "./icebreaker-awards.ts";
 import {profileName} from "./names.ts";
@@ -147,6 +148,7 @@ export async function seriesAction(
         eventId: e.event_id,
         eventRevision:ev?.revision ?? null,
         eventTitle:ev?.title ?? `${s.title} ${e.year}`,
+        canManageNotes:active && !!ev && e.year>=2026 && (manage(s) || isEventAdmin(ev,a)),
         canRecap:active && (manage(s) || !!ev && isEventAdmin(ev,a)) && (!ev || ev.phase === "complete" && ev.revealed),
         canDelete:ev ? canDeleteEvent(ev.ownerId,a.id,p) && !isBlindLocked(ev,a.id) : manage(s),
         canOpen: ev?.ownerId === a.id || ids.includes(e.event_id),
@@ -158,9 +160,10 @@ export async function seriesAction(
         entries:entries?.map(entry=>({...entry,name:canonical.get(entry.profileId ?? "") ?? entry.name,...(ev && entry.profileId && missedPepsi(ev,entry.profileId,canonical.get(entry.profileId) ?? entry.name)?{pepsiMiss:true}:{})})) ?? null,
       };
     });
+    const published=await publishedYearRecaps(db,rows);
     return {
       ...(await summary(s)),
-      editions: rows,
+      editions: rows.map(row=>({...row,publishedRecap:published.get(row.id)??null})),
       leaderboard: leaderboard(rows),
       people: manage(s) ? people?.map(person=>({...person,name:canonical.get(person.profile_id ?? "") ?? person.name})) : [],
     };
@@ -173,7 +176,7 @@ export async function seriesAction(
       const involved=d.editions.some(edition=>edition.host || edition.participating);
       for(const edition of d.editions){
         const own=edition.entries?.find(r=>r.profileId===a.id);
-        if(involved && edition.revealed && edition.entries)seriesHistory.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own:own??null,participating:!!own,host:edition.host,canOpen:edition.canOpen,timings:edition.timings,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
+        if(involved && edition.revealed && edition.entries)seriesHistory.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own:own??null,participating:!!own,host:edition.host,canOpen:edition.canOpen,timings:edition.timings,publishedRecap:edition.publishedRecap,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
         if(own)records.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
       }
     }

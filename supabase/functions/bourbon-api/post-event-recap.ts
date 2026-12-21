@@ -1,8 +1,10 @@
+import {seriesYearAccess} from "./series-year-access.ts";
+import {nightStoryForRecap} from "./night-notes.ts";
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {randomUUID} from 'node:crypto';
 import {type Actor,type Event,isEventAdmin} from './engine.ts';
 import {profileName} from './names.ts';
-import {getProfile,rate,send} from './community.ts';
+import {rate,send} from './community.ts';
 import {revealedEntries,type HistoryEntry} from './series-shared.ts';
 import {recapDraft,recapRecipients,recapPresentation,type RecapModel} from './post-event-recap-shared.ts';
 import {invitationBranding} from './event-branding.ts';
@@ -11,12 +13,7 @@ import {Buffer} from 'node:buffer';
 import type {EmailBranding} from './email-presentation.ts';
 const fail=(error:unknown)=>{if(error)throw new Error('Unable to load or save the recap. Refresh and try again.');};
 async function context(db:SupabaseClient,a:Actor,editionId:string){
- const profile=await getProfile(db,a.id);if(profile?.status!=='active')throw new Error('Approved membership is required.');
- const edition=await db.from('bourbon_editions').select('*').eq('id',editionId).single();fail(edition.error);if(!edition.data)throw new Error('This series year no longer exists.');
- const series=await db.from('bourbon_series').select('*').eq('id',edition.data.series_id).single();fail(series.error);if(!series.data)throw new Error('This series no longer exists.');
- const event=edition.data.event_id?await db.from('bourbon_events').select('state').eq('id',edition.data.event_id).single():{data:null,error:null};fail(event.error);
- const state=event.data?.state as Event|undefined;
- if(!(profile.role==='owner'||series.data.owner_id===a.id||(state&&isEventAdmin(state,a))))throw new Error('Only the site owner, series owner or event admin can manage this recap.');
+ const {edition,series,state}=await seriesYearAccess(db,a,editionId);
  if(state&&(state.phase!=='complete'||!state.revealed))throw new Error('Reveal the final results before preparing a recap.');
  const editions=await db.from('bourbon_editions').select('year,event_id,historical_entries').eq('series_id',series.data.id).lt('year',edition.data.year).order('year');fail(editions.error);
  const people=await db.from('bourbon_series_people').select('id,profile_id').eq('series_id',series.data.id);fail(people.error);
@@ -73,9 +70,10 @@ export async function postEventRecap(input:Record<string,any>,db:SupabaseClient,
   }
  }
  const deliveries=campaign.status==='draft'?{data:[],error:null}:await db.from('bourbon_recap_deliveries').select('email,name,status,sent_at').eq('campaign_id',campaign.id);fail(deliveries.error);
+ if(!campaign.published_at&&ctx.event&&ctx.model.year>=2026&&(deliveries.data??[]).some(d=>d.status==='sent')){const published=await db.from('bourbon_recap_campaigns').update({published_at:new Date().toISOString()}).eq('id',campaign.id).is('published_at',null).select('*').maybeSingle();fail(published.error);if(published.data)campaign=published.data;}
  if(campaign.status==='sending'&&deliveries.data?.length===campaign.recipients.length&&(deliveries.data??[]).every(d=>d.status==='sent')){const saved=await db.from('bourbon_recap_campaigns').update({status:'sent',sent_at:new Date().toISOString()}).eq('id',campaign.id).select('*').single();fail(saved.error);campaign=saved.data;}
  const visual=recapPresentation(campaign.model,campaign.subject,campaign.message,await branding(db,ctx));
  // Embed the approved logo as a data URI only for the browser preview; outgoing mail uses CID attachments.
  let html=visual.html;for(const logo of visual.attachments??[])html=html.replace(`cid:${logo.content_id}`,`data:${logo.content_type};base64,${logo.content}`);
- return {id:campaign.id,revision:campaign.revision,status:campaign.status,sentAt:campaign.sent_at,subject:campaign.subject,message:campaign.message,html,recipients:campaign.recipients,missing:campaign.missing,deliveries:deliveries.data,hostName:campaign.model.hostName};
+ return {hasNightHistory:!!ctx.event&&ctx.model.year>=2026,nightStory:ctx.event&&ctx.model.year>=2026?await nightStoryForRecap(db,input.editionId):'',id:campaign.id,revision:campaign.revision,status:campaign.status,sentAt:campaign.sent_at,subject:campaign.subject,message:campaign.message,html,recipients:campaign.recipients,missing:campaign.missing,deliveries:deliveries.data,hostName:campaign.model.hostName};
 }

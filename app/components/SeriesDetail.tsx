@@ -1,5 +1,7 @@
 "use client";
 import {activeSeriesEditions,seriesEventReturn} from "@/lib/series-navigation";
+import NightNotes from "./NightNotes";
+import PublishedRecap, {type PublishedRecapData} from "./PublishedRecap";
 import PostEventRecap from "./PostEventRecap";
 import SeriesInsights from "./SeriesInsights";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
@@ -33,6 +35,8 @@ type Edition = {
   eventTitle: string;
   canDelete: boolean;
   canRecap?: boolean;
+  canManageNotes?: boolean;
+  publishedRecap?: PublishedRecapData|null;
   canOpen: boolean;
   host?: boolean;
   phase: string;
@@ -129,7 +133,7 @@ export default function SeriesPage() {
   async function removeEdition(edition:Edition){
     if(!detail || busy)return;
     const title=edition.eventTitle || `${detail.title} ${edition.year}`;
-    if(!window.confirm(`Permanently delete ${title}? This removes this year’s ${edition.eventId?"scores, invitations and tasting history":"historical results and awards"} for everyone. This cannot be undone. The series and its other years will be kept.`))return;
+    if(!window.confirm(`Permanently delete ${title}? This removes this year’s ${edition.eventId?"scores, invitations, tasting history, private notes and recap":"historical results and awards"} for everyone. This cannot be undone. The series and its other years will be kept.`))return;
     await run(async()=>{
       if(edition.eventId){
         const response=await fetch(`/api/events/${edition.eventId}`,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:edition.eventRevision,title:edition.eventTitle,confirmed:true})});
@@ -142,7 +146,7 @@ export default function SeriesPage() {
   async function removeSeries() {
     if (!detail?.canManage || busy) return;
     if (!window.confirm(
-      `Permanently delete “${detail.title}”? This removes its imported historical results, leaderboard, and series awards. Linked BlindCap events will become standalone events and keep their scores and invitations.`,
+      `Permanently delete “${detail.title}”? This removes its imported historical results, leaderboard, series awards, private year notes and recaps. Linked BlindCap events will become standalone events and keep their scores and invitations.`,
     )) return;
     await run(async () => {
       await api("delete-series", { title: detail.title, confirmed: true });
@@ -294,7 +298,9 @@ export default function SeriesPage() {
                       Open this edition →
                     </a>
                   )}
-                  {edition.canRecap && <PostEventRecap editionId={edition.id} title={`${detail.title} ${edition.year}`} />}
+                  {edition.publishedRecap && <PublishedRecap recap={edition.publishedRecap} title={`${detail.title} ${edition.year}`} />}
+                  {edition.canManageNotes && <NightNotes editionId={edition.id} />}
+                  {edition.canRecap && <PostEventRecap editionId={edition.id} title={`${detail.title} ${edition.year}`} onPublished={()=>void load()} />}
                   {edition.entries ? (
                     <div className="table-scroll">
                       <table>

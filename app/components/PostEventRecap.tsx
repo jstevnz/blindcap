@@ -1,16 +1,22 @@
 "use client";
+import {appendNightStory} from "@/lib/night-notes";
 import {useState} from 'react';
 import {request} from '@/lib/browser';
-type Preview={id:string;revision:number;status:'draft'|'sending'|'sent';sentAt:string|null;subject:string;message:string;html:string;hostName:string;recipients:{name:string;email:string}[];missing:string[];deliveries:{name:string;email:string;status:string;sent_at:string|null}[]};
-export default function PostEventRecap({editionId,title}:{editionId:string;title:string}){
+type Preview={hasNightHistory?:boolean;nightStory?:string;id:string;revision:number;status:'draft'|'sending'|'sent';sentAt:string|null;subject:string;message:string;html:string;hostName:string;recipients:{name:string;email:string}[];missing:string[];deliveries:{name:string;email:string;status:string;sent_at:string|null}[]};
+export default function PostEventRecap({editionId,title,onPublished}:{editionId:string;title:string;onPublished?:()=>void}){
  const [preview,setPreview]=useState<Preview|null>(null),[subject,setSubject]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[open,setOpen]=useState(false);
  const dirty=!!preview&&(subject!==preview.subject||message!==preview.message);
- async function run(operation:'preview'|'send',edit=false){setBusy(true);setError('');try{const data:Preview=await request('/api/series/recap',{operation,editionId,...(edit?{subject,message,revision:preview?.revision}:{}),...(operation==='send'?{confirmed:true,revision:preview?.revision}:{})});setPreview(data);setSubject(data.subject);setMessage(data.message);setOpen(true);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ async function run(operation:'preview'|'send',edit=false){setBusy(true);setError('');try{const data:Preview=await request('/api/series/recap',{operation,editionId,...(edit?{subject,message,revision:preview?.revision}:{}),...(operation==='send'?{confirmed:true,revision:preview?.revision}:{})});setPreview(data);setSubject(data.subject);setMessage(data.message);setOpen(true);if(operation==='send'&&data.deliveries.some(d=>d.status==='sent'))onPublished?.();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  return <div className="post-recap"><button className="secondary" disabled={busy} onClick={()=>{if(open){setOpen(false);}else void run('preview');}}>{busy?'Preparing…':open?'Close recap':'Post-event recap'}</button>
  {error&&<p role="alert" className="error">{error}</p>}
- {open&&preview&&<section className="recap-editor" aria-label={`${title} recap email`}><h3>Post-event recap email</h3><p>Review the message and recipients before sending. The stat tiles and standings use saved results. Edit the event record to correct those facts.</p>
+ {open&&preview&&<section className="recap-editor" aria-label={`${title} recap email`}><h3>Post-event recap email</h3><p>Review the message and recipients before sending. {preview.hasNightHistory&&"Once sent, this recap will also be saved in this year’s participant and host history."} The stat tiles and standings use saved results. Edit the event record to correct those facts.</p>
  {preview.sentAt&&<p className="notice" role="status">Sent {new Date(preview.sentAt).toLocaleString()}. Already-sent recipients will not receive another copy.</p>}
  {!preview.hostName&&preview.status==='draft'&&<p className="notice">No pouring host is recorded for this historical year. Add their name to the thank-you in the message below.</p>}
+ {preview.hasNightHistory&&preview.status==='draft'&&<div className="recap-night-story"><p>Saved private notes stay private. Only details you explicitly add to this message will be emailed and published in the year’s history.</p>
+ <button className="secondary" disabled={busy||dirty} onClick={()=>void run('preview')}>Load saved night details</button>
+ <button className="secondary" disabled={busy||!preview.nightStory||!!preview.nightStory&&message.includes(preview.nightStory)} onClick={()=>{try{setMessage(appendNightStory(message,preview.nightStory??""));}catch(e){setError((e as Error).message);}}}>Add selected night details to message</button>
+ {!preview.nightStory&&<p className="fine">Save your private notes and check the sections you want to offer for this email first.</p>}
+ </div>}
  <label>Subject<input value={subject} maxLength={200} disabled={busy||preview.status!=='draft'} onChange={e=>setSubject(e.target.value)}/></label>
  <label>Message<textarea rows={16} value={message} maxLength={16000} disabled={busy||preview.status!=='draft'} onChange={e=>setMessage(e.target.value)}/></label>
  {preview.status==='draft'&&<button className="secondary" disabled={busy||!dirty||!subject.trim()||!message.trim()} onClick={()=>void run('preview',true)}>Save edits & update preview</button>}

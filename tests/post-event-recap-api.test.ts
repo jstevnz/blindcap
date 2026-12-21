@@ -1,10 +1,15 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {nightNotesAction} from '../supabase/functions/bourbon-api/night-notes';
+import {publicRecapSnapshot,publishedYearRecaps} from '../supabase/functions/bourbon-api/published-recap';
+import {createEvent} from '../lib/engine';
+import {emptyNightNotes} from '../lib/night-notes';
 import {postEventRecap} from '../supabase/functions/bourbon-api/post-event-recap';
 function fixture(){
- const tables:Record<string,any[]>={bourbon_profiles:[{id:'owner',role:'owner',status:'active',first_name:'Owner',last_name:'Admin',email:'owner@example.com'},{id:'member',role:'member',status:'active',first_name:'Member',last_name:'One',email:'one@example.com'}],bourbon_series:[{id:'series',owner_id:'owner',title:'Annual Night',winner_award:'Tumbler',swill_award:'Swill'}],bourbon_editions:[{id:'edition',series_id:'series',year:2025,event_id:null,revision:1,historical_entries:[{personId:'person',name:'Member One',bottle:'Winner',place:1,proof:100,award:'winner'},{personId:'unknown',name:'Missing Email',bottle:'Last',proof:90,place:2,award:'swill'}]}],bourbon_series_people:[{id:'person',series_id:'series',profile_id:'member'}],bourbon_events:[],bourbon_recap_campaigns:[],bourbon_recap_deliveries:[]};
+ const tables:Record<string,any[]>={bourbon_profiles:[{id:'owner',role:'owner',status:'active',first_name:'Owner',last_name:'Admin',email:'owner@example.com'},{id:'member',role:'member',status:'active',first_name:'Member',last_name:'One',email:'one@example.com'}],bourbon_series:[{id:'series',owner_id:'owner',title:'Annual Night',winner_award:'Tumbler',swill_award:'Swill'}],bourbon_editions:[{id:'edition',series_id:'series',year:2025,event_id:null,revision:1,historical_entries:[{personId:'person',name:'Member One',bottle:'Winner',place:1,proof:100,award:'winner'},{personId:'unknown',name:'Missing Email',bottle:'Last',proof:90,place:2,award:'swill'}]}],bourbon_series_people:[{id:'person',series_id:'series',profile_id:'member'}],bourbon_events:[],bourbon_recap_campaigns:[],bourbon_recap_deliveries:[],bourbon_year_notes:[]};
  class Q{
   filters:((r:any)=>boolean)[]=[];action='select';value:any;constructor(public table:string){}
   select(){return this;}eq(k:string,v:any){this.filters.push(r=>r[k]===v);return this;}lt(k:string,v:any){this.filters.push(r=>r[k]<v);return this;}in(k:string,v:any[]){this.filters.push(r=>v.includes(r[k]));return this;}order(){return this;}
+  is(k:string,v:any){this.filters.push(r=>v===null?r[k]==null:r[k]===v);return this;}
   insert(v:any){this.action='insert';this.value=v;return this;}update(v:any){this.action='update';this.value=v;return this;}upsert(v:any){this.action='upsert';this.value=v;return this;}
   result(){let rows=(tables[this.table]??[]).filter(r=>this.filters.every(f=>f(r)));
    if(this.action==='insert'){const r={status:'draft',revision:1,...this.value};tables[this.table].push(r);rows=[r];}
@@ -42,4 +47,37 @@ test('changed results, stale edits and header injection require correction befor
 test('uncertain delivery is flagged and never automatically retried',async()=>{
  const {db}=fixture();let calls=0;const fetcher=globalThis.fetch;globalThis.fetch=async()=>{calls++;throw new Error('network uncertainty');};
  try{const first=await postEventRecap({operation:'preview',editionId:'edition'},db,actor,req);const input={operation:'send',editionId:'edition',revision:first.revision,confirmed:true};const result=await postEventRecap(input,db,actor,req);assert.equal(result.deliveries?.[0].status,'unconfirmed');await postEventRecap(input,db,actor,req);assert.equal(calls,1);}finally{globalThis.fetch=fetcher;}
+});
+
+function liveYear(tables:Record<string,any[]>){
+ const event=createEvent('owner','Annual Night 2026',2);delete event.scoringVersion;
+ event.phase='complete';event.revealed=true;
+ event.participants=[{id:'seat1',name:'Member One',email:'one@example.com',accountId:'member'},{id:'seat2',name:'Missing Email',email:''}];
+ event.bottles=[{id:'b1',number:1,name:'Winner',ownerId:'seat1',proof:100},{id:'b2',number:2,name:'Last',ownerId:'seat2',proof:90}];
+ event.groups=[{id:'final',name:'Final',stage:'final',status:'closed',bottleIds:['b1','b2'],ballots:[{participantId:'seat1',entries:[{bottleId:'b1',rank:1,aroma:5,flavor:5,smoothness:5,enjoyment:5},{bottleId:'b2',rank:2,aroma:5,flavor:5,smoothness:5,enjoyment:5}]}]}];
+ tables.bourbon_editions[0].year=2026;tables.bourbon_editions[0].event_id=event.id;tables.bourbon_events.push({id:event.id,state:event});return event;
+}
+test('private notes are admin-only, available before play, versioned and limited to 2026 onward',async()=>{
+ const {db,tables}=fixture();
+ await assert.rejects(nightNotesAction({operation:'load',editionId:'edition'},db,actor),/2026/);
+ const event=liveYear(tables);event.phase='setup';event.revealed=false;
+ const notes=emptyNightNotes();notes.happyHour={text:'Met at the bar',include:true};notes.other={text:'Private planning note',include:false};
+ await assert.rejects(nightNotesAction({operation:'load',editionId:'edition'},db,{id:'member',email:'one@example.com'}),/Only/);
+ const initial=await nightNotesAction({operation:'load',editionId:'edition'},db,actor);assert.equal(initial.revision,0);
+ const saved=await nightNotesAction({operation:'save',editionId:'edition',revision:0,notes},db,actor);assert.equal(saved.revision,1);
+ await assert.rejects(nightNotesAction({operation:'save',editionId:'edition',revision:99,notes},db,actor),/changed/);
+ const loaded=await nightNotesAction({operation:'load',editionId:'edition'},db,actor);assert.equal(loaded.notes.other.text,'Private planning note');
+});
+test('only the sent message becomes shared history; private notes, recipients and unsent drafts stay out',async()=>{
+ const {db,tables}=fixture();liveYear(tables);const notes=emptyNightNotes();notes.happyHour={text:'Selected happy hour story',include:true};notes.other={text:'SECRET PRIVATE NOTE',include:false};
+ await nightNotesAction({operation:'save',editionId:'edition',revision:0,notes},db,actor);
+ const first=await postEventRecap({operation:'preview',editionId:'edition'},db,actor,req);assert.match(first.nightStory,/Selected happy hour/);assert.doesNotMatch(first.nightStory,/SECRET/);assert.doesNotMatch(first.message,/Selected happy hour/);
+ const editions=[{id:'edition',year:2026,eventId:'live',revealed:true}];assert.equal((await publishedYearRecaps(db,editions)).size,0);
+ const edited=await postEventRecap({operation:'preview',editionId:'edition',revision:first.revision,subject:'Our night',message:first.nightStory+'\n\nFinished story'},db,actor,req);
+ const fetcher=globalThis.fetch;globalThis.fetch=async()=>new Response('{}',{status:200});
+ try{await postEventRecap({operation:'send',editionId:'edition',revision:edited.revision,confirmed:true},db,actor,req);}finally{globalThis.fetch=fetcher;}
+ const published=(await publishedYearRecaps(db,editions)).get('edition');assert.ok(published);assert.match(published.html,/Selected happy hour/);assert.doesNotMatch(JSON.stringify(published),/SECRET PRIVATE NOTE|one@example.com/);assert.deepEqual(Object.keys(published).sort(),['html','publishedAt','subject']);
+ const snapshot=JSON.stringify(published);tables.bourbon_year_notes[0].notes.happyHour.text='Changed later';assert.equal(JSON.stringify((await publishedYearRecaps(db,editions)).get('edition')),snapshot);
+ assert.equal(publicRecapSnapshot({...tables.bourbon_recap_campaigns[0],published_at:null}),null);
+ assert.equal((await publishedYearRecaps(db,[{...editions[0],year:2025}])).size,0);
 });

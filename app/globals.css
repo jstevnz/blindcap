@@ -1866,3 +1866,12 @@ a.event-brand:focus-visible { outline:3px solid #ba8136; outline-offset:3px; }
 .recap-editor button { margin:8px 8px 8px 0; }
 .recap-delivery-status { overflow-wrap:anywhere; }
 @media(max-width:600px){ .recap-editor { padding:12px; } .recap-editor button { width:100%; margin-right:0; } .recap-email-preview { height:600px; } }
+
+.night-notes { margin:16px 0; }
+.night-note-field { margin:20px 0; padding-bottom:18px; border-bottom:1px solid var(--line); }
+.night-note-field textarea { min-height:100px; }
+.night-note-checkbox { display:flex; align-items:center; gap:10px; font-weight:400; margin:8px 0; }
+.night-note-checkbox input[type="checkbox"] { width:18px; height:18px; min-height:18px; flex:0 0 18px; margin:0; }
+.recap-night-story { padding:12px; border:1px solid var(--line); border-radius:10px; margin:16px 0; }
+.published-recap { margin:20px 0; padding:16px; border:1px solid var(--line); border-radius:12px; background:#fffdf8; }
+.published-recap summary { font-weight:700; cursor:pointer; }

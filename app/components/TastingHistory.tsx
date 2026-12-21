@@ -1,4 +1,5 @@
 "use client";
+import PublishedRecap, {type PublishedRecapData} from "./PublishedRecap";
 import SeriesRoundTimings from "./SeriesRoundTimings";
 import SeriesInsights from "./SeriesInsights";
 import PersonalTasteProfile from "./PersonalTasteProfile";
@@ -22,7 +23,7 @@ type History = Omit<TasteHistory, "results"> & {
   } | null;
 
 };
-type Historical={timings?:import("@/lib/round-timing").RecordedRoundTiming[];seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{personId?:string;bottle:string;award?:string}|null;participating?:boolean;host?:boolean;canOpen?:boolean;entries:{personId?:string;name:string;bottle:string;distillery?:string;proof?:number;place?:number;award?:string}[]};
+type Historical={publishedRecap?:PublishedRecapData|null;timings?:import("@/lib/round-timing").RecordedRoundTiming[];seriesId:string;title:string;year:number;eventId:string|null;winnerAward:string;swillAward:string;own:{personId?:string;bottle:string;award?:string}|null;participating?:boolean;host?:boolean;canOpen?:boolean;entries:{personId?:string;name:string;bottle:string;distillery?:string;proof?:number;place?:number;award?:string}[]};
 export default function TastingHistory() {
   const [upcoming,setUpcoming]=useState<{id:string;title:string;phase:string;host?:boolean;participating?:boolean;ownBottle?:{name:string;distillery?:string;proof?:number}|null}[]>([]),[historical,setHistorical]=useState<Historical[]>([]),[loading,setLoading]=useState(true);
   const [history, setHistory] = useState<History[]>([]),
@@ -71,6 +72,7 @@ export default function TastingHistory() {
             <p><a href={`/events?series=${h.seriesId}&year=${h.year}`}>Open {h.year} in the series →</a></p>
             {h.own?<p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>:<p className="fine">{h.host?"You hosted this event and did not taste. This is the event summary.":"You did not participate in this year. These are the series results."}</p>}
             {h.own?.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}
+            {h.publishedRecap&&<PublishedRecap recap={h.publishedRecap} title={`${h.title} ${h.year}`} />}
             <HistoryStandings entries={h.entries.map(e=>({...e,id:e.personId,mine:!!e.personId&&e.personId===h.own?.personId}))} winnerAward={h.winnerAward} swillAward={h.swillAward}/>
             {h.eventId&&h.canOpen&&<p><a href={`/event/${h.eventId}`}>Open event reveal →</a></p>}
           </details>)}
