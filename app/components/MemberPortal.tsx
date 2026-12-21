@@ -1,6 +1,7 @@
 "use client";
 import {singleWinnerSeries,singleAwardSeries,seriesAwardArtwork} from "@/lib/award-art";
 
+import {portalHistoryStats} from "@/lib/portal-history-stats";
 import PersonalTasteProfile from "./PersonalTasteProfile";
 import type {TasteHistory} from "@/lib/taste-profile";
 import Image from "next/image";
@@ -136,10 +137,9 @@ export default function MemberPortal({
   const featured = activeEvents[0];
   const invitation = invitations?.[0];
   const otherEvents = activeEvents.slice(1);
-  const placements = recaps?.flatMap((event) => event.bottle?.result ? [event.bottle.result.place] : []);
-  const averagePlace = placements?.length
-    ? (placements.reduce((total, place) => total + place, 0) / placements.length).toFixed(1)
-    : "—";
+  const historyStats=portalHistoryStats(recaps??[],historicalRecaps??[]);
+  const statsReady=recaps!==null&&historicalRecaps!==null;
+  const averagePlace=statsReady&&historyStats.averagePlace!==null?historyStats.averagePlace.toFixed(1):"—";
   const firstName = profile.firstName || profile.displayName.trim().split(/\s+/)[0] || "taster";
   const formattedDate = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
   const owner = profile.role === "owner";
@@ -189,9 +189,9 @@ export default function MemberPortal({
             <p>Find your events, pick up where you left off, and revisit your reveals.</p>
           </div>
           <dl className="portal-stats">
-            <div><dt>Invitations</dt><dd>{invitations?.length ?? "—"}</dd></div>
-            <div><dt>Revealed tastings</dt><dd>{recaps?.length ?? "—"}</dd></div>
+            <div><dt>{statsReady&&historyStats.tasted===0&&historyStats.hosted>0?"Events hosted":"Events tasted"}</dt><dd>{statsReady?(historyStats.tasted||historyStats.hosted):"—"}</dd></div>
             <div><dt>Avg. bottle place</dt><dd>{averagePlace}</dd></div>
+            {(invitations?.length??0)>0?<div><dt>Invitations</dt><dd>{invitations!.length}</dd></div>:<div><dt>Best finish</dt><dd>{statsReady&&historyStats.bestFinish!==null?`#${historyStats.bestFinish}`:"—"}</dd></div>}
           </dl>
         </section>
 
