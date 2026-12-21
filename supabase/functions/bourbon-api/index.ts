@@ -1,3 +1,4 @@
+import {postEventRecap} from "./post-event-recap.ts";
 import {invitationHistory} from "./invitation-history.ts";
 import {seriesInvitationCopy} from "./series-invitation.ts";
 import {notifyPourReady} from "./pour-ready.ts";
@@ -142,6 +143,7 @@ Deno.serve(async (req: Request) => {
 
     if (input.action === "community" && String(input.operation).startsWith("photo-"))
       return json(await photoAction(input, db, a));
+    if (input.action === "post-event-recap") return json(await postEventRecap(input,db,a,req));
     if (input.action === "series") return json(await seriesAction(input, db, a));
     if (input.action === "community")
       return json(await communityAction(input, db, a, req));

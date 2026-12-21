@@ -1,5 +1,6 @@
 "use client";
 import {activeSeriesEditions,seriesEventReturn} from "@/lib/series-navigation";
+import PostEventRecap from "./PostEventRecap";
 import SeriesInsights from "./SeriesInsights";
 import BlindcapLoading from "@/app/components/BlindcapLoading";
 import {isSteveBarth} from "@/lib/icebreaker-awards";
@@ -31,6 +32,7 @@ type Edition = {
   eventRevision: number | null;
   eventTitle: string;
   canDelete: boolean;
+  canRecap?: boolean;
   canOpen: boolean;
   host?: boolean;
   phase: string;
@@ -292,6 +294,7 @@ export default function SeriesPage() {
                       Open this edition →
                     </a>
                   )}
+                  {edition.canRecap && <PostEventRecap editionId={edition.id} title={`${detail.title} ${edition.year}`} />}
                   {edition.entries ? (
                     <div className="table-scroll">
                       <table>

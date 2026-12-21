@@ -147,6 +147,7 @@ export async function seriesAction(
         eventId: e.event_id,
         eventRevision:ev?.revision ?? null,
         eventTitle:ev?.title ?? `${s.title} ${e.year}`,
+        canRecap:active && (manage(s) || !!ev && isEventAdmin(ev,a)) && (!ev || ev.phase === "complete" && ev.revealed),
         canDelete:ev ? canDeleteEvent(ev.ownerId,a.id,p) && !isBlindLocked(ev,a.id) : manage(s),
         canOpen: ev?.ownerId === a.id || ids.includes(e.event_id),
         host: ev ? isEventAdmin(ev,a) : false,
