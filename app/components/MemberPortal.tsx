@@ -132,6 +132,8 @@ export default function MemberPortal({
   const winnerIconSeries=singleWinnerSeries(awards??[]),swillIconSeries=singleAwardSeries(awards??[],"swill");
   const winnerArt=seriesAwardArtwork("winner",winnerIconSeries),swillArt=seriesAwardArtwork("swill",swillIconSeries);
   const winnerTotal=(awards??[]).reduce((total,a)=>total+a.wins,0),swillTotal=(awards??[]).reduce((total,a)=>total+a.swills,0);
+  const winnerNames=[...new Set((awards??[]).filter(a=>a.wins>0).map(a=>a.winnerAward))],swillNames=[...new Set((awards??[]).filter(a=>a.swills>0).map(a=>a.swillAward))];
+  const winnerLabel=winnerArt?"The Yorktown Tumbler":winnerNames.length===1?winnerNames[0]:"Winner awards",swillLabel=swillArt?"The SWILL Award":swillNames.length===1?swillNames[0]:"Swill awards";
   const recentRecaps=portalRecentReveals(recaps??[],historicalRecaps??[],events??[]);
   const hosted = events?.filter((event) => event.hostedByMe);
   const activeEvents = activePortalEvents(events ?? []);
@@ -270,9 +272,9 @@ export default function MemberPortal({
             <div className="portal-card-heading"><h2>History &amp; Awards</h2><span aria-hidden="true">→</span></div>
             <p>Revisit your bottles, final standings, and awards.</p>
             {awards?.length ? <div className="portal-award-totals">
-              {winnerTotal>0&&<div><AwardIcon kind="winner" seriesId={winnerIconSeries}/><span><strong>{winnerTotal}</strong> {!winnerArt&&"Tumbler "}{winnerTotal===1?"win":"wins"}</span></div>}
-              {swillTotal>0&&<div><AwardIcon kind="swill" seriesId={swillIconSeries}/><span><strong>{swillTotal}</strong> {swillArt?(swillTotal===1?"last-place finish":"last-place finishes"):`Swill ${swillTotal===1?"Award":"Awards"}`}</span></div>}
-              {awards.reduce((total, award) => total + (award.pepsiMisses ?? 0), 0) > 0 && <div><AwardIcon kind="pepsi-miss" /><span><strong>{awards.reduce((total,award)=>total+(award.pepsiMisses ?? 0),0)}</strong> Pepsi Miss {awards.reduce((total,award)=>total+(award.pepsiMisses ?? 0),0)===1?"Award":"Awards"}</span></div>}
+              {winnerTotal>0&&<div><AwardIcon kind="winner" seriesId={winnerIconSeries}/><span className="portal-award-name">{winnerLabel}</span><strong className="portal-award-count" aria-label={`${winnerTotal} ${winnerTotal===1?"award":"awards"}`}>{winnerTotal}</strong></div>}
+              {swillTotal>0&&<div><AwardIcon kind="swill" seriesId={swillIconSeries}/><span className="portal-award-name">{swillLabel}</span><strong className="portal-award-count" aria-label={`${swillTotal} ${swillTotal===1?"award":"awards"}`}>{swillTotal}</strong></div>}
+              {awards.reduce((total, award) => total + (award.pepsiMisses ?? 0), 0) > 0 && <div><AwardIcon kind="pepsi-miss" /><span className="portal-award-name">Pepsi Miss Award</span><strong className="portal-award-count">{awards.reduce((total,award)=>total+(award.pepsiMisses ?? 0),0)}</strong></div>}
             </div> : <p className="fine">{awards ? "Your trophy cabinet is ready for your first award." : "View your history and trophy cabinet."}</p>}
           </LoadingLink>
           )}
