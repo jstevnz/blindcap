@@ -141,6 +141,7 @@ export default function MemberPortal({
   const invitation = invitations?.[0];
   const otherEvents = activeEvents.slice(1);
   const historyStats=portalHistoryStats(recaps??[],historicalRecaps??[]);
+  const bestFinishRecap=recentRecaps.find(recap=>!recap.seriesHistory&&recap.place===historyStats.bestFinish);
   const statsReady=recaps!==null&&historicalRecaps!==null;
   const averagePlace=statsReady&&historyStats.averagePlace!==null?historyStats.averagePlace.toFixed(1):"—";
   const firstName = profile.firstName || profile.displayName.trim().split(/\s+/)[0] || "taster";
@@ -194,7 +195,7 @@ export default function MemberPortal({
           <dl className="portal-stats">
             <div><dt>{statsReady&&historyStats.tasted===0&&historyStats.hosted>0?"Events hosted":"Events tasted"}</dt><dd>{statsReady?(historyStats.tasted||historyStats.hosted):"—"}</dd></div>
             <div><dt>Avg. bottle place</dt><dd>{averagePlace}</dd></div>
-            {(invitations?.length??0)>0?<div><dt>Invitations</dt><dd>{invitations!.length}</dd></div>:<div><dt>Best finish</dt><dd>{statsReady&&historyStats.bestFinish!==null?`#${historyStats.bestFinish}`:"—"}</dd></div>}
+            {(invitations?.length??0)>0?<div><dt>Invitations</dt><dd><LoadingLink href={`/event/${invitation!.event_id}/welcome`} aria-label={`Review invitation to ${invitation!.title}`}>{invitations!.length}</LoadingLink></dd></div>:<div><dt>Best finish</dt><dd>{statsReady&&historyStats.bestFinish!==null&&bestFinishRecap?<LoadingLink href={bestFinishRecap.href} aria-label={`View your best finish at ${bestFinishRecap.title}${bestFinishRecap.year?` ${bestFinishRecap.year}`:""}`}>#{historyStats.bestFinish}</LoadingLink>:statsReady&&historyStats.bestFinish!==null?`#${historyStats.bestFinish}`:"—"}</dd></div>}
           </dl>
         </section>
 
