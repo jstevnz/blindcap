@@ -56,6 +56,7 @@ export default function EventRules({
       eventId={id}
       scoringVersion={event.scoringVersion}
       cupNumbering={event.cupNumbering}
+      roundFormat={event.roundFormat}
       tasterCount={event.tasterCount}
       title={event.title}
       winnerAward={event.series?.winnerAward ?? "Yorktown Tumbler"}

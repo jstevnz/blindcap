@@ -4,7 +4,7 @@ import { results, type Event } from "./engine.ts";
 export type HistoryEntry = {
   pepsiMiss?: boolean;
   cupNumber?: number;
-  cups?: Partial<Record<"opening" | "semifinal" | "final", number>>;
+  cups?: Partial<Record<"opening" | "semifinal" | "contender" | "final", number>>;
   personId: string;
   name: string;
   profileId?: string;

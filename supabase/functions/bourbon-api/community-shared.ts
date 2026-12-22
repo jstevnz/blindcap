@@ -116,6 +116,7 @@ export function historyFor(e: Event, a: Actor) {
         name: g.name,
         stage: g.stage,
         runoff: g.runoff,
+        decisionRound:g.decisionRound,
         entries: [...g.myBallot!.entries]
           .sort((a, b) => a.rank - b.rank)
           .map((x) => ({

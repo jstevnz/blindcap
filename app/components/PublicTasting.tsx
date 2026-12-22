@@ -3,9 +3,9 @@ import RevealedBottle from "./RevealedBottle";
 import FinalScore from "./FinalScore";
 
 const sampleResults = [
-  { bottle: "Maple Ridge Reserve", pour: 2, name: "Alex Morgan", score: 94.94, round: 84.67 },
-  { bottle: "Stillwater Small Batch", pour: 1, name: "Jamie Carter", score: 90.21, round: 70.33 },
-  { bottle: "Red Oak Single Barrel", pour: 3, name: "Taylor Brooks", score: 71.62, round: 14 },
+  { bottle: "Maple Ridge Reserve", pour: 2, name: "Alex Morgan", score: 96.17, round: 84.67 },
+  { bottle: "Stillwater Small Batch", pour: 1, name: "Jamie Carter", score: 92.58, round: 70.33 },
+  { bottle: "Red Oak Single Barrel", pour: 3, name: "Taylor Brooks", score: 53.36, round: 14 },
 ];
 
 export function SampleScorecard() {
@@ -13,14 +13,14 @@ export function SampleScorecard() {
     <aside className="sample-scorecard" aria-label="Sample final results">
       <p className="eyebrow">Sample reveal</p>
       <h2>Friday bourbon flight</h2>
-      <p className="scorecard-note">Round 3 of 3 · Final Champions Pour · Three finalists</p>
+      <p className="scorecard-note">Round 4 of 4 · Head-to-head Championship · Final overall standings</p>
       <ol className="sample-results">
         {sampleResults.map(({ bottle, pour, name, score, round }, index) => (
           <li key={pour} className="sample-result">
             <p className="sample-place">{index === 0 ? "1st · Winner" : index === 1 ? "2nd place" : "3rd place"}</p>
             <div className="sample-result-heading">
               <RevealedBottle bottle={bottle} person={{ name }} />
-              <FinalScore modern result={{ bottleId: String(pour), place: index+1, tier: "final", score, roundScore:round, scoreBand:[67,100], preference:0, enjoyment:0, stages:{final:round} }} />
+              <FinalScore modern result={{ bottleId: String(pour), place: index+1, tier: index<2?"final":"contender", score, roundScore:round, scoreBand:index<2?[75,100]:[50,74], preference:0, enjoyment:0, stages:index<2?{opening:88,semifinal:86,contender:82,final:round}:{opening:78,semifinal:65,contender:round} }} />
             </div>
           </li>
         ))}
@@ -42,9 +42,9 @@ export function PublicTasting() {
           <ol className="round-steps">
             <li><h3>Taste every bottle.</h3><p>Everyone samples the full field in Round 1. Cup numbers restart at 1 and bottles are randomly reassigned each round. Scores stay with the bourbon. Your host serves numbered cups while bottle names and owners stay hidden.</p></li>
             <li><h3>Another Round or Pass?</h3><p>Rate aroma, flavor, smoothness and enjoyment from 1 to 5. Those ratings contribute up to 20 points. Another Round adds 80 points; Pass adds zero. Choose either for as many pours as you like.</p></li>
-            <li><h3>Rank the contenders.</h3><p>The highest Round 1 scores advance. Rank the remaining pours once each, favorite first. Ranking contributes up to 80 points; your original profile ratings carry forward for 20.</p></li>
+            <li><h3>Rank the contenders.</h3><p>The top half advances each round, rounding up. With four or more contenders, choose Another Round or Pass. With three, rank Top Shelf, Solid Pour and Last Call. Each choice contributes 80 points; original profile ratings carry forward for 20.</p></li>
             <li><h3>Compare notes between rounds.</h3><p>After earlier rounds, your blind cup comparison appears automatically. See your scores beside the group’s order, compare everyone’s decisions or rankings, and discuss the surprises while the host prepares the next round with a new, randomized cup guide.</p></li>
-            <li><h3>Crown a champion. Reveal the field.</h3><p>Rank the finalists. Advancement earns a higher scoring band within 0–100, keeping finalists above earlier eliminations. Wait for your host’s announcement after the championship. The reveal connects every pour to its bottle and owner, with complete standings, awards, and optional championship round results.</p></li>
+            <li><h3>Crown a champion. Reveal the field.</h3><p>Rank the final two head-to-head. Advancement earns a higher scoring band within 0–100, keeping finalists above earlier eliminations. Wait for your host’s announcement after the championship. The reveal connects every pour to its bottle and owner, with complete standings, awards, and optional championship round results.</p></li>
           </ol>
         </div>
         <div className="phone-previews" aria-label="BlindCap mobile screenshots using sample data">
@@ -72,7 +72,7 @@ export function PublicTasting() {
       <section className="public-section public-questions" id="questions" aria-labelledby="questions-heading">
         <h2 id="questions-heading">Common questions</h2>
         <div>
-          <details><summary>How many tasters can join?</summary><p>Bourbon events support 2 to 16 tasters. Everyone starts with the full field. With 2–4 bottles, Round 2 of 2 is the two-bottle Final Champions Pour. With 5–16 bottles, Round 2 of 3 keeps the top half (rounded up), then Round 3 of 3 is the Final Champions Pour. The Reveal is the final step, unlocked by the host.</p></details>
+          <details><summary>How many tasters can join?</summary><p>Bourbon events support 2 to 16 tasters. Everyone starts with the full field. With 2–4 bottles, Round 2 of 2 is the two-bottle Final Champions Pour. For larger fields, halve the number of bottles each round, rounding up, until exactly two remain. A 12-bottle event goes 12 → 6 → 3 → 2, and a 16-bottle event goes 16 → 8 → 4 → 2. The Reveal is the final step, unlocked by the host.</p></details>
           <details><summary>Do guests need to install anything?</summary><p>BlindCap runs in a browser. Open your invitation on your phone to join.</p></details>
           <details><summary>How do I host?</summary><p>Create a profile. Once an administrator approves it, you can create an event and invite your group.</p></details>
         </div>

@@ -45,7 +45,7 @@ export default function FlightRecap({ flight, people, participantId, roundLabel,
   const recap = flight.recap;
   if (!recap) return null;
   const modern = flight.scoringVersion === 2;
-  const decisions = modern && flight.stage === "opening" && !flight.runoff;
+  const decisions = modern && !flight.runoff && (flight.decisionRound ?? flight.stage === "opening");
   const cups = [...recap.cups].sort((a, b) => b.score - a.score || a.place - b.place || a.cup - b.cup);
   const revealed = cups.some(cup => cup.bottle);
   const finalPlace = (cup: Recap["cups"][number]) => finalResults?.find(row => (flight.cupNumbers?.[row.bottleId] ?? row.cups?.[flight.stage]) === cup.cup)?.place;

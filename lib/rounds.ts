@@ -5,6 +5,7 @@ export function eventRounds(event: PlannedEvent) {
   const stages: Stage[] = [
     ...(event.plan.opening.length ? ["opening" as const] : []),
     ...(event.plan.semifinal.length ? ["semifinal" as const] : []),
+    ...(event.plan.contender?.length ? ["contender" as const] : []),
     "final",
   ];
   return stages.map((id, index) => {

@@ -172,6 +172,7 @@ export async function enrollmentAction(
       title: e.title,
       eventDetails:e.eventDetails,
       cupNumbering: e.cupNumbering,
+      roundFormat:e.roundFormat,
       scoringVersion: e.phase === "setup" ? 2 : e.scoringVersion,
       eventType: e.eventType ?? "bourbon-tasting",
       icebreakerEnabled: !!e.icebreaker,

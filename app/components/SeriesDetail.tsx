@@ -20,7 +20,7 @@ import SeriesLogoEditor from "@/app/components/SeriesLogo";
 type Entry = {
   pepsiMiss?: boolean;
   cupNumber?: number;
-  cups?: Partial<Record<"opening" | "semifinal" | "final", number>>;
+  cups?: Partial<Record<"opening" | "semifinal" | "contender" | "final", number>>;
   personId?: string;
   profileId?: string;
   name: string;

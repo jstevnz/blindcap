@@ -1,6 +1,6 @@
 import {distilleryLabel} from './series-insights';
 type TasteEntry={bottleId:string;rank:number;anotherRound?:boolean;aroma?:number;flavor?:number;smoothness?:number;enjoyment?:number};
-export type TasteHistory={id:string;participating:boolean;results:{bottleId:string;bottleName:string;proof?:number;distillery?:string}[];ballots?:{stage?:string;runoff?:boolean;entries:TasteEntry[]}[]};
+export type TasteHistory={id:string;participating:boolean;results:{bottleId:string;bottleName:string;proof?:number;distillery?:string}[];ballots?:{stage?:string;runoff?:boolean;decisionRound?:boolean;entries:TasteEntry[]}[]};
 export function tasteProfile(events:TasteHistory[]){
  const seen=new Set<string>();let tastings=0,proofEvents=0,proofTotal=0,rounds=0;
  const bottles=new Map<string,{name:string;producer:string;appearances:number;observations:number;firsts:number;preference:number}>();
@@ -9,9 +9,9 @@ export function tasteProfile(events:TasteHistory[]){
   if(!event.participating||seen.has(event.id))continue;seen.add(event.id);
   const personal=new Map<string,{scores:number[];first:boolean}>();
   for(const ballot of event.ballots??[]){
-   if(ballot.runoff||!['opening','semifinal','final'].includes(ballot.stage??''))continue;
+   if(ballot.runoff||!['opening','semifinal','contender','final'].includes(ballot.stage??''))continue;
    const n=ballot.entries.length;if(n<2||new Set(ballot.entries.map(e=>e.bottleId)).size!==n||ballot.entries.some(e=>!event.results.some(r=>r.bottleId===e.bottleId)))continue;
-   const decisions=ballot.stage==='opening'&&ballot.entries.every(e=>typeof e.anotherRound==='boolean');
+   const decisions=ballot.decisionRound??(ballot.stage==='opening'&&ballot.entries.every(e=>typeof e.anotherRound==='boolean'));
    if(decisions){
     if(ballot.entries.some(e=>[e.aroma,e.flavor,e.smoothness,e.enjoyment].some(v=>typeof v!=='number'||!Number.isInteger(v)||v<1||v>5)))continue;
    }else if(new Set(ballot.entries.map(e=>e.rank)).size!==n||ballot.entries.some(e=>!Number.isInteger(e.rank)||e.rank<1||e.rank>n))continue;

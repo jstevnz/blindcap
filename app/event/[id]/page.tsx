@@ -31,7 +31,7 @@ import PhysicalMailingList from "@/app/components/PhysicalMailingList";
 import EventTeam from "@/app/components/EventTeam";
 import FlightRecap from "@/app/components/FlightRecap";
 import Awards from "@/app/components/Awards";
-import { championshipLabel } from "@/lib/tournament";
+import { championshipLabel, threeBottleLabel } from "@/lib/tournament";
 import { request } from "@/lib/browser";
 type Row = {
   distillery?: string;
@@ -828,7 +828,7 @@ export default function EventPage({
               <section className="panel">
                 <p className="eyebrow">THE FULL FIELD</p>
                 <h2>From first sip to final place.</h2>
-                <p className="fine">Each taster’s column shows their rank and tasting score from the bottle’s last competitive round. Round 1 uses score order because tasters chose Another Round or Pass. First choices are highlighted; rankings from different rounds use different field sizes.</p>
+                <p className="fine">Each taster’s column shows their rank and tasting score from the bottle’s last competitive round. Decision rounds use score order because tasters chose Another Round or Pass. First choices are highlighted; rankings from different rounds use different field sizes.</p>
                 <div className="table-scroll">
                   <table className="comparison-matrix">
                     <thead>
@@ -852,7 +852,7 @@ export default function EventPage({
                               const group = e.groups.find(group => group.stage === r.tier && !group.runoff && group.bottleIds.includes(r.bottleId));
                               const ballot = group?.recap?.rankings.find(ballot => ballot.participantId === person.id);
                               const cup = group?.cupNumbers?.[r.bottleId] ?? r.cups?.[r.tier];
-                              return <TasterRankCell key={person.id} entry={cup !== undefined ? ballot?.entries[cup] : undefined} entries={ballot?.entries ?? {}} decisions={e.scoringVersion === 2 && r.tier === "opening"} roundLabel={group ? roundTitle(e, group.stage) : undefined} />;
+                              return <TasterRankCell key={person.id} entry={cup !== undefined ? ballot?.entries[cup] : undefined} entries={ballot?.entries ?? {}} decisions={e.scoringVersion === 2 && (group?.decisionRound ?? r.tier === "opening")} roundLabel={group ? roundTitle(e, group.stage) : undefined} />;
                             })}
                           </tr>
                         );
@@ -985,8 +985,8 @@ function Ballot({
   cupNumber: (id: string) => number;
 }) {
   const modern = g.scoringVersion === 2;
-  const decisionRound = modern && g.stage === "opening" && !g.runoff;
-  const ratingRound = !g.runoff && (!modern || decisionRound);
+  const decisionRound = modern && !g.runoff && (g.decisionRound ?? g.stage === "opening");
+  const ratingRound = !g.runoff && (!modern || g.stage === "opening");
   const ratingMax = modern ? 5 : 10;
   const [entries, setEntries] = useState<Entry[]>(
     () =>
@@ -1089,7 +1089,7 @@ function Ballot({
         {g.runoff
           ? "Rank these tied pours. This runoff uses preference only."
           : decisionRound
-            ? "Taste every pour. Rate each profile from 1–5, then choose Another Round or Pass. You can choose either option for as many pours as you like."
+            ? ratingRound ? "Taste every pour. Rate each profile from 1–5, then choose Another Round or Pass. You can choose either option for as many pours as you like." : "Choose Another Round or Pass for every pour. Your original profile ratings carry forward automatically. Each decision contributes 80% of this round’s score."
             : modern
               ? "Rank every pour once, favorite first. Your original profile ratings carry forward automatically."
               : "Rate each pour from 1–10, then give every bottle a unique preference rank."}
@@ -1177,7 +1177,7 @@ function Ballot({
                 {entries.map((_, i) => (
                   <option key={i + 1} value={i + 1} disabled={entries.some(other => other.bottleId !== x.bottleId && other.rank === i + 1)}>
                     {i + 1}
-                    {modern && g.stage === "final" && !g.runoff ? ` · ${championshipLabel(i + 1, entries.length)}` : i === 0
+                    {modern && g.stage === "final" && !g.runoff ? ` · ${championshipLabel(i + 1, entries.length)}` : g.threeBottleRanking ? ` · ${threeBottleLabel(i+1)}` : i === 0
                       ? " · Favorite"
                       : i === entries.length - 1
                         ? " · Least favorite"
@@ -1196,7 +1196,7 @@ function Ballot({
         ))}
       <div className={`submit-bar${submitted?" ballot-submitted":""}`}>
         <p role="status" aria-live="polite">
-          {g.status!=="open"?"Submissions are closed for this round.":submitted?"Submitted. Your picks are saved for this round.":valid?editing&&g.myBallot?"Editing your picks. Resubmit to save your changes.":"Every pour has its place. Ready when you are.":decisionRound?"Complete all four ratings and choose Another Round or Pass for every pour.":"Complete every score and use each rank once."}
+          {g.status!=="open"?"Submissions are closed for this round.":submitted?"Submitted. Your picks are saved for this round.":valid?editing&&g.myBallot?"Editing your picks. Resubmit to save your changes.":"Every pour has its place. Ready when you are.":decisionRound?ratingRound?"Complete all four ratings and choose Another Round or Pass for every pour.":"Choose Another Round or Pass for every pour.":"Complete every score and use each rank once."}
           {!submitted&&g.status==="open"&&<small>Your draft stays on this device until you submit.</small>}
         </p>
         {submitted?<div className="ballot-submit-actions"><button type="button" disabled className="ballot-submitted-label">✓ SUBMITTED</button>{g.status==="open"&&<button type="button" className="secondary" disabled={busy} onClick={()=>setEditing(true)}>Edit picks</button>}</div>:<button disabled={busy||!valid||locked}>{busy?"Saving…":g.status!=="open"?"Submissions closed":g.myBallot?"Resubmit picks":"Submit my ballot"}</button>}

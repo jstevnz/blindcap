@@ -8,7 +8,7 @@ import {isBlindLocked} from "./blind-access.ts";
 import {requireEventType,eventTypeFor,type EventType} from "./event-types.ts";
 import { tournamentPlan, validCount, competitionBand, competitionScore } from "./tournament.ts";
 import { randomInt, randomUUID } from "node:crypto";
-export type Stage = "opening" | "semifinal" | "final";
+export type Stage = "opening" | "semifinal" | "contender" | "final";
 export type Participant = {
   bottleDroppedOffAt?: string;
   slot?: number;
@@ -43,6 +43,7 @@ export type Group = {
   openedAt?:number;
   closedAt?:number;
   scoringVersion?: 2;
+  decisionRound?:boolean;
   recapSharedAt?: number;
   cupNumbers?: Record<string,number>;
   publicIds?: Record<string,string>;
@@ -64,6 +65,7 @@ export type Event = {
   hostInvitations?: {recipientId:string;invitedBy:string;createdAt:string;acceptedAt?:string}[];
   icebreaker?: IcebreakerState;
   cupNumbering?: "fixed" | "round";
+  roundFormat?: "head-to-head";
   scoringVersion?: 2;
   workflowVersion?: 2;
   rosterInvited?: boolean;
@@ -77,7 +79,7 @@ export type Event = {
   tasterCount?: number;
   ownerId: string;
   revision: number;
-  phase: "setup" | "opening" | "semifinal" | "final" | "complete";
+  phase: "setup" | "opening" | "semifinal" | "contender" | "final" | "complete";
   revealed: boolean;
   participants: Participant[];
   bottles: Bottle[];
@@ -156,20 +158,22 @@ export function shuffle<T>(input: T[]): T[] {
   }
   return a;
 }
-function group(stage: Stage, index: number, ids: string[], scoringVersion?: 2, fixedCups?: Record<string, number>): Group {
+function group(stage: Stage, index: number, ids: string[], scoringVersion?: 2, fixedCups?: Record<string, number>, roundFormat?:"head-to-head"): Group {
   const order=shuffle(ids);
   return {
     scoringVersion,
+    ...(roundFormat?{decisionRound:stage==="opening"||stage!=="final"&&ids.length!==3}:{}),
     cupNumbers:Object.fromEntries(order.map((id,i)=>[id,fixedCups?.[id] ?? i+1])),
     publicIds:Object.fromEntries(ids.map(id=>[id,randomUUID()])),
     id: randomUUID(),
-    name: scoringVersion === 2 ? (stage === "opening" ? "Round 1 · All pours" : stage === "semifinal" ? "Round 2 · Rank your favorites" : "Championship") : `${stage === "opening" ? "Opening" : stage === "semifinal" ? "Semifinal" : "Final"} ${index + 1}`,
+    name: scoringVersion === 2 ? (stage === "opening" ? "Round 1 · All pours" : stage === "final" ? "Championship" : roundFormat ? `Round ${stage === "contender" ? 3 : 2} · ${ids.length===3 ? "Rank three" : "Another Round or Pass"}` : "Round 2 · Rank your favorites") : `${stage === "opening" ? "Opening" : stage === "semifinal" ? "Semifinal" : "Final"} ${index + 1}`,
     stage,
     status: "waiting",
     bottleIds: ids,
     ballots: [],
   };
 }
+export function isDecisionRound(g:Pick<Group,"stage"|"scoringVersion"|"runoffKey"|"decisionRound">){return g.scoringVersion===2&&!g.runoffKey&&(g.decisionRound??g.stage==="opening");}
 function entryScore(entry: Entry, count: number, runoff: boolean, modern = false, opening = false) {
   if (modern && !runoff) {
     const preference = opening ? (entry.anotherRound ? 1 : 0) : (count - entry.rank) / (count - 1);
@@ -192,8 +196,8 @@ export function metrics(g: Group, id: string) {
     entries.reduce((s, x) => s + f(x), 0) / entries.length;
   return {
     bottleId: id,
-    score: mean((entry) => entryScore(entry, n, !!g.runoffKey, g.scoringVersion === 2, g.stage === "opening")),
-    preference: mean((x) => g.scoringVersion === 2 && g.stage === "opening" && !g.runoffKey
+    score: mean((entry) => entryScore(entry, n, !!g.runoffKey, g.scoringVersion === 2, isDecisionRound(g))),
+    preference: mean((x) => isDecisionRound(g)
       ? (x.anotherRound ? 100 : 0) : (100 * (n - x.rank)) / (n - 1)),
     profileScore: mean((x) => g.scoringVersion === 2
       ? x.aroma + x.flavor + x.smoothness + x.enjoyment
@@ -249,16 +253,16 @@ function placementTie(e: Event, a: string, b: string) {
   );
 }
 function advance(e: Event) {
-  const plan = tournamentPlan(eventSize(e), e.scoringVersion);
+  const plan = tournamentPlan(eventSize(e), e.scoringVersion,e.roundFormat);
   const stage = e.phase;
   assert(
-    stage === "opening" || stage === "semifinal",
-    "Only opening and semifinal stages advance.",
+    stage === "opening" || stage === "semifinal" || stage === "contender",
+    "Only unfinished qualifying rounds advance.",
   );
   const gs = normalGroups(e, stage);
   assert(
     gs.length ===
-      (stage === "opening" ? plan.opening.length : plan.semifinal.length) &&
+      (stage === "opening" ? plan.opening.length : stage === "contender" ? plan.contender?.length??0 : plan.semifinal.length) &&
       gs.every((g) => g.status === "closed"),
     "Close every group in this stage first.",
   );
@@ -271,7 +275,7 @@ function advance(e: Event) {
       key,
       g.bottleIds.map((id) => metrics(g, id)),
     );
-    const quota = stage === "opening" ? plan.openingQualifiers : e.scoringVersion === 2 ? plan.final : 2;
+    const quota = stage === "opening" ? plan.openingQualifiers : e.scoringVersion === 2 ? stage === "semifinal" && plan.contender?.length ? plan.contender[0] : plan.final : 2;
     if (
       quota < m.length && compare(m[quota - 1], m[quota]) === 0 &&
       !resolutionCompare(e, key, m[quota - 1].bottleId, m[quota].bottleId)
@@ -285,8 +289,8 @@ function advance(e: Event) {
   }
   if (pending) return;
   if (e.scoringVersion === 2) {
-    const next = stage === "opening" && plan.semifinal.length ? "semifinal" : "final";
-    e.groups.push(group(next, 0, shuffle(winners.flat()), 2, e.cupNumbering === "fixed" ? normalGroups(e, "opening")[0]?.cupNumbers : undefined));
+    const next = stage === "opening" && plan.semifinal.length ? "semifinal" : stage === "semifinal" && plan.contender?.length ? "contender" : "final";
+    e.groups.push(group(next, 0, shuffle(winners.flat()), 2, e.cupNumbering === "fixed" ? normalGroups(e, "opening")[0]?.cupNumbers : undefined,e.roundFormat));
     e.phase = next;
   } else if (stage === "opening" && plan.semifinal.length) {
     // Each semifinal receives one qualifier from each opening group.
@@ -314,18 +318,12 @@ export function results(e: Event): Result[] {
   const semis = new Set(
     normalGroups(e, "semifinal").flatMap((g) => g.bottleIds),
   );
-  const tiers: Stage[] = ["final", "semifinal", "opening"];
+  const tiers: Stage[] = ["final", "contender", "semifinal", "opening"];
   let offset = 0;
   const out: Result[] = [];
   for (const tier of tiers) {
     const ids = e.bottles
-      .filter((b) =>
-        tier === "final"
-          ? finals.has(b.id)
-          : tier === "semifinal"
-            ? semis.has(b.id) && !finals.has(b.id)
-            : !semis.has(b.id) && !finals.has(b.id),
-      )
+      .filter(b=>(tiers.find(stage=>normalGroups(e,stage).some(g=>g.bottleIds.includes(b.id)))??"opening")===tier)
       .map((b) => b.id);
     const ms = ids
       .map((id) => {
@@ -339,7 +337,7 @@ export function results(e: Event): Result[] {
         if (e.scoringVersion === 2) {
           const current = stageMetrics[tier];
           assert(current, "Close all rounds before calculating final standings.");
-          const scoreBand = competitionBand(tier, semis.size > 0, normalGroups(e, "opening").length > 0);
+          const scoreBand = competitionBand(tier, semis.size > 0, normalGroups(e, "opening").length > 0,!!tournamentPlan(eventSize(e),e.scoringVersion,e.roundFormat).contender?.length);
           return {
             bottleId: id, tier, score: competitionScore(current.score, scoreBand),
             roundScore: current.score, scoreBand,
@@ -348,7 +346,7 @@ export function results(e: Event): Result[] {
             stages: Object.fromEntries(Object.entries(stageMetrics).map(([stage, metric]) => [stage, metric.score])),
           };
         }
-        const rawWeights = { opening: 0.2, semifinal: 0.3, final: 0.5 };
+        const rawWeights = { opening: 0.2, semifinal: 0.3, contender:0, final: 0.5 };
         const denominator = tiers.reduce(
           (sum, t) => sum + (stageMetrics[t] ? rawWeights[t] : 0),
           0,
@@ -464,14 +462,14 @@ export function preparePours(e: Event) {
   if(!ready){const changed=e.groups.length>0;e.groups=[];return changed;}
   const existing=e.groups.flatMap(g=>g.bottleIds);
   if(existing.length===count&&new Set(existing).size===count&&e.bottles.every(b=>existing.includes(b.id)))return false;
-  const plan=tournamentPlan(count,e.scoringVersion),ids=shuffle(e.bottles.map(b=>b.id));let offset=0;
+  const plan=tournamentPlan(count,e.scoringVersion,e.roundFormat),ids=shuffle(e.bottles.map(b=>b.id));let offset=0;
   const fixed:Record<string,number>={...e.preparedCupNumbers};
   if(e.scoringVersion===2&&(e.cupNumbering==="fixed"||e.cupNumbering==="round")){
     const used=new Set(Object.values(fixed));
     for(const id of ids)if(!fixed[id]){let cup=1;while(used.has(cup))cup++;fixed[id]=cup;used.add(cup);}
   }
   const assignments=e.scoringVersion===2&&(e.cupNumbering==="fixed"||e.cupNumbering==="round")?fixed:undefined;
-  e.groups=plan.opening.length?plan.opening.map((size,i)=>{const g=group("opening",i,ids.slice(offset,offset+size),e.scoringVersion,assignments);offset+=size;return g;}):[group("final",0,ids,e.scoringVersion,assignments)];
+  e.groups=plan.opening.length?plan.opening.map((size,i)=>{const g=group("opening",i,ids.slice(offset,offset+size),e.scoringVersion,assignments,e.roundFormat);offset+=size;return g;}):[group("final",0,ids,e.scoringVersion,assignments,e.roundFormat)];
   e.preparedCupNumbers=Object.assign({},...e.groups.map(g=>g.cupNumbers??{}));
   return true;
 }
@@ -526,8 +524,8 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
     );
     const entries = (c.entries as Entry[]).map(entry => ({ ...entry }));
     const modern = e.scoringVersion === 2;
-    const decisionRound = modern && g.stage === "opening" && !g.runoffKey;
-    if (modern && (!decisionRound || g.runoffKey)) {
+    const decisionRound = isDecisionRound(g);
+    if (modern && (g.stage!=="opening" || g.runoffKey)) {
       const opening = normalGroups(e, "opening")[0];
       const original = opening?.ballots.find(b => b.participantId === p.id);
       assert(original, "Your opening-round profile scores are required.");
@@ -713,12 +711,12 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
         if(e.workflowVersion===2)assert(e.rosterInvited&&e.participants.length===count&&e.participants.every(p=>p.accountId)&&e.bottles.every(b=>b.name&&b.distillery&&b.proof&&bottleEligible(e.eventDetails,b)),"Every participant must join and complete their bottle before preparation.");
         if(e.workflowVersion===2)assert(e.participants.every(p=>!!p.bottleDroppedOffAt),"Every participant must confirm bottle drop-off before the event starts.");
         if(!e.groups.length){
-        const plan = tournamentPlan(count, e.scoringVersion),
+        const plan = tournamentPlan(count, e.scoringVersion,e.roundFormat),
           ids = shuffle(e.bottles.map((b) => b.id));
         let offset = 0;
         e.groups = plan.opening.length
           ? plan.opening.map((size, i) => {
-              const g = group("opening", i, ids.slice(offset, offset + size), e.scoringVersion);
+              const g = group("opening", i, ids.slice(offset, offset + size), e.scoringVersion,undefined,e.roundFormat);
               offset += size;
               return g;
             })
@@ -817,8 +815,8 @@ function flightRecap(event: Event, flight: Group) {
       profileScore: standing.profileScore,
       preferencePoints: score - (flight.runoffKey ? 0 : standing.profileScore),
       ratings: standing.ratings,
-      scoreBand: competitionBand(flight.stage, tournamentPlan(eventSize(event), event.scoringVersion).semifinal.length > 0, normalGroups(event, "opening").length > 0),
-      overallScore: competitionScore(score, competitionBand(flight.stage, tournamentPlan(eventSize(event), event.scoringVersion).semifinal.length > 0, normalGroups(event, "opening").length > 0)),
+      scoreBand: competitionBand(flight.stage, tournamentPlan(eventSize(event), event.scoringVersion,event.roundFormat).semifinal.length > 0, normalGroups(event, "opening").length > 0,!!tournamentPlan(eventSize(event),event.scoringVersion,event.roundFormat).contender?.length),
+      overallScore: competitionScore(score, competitionBand(flight.stage, tournamentPlan(eventSize(event), event.scoringVersion,event.roundFormat).semifinal.length > 0, normalGroups(event, "opening").length > 0,!!tournamentPlan(eventSize(event),event.scoringVersion,event.roundFormat).contender?.length)),
       anotherRounds: flight.ballots.filter(b => b.entries.find(x => x.bottleId === bottleId)?.anotherRound === true).length,
       passes: flight.ballots.filter(b => b.entries.find(x => x.bottleId === bottleId)?.anotherRound === false).length,
       first: ranks.filter((rank) => rank === 1).length,
@@ -835,7 +833,7 @@ function flightRecap(event: Event, flight: Group) {
     taster: event.participants.find((participant) => participant.id === ballot.participantId)?.name ?? "Taster",
     entries: Object.fromEntries(ballot.entries.map((entry) => [
       cupFor(entry.bottleId),
-      { rank: entry.rank, anotherRound: entry.anotherRound, profileScore: entry.aroma + entry.flavor + entry.smoothness + entry.enjoyment, score: entryScore(entry, flight.bottleIds.length, !!flight.runoffKey, flight.scoringVersion === 2, flight.stage === "opening") },
+      { rank: entry.rank, anotherRound: entry.anotherRound, profileScore: entry.aroma + entry.flavor + entry.smoothness + entry.enjoyment, score: entryScore(entry, flight.bottleIds.length, !!flight.runoffKey, flight.scoringVersion === 2, isDecisionRound(flight)) },
     ])),
   }));
   return { cups, rankings, sharedAt: flight.recapSharedAt ?? 0 };
@@ -858,6 +856,7 @@ export function snapshot(e: Event, a: Actor) {
     icebreaker: icebreakerView(e,admin,p?.id),
     workflowVersion:e.workflowVersion,
     cupNumbering:e.cupNumbering,
+    roundFormat:e.roundFormat,
     scoringVersion:e.scoringVersion,
     rosterInvited:!!e.rosterInvited,
     preparationProgress:null as PreparationProgress|null,
@@ -872,7 +871,7 @@ export function snapshot(e: Event, a: Actor) {
     eventDetails:e.eventDetails,
     eventType:eventTypeFor(e),
     tasterCount: eventSize(e),
-    plan: tournamentPlan(eventSize(e), e.scoringVersion),
+    plan: tournamentPlan(eventSize(e), e.scoringVersion,e.roundFormat),
     revision: e.revision,
     phase: e.phase,
     revealed: e.revealed,
@@ -891,6 +890,8 @@ export function snapshot(e: Event, a: Actor) {
     groups: e.groups.map((g) => ({
       id: g.id,
       scoringVersion:g.scoringVersion,
+      decisionRound:isDecisionRound(g),
+      threeBottleRanking:e.roundFormat==="head-to-head"&&!g.runoffKey&&g.stage!=="opening"&&g.stage!=="final"&&g.bottleIds.length===3,
       timing:roundTiming(g,e.participants.length),
       name: g.name,
       stage: g.stage,
