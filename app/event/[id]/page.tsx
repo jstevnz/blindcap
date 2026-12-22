@@ -1,4 +1,5 @@
 "use client";
+import PostEventTools from "@/app/components/PostEventTools";
 import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL} from "@/lib/active-event-return";
 import {useLiveRefresh} from "@/app/components/useLiveRefresh";
 import {mergePreparationProgress,type PreparationUpdate} from "@/lib/preparation-sync";
@@ -766,6 +767,7 @@ export default function EventPage({
       )}
       {(tab === "results" || (tab === "preview-results" && e.revealed)) && (e.admin || e.revealed) && (
         <div className="results-dashboard">
+          {e.revealed&&<PostEventTools access={e.postEvent} onPublished={()=>void load()}/>}
           {!e.results ? (
             <section className="panel">
               <p className="eyebrow">THE MYSTERY CONTINUES</p>

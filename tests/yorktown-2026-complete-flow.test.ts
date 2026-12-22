@@ -15,6 +15,9 @@ import {notifyPourReady} from '../supabase/functions/bourbon-api/pour-ready';
 import {assertEventCanStart} from '../supabase/functions/bourbon-api/preparation-service';
 import {recordTastingStart,attachRoundProgress} from '../supabase/functions/bourbon-api/round-progress';
 import {nightNotesAction} from '../supabase/functions/bourbon-api/night-notes';
+import {postEventAccess} from '../lib/post-event-access';
+import {eventPostEventAccess} from '../supabase/functions/bourbon-api/post-event-access-service';
+import PostEventTools from '../app/components/PostEventTools';
 import {postEventRecap} from '../supabase/functions/bourbon-api/post-event-recap';
 import {publishedYearRecaps} from '../supabase/functions/bourbon-api/published-recap';
 import {emptyNightNotes,appendNightStory} from '../lib/night-notes';
@@ -153,17 +156,22 @@ test('isolated Yorktown 2026: 12 registered tasters, blind owner, assigned host,
   const standingsHtml=renderToStaticMarkup(createElement(HistoryStandings,{entries:year.entries,seriesId,winnerAward:'The Yorktown Tumbler',swillAward:'The Swill Award'}));assert.match(standingsHtml,/SIMULATION Bourbon/);
   const timings=recordedRoundTimings(e!);assert.equal(timings.length,4);assert.ok(timings.every(t=>t.timing.timedCount===12&&t.timing.averageSeconds!>0));
   stages.push({step:'Bourbon rounds and final reveal',result:'12 → 6 → 3 pours, all 12 tasters each round; duplicate ranks rejected; edits replace ballots while open and are rejected after close; final comparisons hidden until Reveal; qualification-tie branch resolved by a blind runoff; all Cup #s stable; 1–12 standings and trophy cases verified; each taste profile uses all three rounds.'});
+  const organizerProfile={status:'active',role:'owner'};
+  const adminAccess=postEventAccess(e!,await actorFor(profiles[0]),organizerProfile,{id:edition.id,year:2026},{owner_id:creator.id});assert.ok(adminAccess);assert.equal(snapshot(e!,await actorFor(profiles[0])).admin,false);
+  assert.deepEqual(await eventPostEventAccess(client,e!,await actorFor(profiles[0]),organizerProfile),adminAccess);
+  assert.equal(await eventPostEventAccess(client,e!,await actorFor(profiles[1]),{status:'active',role:'member'}),null);
+  assert.match(renderToStaticMarkup(createElement(PostEventTools,{access:adminAccess})),/Preview &amp; send wrap-up email/);
   const mailBeforePreview=mail.length;
   const preview=await postEventRecap({operation:'preview',editionId:edition.id},client,host,req);assert.equal(mail.length,mailBeforePreview);assert.equal(preview.recipients.length,12);assert.deepEqual(preview.missing,[]);assert.match(preview.message,/Zoe Simulation Host/);assert.ok(preview.nightStory.includes('Happy Hour'));assert.ok(!preview.nightStory.includes('PRIVATE SIMULATION'));
-  const edited=await postEventRecap({operation:'preview',editionId:edition.id,revision:preview.revision,subject:preview.subject,message:appendNightStory(preview.message,preview.nightStory)},client,host,req);assert.equal(mail.length,mailBeforePreview);
+  const edited=await postEventRecap({operation:'preview',editionId:edition.id,revision:preview.revision,subject:preview.subject,message:appendNightStory(preview.message,preview.nightStory)},client,await actorFor(profiles[0]),req);assert.equal(mail.length,mailBeforePreview);
   await assert.rejects(postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision},client,host,req),/confirm/);
-  const sent=await postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision,confirmed:true},client,host,req);assert.equal(sent.status,'sent');assert.equal(sent.deliveries!.length,12);assert.ok(sent.deliveries!.every(d=>d.status==='sent'));
+  const sent=await postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision,confirmed:true},client,await actorFor(profiles[0]),req);assert.equal(sent.status,'sent');assert.equal(sent.deliveries!.length,12);assert.ok(sent.deliveries!.every(d=>d.status==='sent'));
   assert.equal(mail.length,mailBeforePreview+12);await postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision,confirmed:true},client,host,req);assert.equal(mail.length,mailBeforePreview+12);
   const published=(await publishedYearRecaps(client,[{id:edition.id,year:2026,eventId,revealed:true}])).get(edition.id);assert.ok(published);assert.match(published.html,/Happy Hour/);assert.doesNotMatch(JSON.stringify(published),/PRIVATE SIMULATION|@example\.test/);
   for(const m of mail.slice(-12)){assert.match(m.text,/Zoe Simulation Host/);assert.match(m.text,/Earlier editions averaged/);assert.match(m.text,/Happy Hour/);assert.match(m.text,/Swill/);assert.match(m.text,/Thanks to everyone/);assert.ok(m.html&&m.attachments?.length);assert.doesNotMatch(m.text,/PRIVATE SIMULATION/);}
   const participantHistory=await action('personal-history',profiles[0]);assert.ok(participantHistory.seriesHistory.find((y:any)=>y.year===2026).publishedRecap);
   const hostHistory=await action('personal-history',host);assert.equal(hostHistory.records.length,0);assert.equal(hostHistory.seriesHistory.find((y:any)=>y.year===2026).host,true);assert.equal(hostHistory.seriesHistory.find((y:any)=>y.year===2026).own,null);assert.equal(portalHistoryStats([],hostHistory.seriesHistory).tasted,0);assert.equal(portalRecentReveals([],hostHistory.seriesHistory,[])[0].host,true);
-  stages.push({step:'Recap and preserved history',result:'Preview/edit did not send; 12 recap messages captured after explicit confirmation; repeats did not resend; host thanked by name; selected evening notes, rankings and series comparisons included; private notes and email addresses excluded from shared history.'});
+  stages.push({step:'Recap and preserved history',result:'Preview/edit did not send; 12 recap messages captured after explicit confirmation; repeats did not resend; blind site owner can preview, edit and send without restoring host access; host thanked by name; selected evening notes, rankings and series comparisons included; private notes and email addresses excluded from shared history.'});
   const ranks=hostView.results!.map(r=>{const b=e!.bottles.find(b=>b.id===r.bottleId)!,p=e!.participants.find(p=>p.id===b.ownerId)!;return {place:r.place,cup:r.cupNumber,name:p.name,bottle:b.name,proof:b.proof,score:r.score};});
   // Finally delete the simulated 2026 edition through the production deletion function.
   const removed=await db.query<{deleted:boolean}>('select delete_bourbon_event($1,$2,$3,$4) as deleted',[eventId,host.id,e!.revision,e!.title]);assert.equal(removed.rows[0].deleted,true);

@@ -1,0 +1,9 @@
+# Post-reveal wrap-up email controls
+
+The site owner could already prepare and send a recap through the series page's collapsed Admin & editing area, including when participating blind. The Reveal page lacked that entry point. This release adds a clearly visible organizer-only Close out the night card with Preview & send wrap-up email directly on The Reveal.
+
+The event snapshot now includes server-derived post-event controls only after phase=complete and revealed=true, for approved site owners, series owners and assigned event admins. Blind participation does not disqualify a site/series owner after public Reveal, and no host permissions or blind-access flags are changed. Ordinary tasters and inactive members receive no controls. Both regular event reads and the Reveal command response attach the controls, so the host sees them immediately and a blind owner receives them when viewing results.
+
+The card reuses existing private night notes, editable draft, recipient preview, delivery status and explicit send confirmation. It does not send automatically or change recipient rules. Published recap history and duplicate-send protection remain unchanged. The series-year admin entry point is retained. No schema or scoring changes; no live emails sent and no production drafts created during development.
+
+Validation: 347 tests, both type checks and production build. The full 12-taster simulation now checks the visible card and server permission metadata, with the blind site owner editing and sending the captured recap after Reveal. It verifies no restored host access, no organizer controls for another taster, 12 captured recap deliveries, and published history. Additional tests cover pre-Reveal hiding, inactive-account rejection, current host and series-owner access, and matching frontend/backend policy.

@@ -1,3 +1,5 @@
+import {postEventAccess} from "./post-event-access.ts";
+import {eventPostEventAccess} from "./post-event-access-service.ts";
 import {changeBlindAccess} from "./blind-access-service.ts";
 import {assertEventCanStart} from "./preparation-service.ts";
 import {preparationProgress,tastingHasStarted} from "./preparation-progress.ts";
@@ -446,8 +448,8 @@ Deno.serve(async (req: Request) => {
         .from("bourbon_member_invites")
         .select("participant_id,invitee_id,status")
         .eq("event_id", event.id);
-      const {data:edition} = await db.from("bourbon_editions").select("series_id,year").eq("event_id",event.id).maybeSingle();
-      const series = edition ? (await db.from("bourbon_series").select("id,title,winner_award,swill_award,logo_path").eq("id",edition.series_id).single()).data : null;
+      const {data:edition} = await db.from("bourbon_editions").select("id,series_id,year").eq("event_id",event.id).maybeSingle();
+      const series = edition ? (await db.from("bourbon_series").select("id,owner_id,title,winner_award,swill_award,logo_path").eq("id",edition.series_id).single()).data : null;
       const view = snapshot(event, a);
       const people = await resultPeople(db,event,view);
       applyParticipantNames(view,event,people);
@@ -455,6 +457,7 @@ Deno.serve(async (req: Request) => {
       return json({
         ...view,
         resultPeople: people,
+        postEvent:postEventAccess(event,a,communityProfile,edition,series),
         preparationProgress:event.workflowVersion===2?preparationProgress(event,memberInvites??[],people):null,
         enrollmentProgress:event.workflowVersion===2?{confirmed:(memberInvites??[]).filter(i=>i.status==="accepted").length,complete:preparationProgress(event,memberInvites??[],people).submitted}:null,
         series:series ? {id:series.id,title:series.title,year:edition!.year,logoUrl:await seriesLogoUrl(db,series.logo_path),winnerAward:series.winner_award,swillAward:series.swill_award} : null,
@@ -652,7 +655,7 @@ Deno.serve(async (req: Request) => {
       if(progressError)throw new Error("Saved, but progress could not refresh. Reload the event.");
       progress=preparationProgress(next,progressInvites??[],people);
     }
-    return json({ ...view, resultPeople: people, preparationProgress:progress,series:await eventSeriesView(db,next.id) });
+    return json({ ...view, resultPeople: people,postEvent:await eventPostEventAccess(db,next,a,communityProfile), preparationProgress:progress,series:await eventSeriesView(db,next.id) });
   } catch (error) {
     return json(
       {

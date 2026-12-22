@@ -848,6 +848,7 @@ export function snapshot(e: Event, a: Actor) {
     (admin || e.revealed) && e.phase === "complete" ? results(e) : null;
   return {
     id: e.id,
+    postEvent:null as import("./post-event-access.ts").PostEventAccess|null,
     icebreaker: icebreakerView(e,admin,p?.id),
     workflowVersion:e.workflowVersion,
     cupNumbering:e.cupNumbering,
