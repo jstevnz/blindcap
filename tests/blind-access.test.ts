@@ -246,3 +246,16 @@ test("blind access policy is identical in the tested app and deployed backend", 
     ),
   );
 });
+
+test('only complete public Reveal lifts blind restrictions and restores existing organizer rights without changing the audit trail',()=>{
+ const e=lock();const log=structuredClone(e.blindAccessLog);const blindIds=structuredClone(e.blindParticipantIds);
+ e.phase='complete';e.revealed=false;
+ assert.equal(isBlindLocked(e,owner.id),true);assert.equal(isEventAdmin(e,owner),false);assert.equal(eventSummary(e,'2026-12-27','Kim',owner,membership).canDelete,false);
+ e.phase='setup';e.revealed=true;assert.equal(isBlindLocked(e,owner.id),true);
+ e.phase='complete';
+ assert.equal(isBlindLocked(e,owner.id),false);assert.equal(isEventAdmin(e,owner),true);
+ const summary=eventSummary(e,'2026-12-27','Kim',owner,membership);assert.equal(summary.canDelete,true);assert.equal(summary.canUnlockBlind,false);assert.equal(summary.blindParticipation,'standard');assert.equal(summary.managing,true);
+ assert.deepEqual(e.blindParticipantIds,blindIds);assert.deepEqual(e.blindAccessLog,log);assert.ok(!e.blindUnlockedIds?.includes(owner.id));
+ // A handed-off creator regains their event controls; a taster never acquires admin rights.
+ e.ownerId=kim.id;e.createdBy=owner.id;e.adminIds=[];assert.equal(isEventAdmin(e,owner),true);assert.equal(isEventAdmin(e,other),false);
+});

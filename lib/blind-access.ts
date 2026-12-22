@@ -1,7 +1,7 @@
 import type { Event, Actor } from "./engine.ts";
 type Membership = { status: string; role: string } | null;
 export function isBlindLocked(e: Event, id: string) {
-  return e.blindParticipantIds?.includes(id) ?? false;
+  return !(e.phase === "complete" && e.revealed) && (e.blindParticipantIds?.includes(id) ?? false);
 }
 export function canControlBlindAccess(e: Event, a: Actor, p: Membership) {
   return p?.status === "active" && (e.ownerId === a.id || e.createdBy === a.id || p.role === "owner");

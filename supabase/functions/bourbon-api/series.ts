@@ -161,7 +161,7 @@ export async function seriesAction(
         canRecap:active && (manage(s) || !!ev && isEventAdmin(ev,a)) && (!ev || ev.phase === "complete" && ev.revealed),
         canDelete:ev ? canDeleteEvent(ev.ownerId,a.id,p) && !isBlindLocked(ev,a.id) : manage(s),
         canOpen: ev?.ownerId === a.id || ids.includes(e.event_id),
-        host: ev ? isEventAdmin(ev,a) : false,
+        host: ev ? isEventAdmin(ev,a) && !ev.blindParticipantIds?.includes(a.id) : false,
         participating: ev ? ev.participants.some(person=>person.accountId===a.id || (!person.accountId && person.email?.toLowerCase()===a.email.toLowerCase())) || (grants??[]).some(grant=>grant.event_id===e.event_id) : !!entries?.some(entry=>entry.profileId===a.id),
         phase: ev?.phase ?? "complete",
         revealed: ev ? ev.revealed : true,

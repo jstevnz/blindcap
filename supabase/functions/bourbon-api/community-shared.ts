@@ -94,7 +94,7 @@ export function historyFor(e: Event, a: Actor) {
   return {
     id: e.id,
     title: e.title,
-    host: s.admin,
+    host: s.admin && !e.blindParticipantIds?.includes(a.id),
     timings:recordedRoundTimings(e),
     eventTiming:eventTiming(e),
     participating: Boolean(s.participantId),

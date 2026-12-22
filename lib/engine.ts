@@ -143,7 +143,7 @@ export function member(e: Event, a: Actor) {
   );
 }
 export function isEventAdmin(e: Event, a: Actor) {
-  return !isBlindLocked(e,a.id) && (e.ownerId === a.id || !!e.adminIds?.includes(a.id) || !!e.blindUnlockedIds?.includes(a.id));
+  return !isBlindLocked(e,a.id) && (e.ownerId === a.id || !!e.adminIds?.includes(a.id) || !!e.blindUnlockedIds?.includes(a.id) || (e.phase === "complete" && e.revealed && e.createdBy === a.id));
 }
 export function authorized(e: Event, a: Actor) {
   return isEventAdmin(e,a) || !!member(e, a);
