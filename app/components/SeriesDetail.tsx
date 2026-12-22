@@ -299,7 +299,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
         {hasAdmin&&<details className="series-admin" id="series-admin" open={adminOpen} onToggle={event=>setAdminOpen(event.currentTarget.open)}><summary>Admin & editing <span>Year management, private notes and series settings</span></summary><div className="series-admin-content">
           {adminEdition&&<section className="series-admin-year"><h2>Manage a year</h2><label>Choose year<select value={adminEdition.id} onChange={event=>setAdminYear(event.target.value)}>{[...adminEditions].sort((a,b)=>b.year-a.year).map(e=><option key={e.id} value={e.id}>{e.year} · {e.eventTitle}</option>)}</select></label><div key={adminEdition.id}>
             {adminEdition.canManageNotes&&<NightNotes editionId={adminEdition.id}/>}
-            {adminEdition.canRecap&&<PostEventRecap editionId={adminEdition.id} title={`${detail.title} ${adminEdition.year}`} onPublished={()=>void load()}/>}
+            {adminEdition.canRecap&&<PostEventRecap editionId={adminEdition.id} title={`${detail.title} ${adminEdition.year}`} onPublished={complete=>{if(complete)setAdminOpen(false);void load();}}/>}
             {detail.canManage&&!adminEdition.eventId&&<button className="secondary" onClick={()=>editHistory(adminEdition)}>Edit historical record</button>}
             {adminEdition.canDelete&&<button className="secondary danger-outline" type="button" disabled={busy} onClick={()=>removeEdition(adminEdition)}>Delete {adminEdition.year} event</button>}
           </div></section>}

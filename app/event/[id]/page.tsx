@@ -86,7 +86,7 @@ export default function EventPage({
       let stored: string | null = null;
       try { stored = localStorage.getItem(`blindcap:host-view:${id}`); } catch {}
       setHostSection(new URLSearchParams(window.location.search).has("pourSheet") ? "edit" : resumeHostSection(data, stored, new URLSearchParams(window.location.search).get("resume") === "current"));
-      setTab(new URLSearchParams(window.location.search).has("pourSheet") ? "host" : data.revealed ? "results" : "host");
+      setTab(data.revealed ? "results" : "host");
       hostRestored.current = true;
     }
     setEvent((prev) => (!prev || data.revision >= prev.revision ? data : prev));
@@ -275,11 +275,12 @@ export default function EventPage({
               : e.phase === "setup" ? "SETUP" : eventRounds(e).find(round => round.id === activeStage)?.label}
         </span>
       </div>
-      {e.admin && (tab === "host" || tab === "results") && <HostRoundMenu event={e} selected={hostSection} revealSelected={tab === "results"} onReveal={() => setTab("results")} onSelect={section => { setHostSection(section); setTab("host"); }} />}
-      {(e.admin && (tab === "preview" || tab === "preview-results" || tab === "taste")) && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "preview-results"} onReveal={() => { if (e.revealed) setTab("preview-results"); }} onSelect={section => { if(section === "icebreaker"){setIcebreakerSelected(true);setTab(tab === "taste" ? "taste":"preview");} else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab(tab === "taste" ? "taste" : "preview"); } }} />}
+      {e.admin && !e.postEvent?.wrapUpSentAt && (tab === "host" || tab === "results") && <HostRoundMenu event={e} selected={hostSection} revealSelected={tab === "results"} onReveal={() => setTab("results")} onSelect={section => { setHostSection(section); setTab("host"); }} />}
+      {(e.admin && (tab === "preview" || tab === "preview-results" || tab === "taste" || !!e.postEvent?.wrapUpSentAt && tab === "results")) && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "preview-results" || tab === "results"} onReveal={() => { if (e.revealed) setTab(e.postEvent?.wrapUpSentAt?"results":"preview-results"); }} onSelect={section => { if(section === "icebreaker"){setIcebreakerSelected(true);setTab(tab === "taste" ? "taste":"preview");} else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab(tab === "taste" ? "taste" : "preview"); } }} />}
       {!e.admin && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
         if(section === "icebreaker"){setIcebreakerSelected(true);setTab("taste");}else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab("taste"); }
       }} />}
+      {e.admin&&e.postEvent?.wrapUpSentAt&&tab==="host"&&<button className="secondary" onClick={()=>setTab("results")}>← Back to The Reveal</button>}
       <EventTimer timing={e.eventTiming}/>
       {e.blindParticipation === "blind" && (
         <p className="notice">
@@ -299,7 +300,7 @@ export default function EventPage({
         <button className="secondary" onClick={() => setTab("host")}>Back to hosting</button>
       </section>}
 
-      {e.admin && (tab === "host" || tab === "results") && <div className="host-view-links">
+      {e.admin && !e.postEvent?.wrapUpSentAt && (tab === "host" || tab === "results") && <div className="host-view-links">
         <button className="text-button" onClick={() => { setTasterRound(activeStage); setIcebreakerSelected(!!e.icebreaker && e.icebreaker.status!=="revealed"); setTab("preview"); }}>Preview taster view</button>
         {e.participantId && <button className="text-button" onClick={() => { setTasterRound(activeStage); setIcebreakerSelected(!!e.icebreaker && e.icebreaker.status!=="revealed"); setTab("taste"); }}>My tasting ballot</button>}
       </div>}
@@ -772,7 +773,7 @@ export default function EventPage({
       )}
       {(tab === "results" || (tab === "preview-results" && e.revealed)) && (e.admin || e.revealed) && (
         <div className="results-dashboard">
-          {e.revealed&&<PostEventTools access={e.postEvent} onPublished={()=>void load()}/>}
+          {e.revealed&&!e.postEvent?.wrapUpSentAt&&<PostEventTools access={e.postEvent} onPublished={()=>void load()}/>}
           {!e.results ? (
             <section className="panel">
               <p className="eyebrow">THE MYSTERY CONTINUES</p>
@@ -925,6 +926,7 @@ export default function EventPage({
         </div>
       )}
       <details className="event-directions"><summary>How this event works · rounds &amp; The Reveal</summary><EventSteps plan={e.plan} modern={e.scoringVersion === 2} icebreaker={!!e.icebreaker} /></details>
+      {tab==="results"&&e.revealed&&e.postEvent?.wrapUpSentAt&&<PostEventTools access={e.postEvent} onPublished={()=>void load()}>{e.admin&&<button className="secondary" onClick={()=>{setHostSection("edit");setTab("host");}}>Edit event settings</button>}</PostEventTools>}
       {e.phase !== "setup" && <details className="panel"><summary>Event details · date, location & bottle drop-off</summary><EventDetails details={e.eventDetails}/></details>}
       {confirm && (
         <div className="modal-backdrop">

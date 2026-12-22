@@ -8,5 +8,9 @@ export async function eventPostEventAccess(db:SupabaseClient,event:Event,actor:A
  if(!edition)return null;
  const {data:series,error:seriesError}=await db.from('bourbon_series').select('owner_id').eq('id',edition.series_id).maybeSingle();
  if(seriesError)throw new Error('Unable to load wrap-up email controls. Please refresh.');
- return postEventAccess(event,actor,profile,edition,series);
+ const access=postEventAccess(event,actor,profile,edition,series);
+ if(!access)return null;
+ const {data:campaign,error:campaignError}=await db.from('bourbon_recap_campaigns').select('status,sent_at').eq('edition_id',edition.id).maybeSingle();
+ if(campaignError)throw new Error('Unable to load wrap-up status. Please refresh.');
+ return campaign?.status==='sent'&&campaign.sent_at?{...access,wrapUpSentAt:campaign.sent_at}:access;
 }

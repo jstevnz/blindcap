@@ -21,3 +21,9 @@ test('ordinary tasters and inactive accounts never get organizer tools; hosts an
  assert.equal(renderToStaticMarkup(createElement(PostEventTools,{access:null})), '');assert.equal(postEventAccess(e,owner,{status:'active',role:'owner'},null,series),null);
 });
 test('post-reveal access policy is shared with the published backend',async()=>assert.equal(await readFile('lib/post-event-access.ts','utf8'),await readFile('supabase/functions/bourbon-api/post-event-access.ts','utf8')));
+
+test('completed close-out tools collapse into a closed Admin edit section; incomplete sends stay prominent',()=>{
+ const base={editionId:'edition',title:'Night',year:2026,canManageNotes:true};
+ const pending=renderToStaticMarkup(createElement(PostEventTools,{access:base}));assert.doesNotMatch(pending,/<summary>Admin edit/);
+ const sent=renderToStaticMarkup(createElement(PostEventTools,{access:{...base,wrapUpSentAt:'2026-12-28T00:00:00Z'}}));assert.match(sent,/<details class="panel post-event-admin"><summary>Admin edit<\/summary>/);assert.doesNotMatch(sent,/<details[^>]*open=/);assert.match(sent,/Close-out email sent/);assert.match(sent,/Private notes/);
+});
