@@ -1,5 +1,5 @@
 export type InsightEntry={name:string;personId?:string;profileId?:string;bottle:string;distillery?:string;proof?:number|string;place?:number|string;award?:string};
-export type InsightEdition={timings?:import("./round-timing.ts").RecordedRoundTiming[];year:number;revealed:boolean;entries:InsightEntry[]|null};
+export type InsightEdition={eventTiming?:import("./event-timing.ts").EventTiming|null;timings?:import("./round-timing.ts").RecordedRoundTiming[];year:number;revealed:boolean;entries:InsightEntry[]|null};
 const aliases:Record<string,string>={
  'wilett':'Willett','willet':'Willett','willett':'Willett','buffalo trace':'Buffalo Trace',
  'wild turkey':'Wild Turkey','heaven hill':'Heaven Hill','woodford reserve':'Woodford Reserve',

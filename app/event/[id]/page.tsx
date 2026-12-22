@@ -1,4 +1,5 @@
 "use client";
+import EventTimer from "@/app/components/EventTimer";
 import PostEventTools from "@/app/components/PostEventTools";
 import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL} from "@/lib/active-event-return";
 import {useLiveRefresh} from "@/app/components/useLiveRefresh";
@@ -274,6 +275,7 @@ export default function EventPage({
               : e.phase === "setup" ? "SETUP" : eventRounds(e).find(round => round.id === activeStage)?.label}
         </span>
       </div>
+      <EventTimer timing={e.eventTiming}/>
       {e.blindParticipation === "blind" && (
         <p className="notice">
           You’re participating blind. You have the same access as any other

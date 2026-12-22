@@ -30,6 +30,7 @@ type Entry = {
   award?: string;
 };
 type Edition = {
+  eventTiming?:import("@/lib/event-timing").EventTiming|null;
   eventDetails?:import("@/lib/event-details").EventDetails;
   timings?:import("@/lib/round-timing").RecordedRoundTiming[];
   id: string;

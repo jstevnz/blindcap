@@ -1,3 +1,4 @@
+import {eventTiming} from "./event-timing.ts";
 import {bottleEligible,eventDetails} from "./event-details.ts";
 import {tastingHasStarted,type PreparationProgress} from "./preparation-progress.ts";
 import {roundTiming} from "./round-timing.ts";
@@ -54,6 +55,8 @@ export type Group = {
   runoffKey?: string;
 };
 export type Event = {
+  startedAt?:number;
+  revealedAt?:number;
   eventDetails?: import("./event-details.ts").EventDetails;
   preparedCupNumbers?: Record<string,number>;
   rosterChanges?: {at:string;actorId:string;mode:"remove"|"replace";previousCount:number;newCount:number;removed:{id:string;name:string;cup?:number}[]}[];
@@ -721,6 +724,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
             })
           : [group("final", 0, ids)];
         }
+        e.startedAt??=Date.now();
         e.phase = e.groups[0].stage;
         break;
       }
@@ -785,6 +789,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           e.phase === "complete",
           "Finish the event and resolve award ties before revealing.",
         );
+        e.revealedAt??=Date.now();
         e.revealed = true;
         break;
       default:
@@ -848,6 +853,7 @@ export function snapshot(e: Event, a: Actor) {
     (admin || e.revealed) && e.phase === "complete" ? results(e) : null;
   return {
     id: e.id,
+    eventTiming:eventTiming(e),
     postEvent:null as import("./post-event-access.ts").PostEventAccess|null,
     icebreaker: icebreakerView(e,admin,p?.id),
     workflowVersion:e.workflowVersion,
