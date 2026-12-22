@@ -68,11 +68,14 @@ export default function ParticipantEnrollment({
       (b) => "name" in b && b.name && b.distillery && b.proof,
     ).length,
     confirmed = e.enrollmentProgress?.confirmed ?? 0;
+  const simplified = !!e.rosterInvited && confirmed === e.tasterCount && complete === e.tasterCount;
+  const startAction = e.phase === "setup" && e.rosterInvited ? <div className="host-start-action"><p>{e.preparationProgress?.ready ? "Everyone is ready. Review your pours, then begin." : "Confirm every bottle drop-off to enable Start Event."}</p><button type="button" disabled={busy || saving || editing || !e.preparationProgress?.ready || confirmed !== e.tasterCount || complete !== e.tasterCount} onClick={()=>{if(window.confirm("Start the event? Your cup assignments will be kept. You will open the Ice Breaker or Round 1 next."))void send({type:"start"});}}>Start Event →</button></div> : null;
   return (
     <>
+      <div id="host-pour-sheets">{startAction}</div>
       {!editing&&!saving&&<HostPreparation event={e} />}
       {e.rosterInvited&&<PreparationProgress progress={e.preparationProgress}/>}
-      <section className="panel">
+      <details className="panel host-prep-tools" open={!simplified || editing}><summary>Participants & invitation tools</summary>
         <p className="eyebrow">1 / SELECT PARTICIPANTS</p>
         <h2>Your invited group</h2>
         <p>
@@ -109,10 +112,10 @@ export default function ParticipantEnrollment({
             {error}
           </p>
         )}
-      </section>
-      {e.participants.length === e.tasterCount && !editing && !saving && <PhysicalMailingList id={e.id} />}
+      </details>
+      {e.participants.length === e.tasterCount && !editing && !saving && <details className="panel host-prep-tools"><summary>Physical mailing list</summary><PhysicalMailingList id={e.id} /></details>}
       {e.rosterInvited && (
-        <section className="panel">
+        <details className="panel host-prep-tools" open={!simplified}><summary>Bottle details & corrections</summary>
           <p className="eyebrow">2 / CONFIRM BOTTLES</p>
           <h2>Participant bottle details</h2>
           <p>
@@ -162,28 +165,9 @@ export default function ParticipantEnrollment({
               </details>
             );
           })}
-          {e.phase === "setup" && (
-            <button
-              disabled={
-                busy ||
-                complete !== e.tasterCount ||
-                confirmed !== e.tasterCount ||
-                !e.preparationProgress?.ready
-              }
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Lock the participant list and continue to event start? Your saved cup assignments will be kept. Voting opens only when you start a round.",
-                  )
-                )
-                  send({ type: "start" });
-              }}
-            >
-              {e.preparationProgress?.ready?'Continue to event start':'Waiting for all green checks'}
-            </button>
-          )}
-        </section>
+        </details>
       )}
+      {startAction}
     </>
   );
 }

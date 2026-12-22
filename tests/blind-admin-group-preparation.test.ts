@@ -57,7 +57,7 @@ test('12 tasters including a blind site owner see shared statuses only; assigned
    const hostView={...snapshot(e,kim),preparationProgress:shared,enrollmentProgress:{confirmed:shared.accepted,complete:shared.submitted}};assert.equal(hostView.admin,true);for(const bottle of e.bottles)assert.ok(JSON.stringify(hostView).includes(bottle.name));
    if(e.phase==='setup'){
     const html=renderToStaticMarkup(createElement(ParticipantEnrollment,{e:hostView,send:async()=>{},refresh:async()=>{},busy:false}));
-    const label=shared.ready?'Continue to event start':'Waiting for all green checks',button=html.match(new RegExp(`<button[^>]*>${label}</button>`));assert.ok(button,`${stage}: missing start control`);assert.equal(button[0].includes('disabled'),!shared.ready,`${stage}: start control readiness incorrect`);
+    const buttons=[...html.matchAll(/<button[^>]*>Start Event →<\/button>/g)];assert.equal(buttons.length,2,`${stage}: start controls must appear above and below preparation`);for(const button of buttons)assert.equal(button[0].includes('disabled'),!shared.ready,`${stage}: start control readiness incorrect`);
    }else if(e.icebreaker?.status==='waiting'){
     const html=renderToStaticMarkup(createElement(IcebreakerPanel,{event:hostView,busy:false,send:async()=>{},refresh:async()=>{}}));const button=html.match(/<button[^>]*>START Ice Breaker<\/button>/);assert.ok(button);assert.equal(button[0].includes('disabled'),!shared.ready);
    }

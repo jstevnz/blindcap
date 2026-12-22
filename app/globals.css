@@ -2101,3 +2101,10 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .post-event-tools{border:2px solid #c99b4a;background:#fffdf7}.post-event-tools h2{margin-top:8px}.post-event-tools>.night-notes,.post-event-tools>.post-recap{margin-top:14px}.post-event-tools>.post-recap>button{background:#173f32;color:#fff;border-color:#173f32;white-space:normal}
 
 .event-total-timer{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin:14px 0 20px;padding:12px 16px;border:1px solid #bfd4c7;border-radius:12px;background:#edf6ef;color:#204431}.event-total-timer .event-timer-state{font-size:.9rem;font-weight:700}.event-timer-state>span{color:#218045}.event-total-timer output{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}.event-total-timer small{margin-left:auto;color:#50685b}.event-total-timer.is-complete{background:#f6f1e5;border-color:#dfc58f}@media(max-width:420px){.event-total-timer{gap:8px 12px;padding:12px}.event-total-timer small{margin-left:0;font-size:.75rem}.event-total-timer output{font-size:1.2rem}}
+
+/* Keep the next host action visible before long preparation lists. */
+.host-start-action{padding:1.1rem;margin:1rem 0;border:1px solid #b7cdbd;border-radius:16px;background:#edf5ee;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.host-start-action p{margin:0;flex:1 1 220px}
+.host-start-action button,.host-start-button{min-height:54px;font-size:1.1rem;padding:1rem 1.5rem}
+.host-prep-tools>summary{cursor:pointer;font-weight:600;padding:.35rem 0}
+@media(max-width:600px){.host-start-action button,.host-start-button{width:100%}.host-start-action{gap:.7rem}}
