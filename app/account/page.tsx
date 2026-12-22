@@ -27,6 +27,7 @@ export default function Account() {
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
+    if(new URLSearchParams(location.search).get("recovery")==="1"){location.replace("/account/reset");return;}
     request("/api/community", { operation: "self" })
       .then((d) => {
         if (["active", "pending"].includes(d.profile?.status))

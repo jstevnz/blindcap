@@ -1,0 +1,9 @@
+# Clear password recovery without account disruption
+
+Reset email URLs remain compatible. Recovery links now show an explicit Continue to reset password button before consuming the one-use link. Signup verification remains automatic and unchanged. Successful recovery opens `/account/reset`, displaying the verified account email with new-password and confirmation fields. The old `/account?recovery=1` landing redirects to the dedicated form.
+
+A tab-local receipt records only a SHA-256 link fingerprint, verified account ID and timestamp (one hour). A repeat visit skips re-consuming the link only if a fresh authenticated getUser matches that account. It grants no session or permission. Other accounts, signed-out browsers and expired receipts must verify normally; failed links show a new-link request form. Raw links/tokens are not stored in receipts. Blocked browser storage does not prevent first-time recovery.
+
+No password changes occur during verification, page loading, deployment or retries. Only the explicit Save new password submission calls the existing Supabase updateUser method. The account is checked again immediately before saving; mismatch and confirmation errors make no password update. No bulk updates, sign-outs, auth settings, email templates or database migrations are involved. Supabase retains its normal session handling when a person explicitly changes their own password.
+
+362 tests pass, including new mocked recovery tests for existing different accounts, repeat visits, expired receipts, signed-out browsers, blocked storage, account switching and explicit updates. Production build and TypeScript checks run separately. No real account passwords or sessions were changed during verification; no real reset emails were sent and no browser visual check was performed.
