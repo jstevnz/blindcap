@@ -148,7 +148,7 @@ export default function EventPage({
     if(status.revision<e.revision)return;
     setEvent(old=>old&&old.revision===status.revision?{...old,preparationProgress:mergePreparationProgress(old.preparationProgress,status.preparationProgress),enrollmentProgress:{confirmed:status.preparationProgress.accepted,complete:status.preparationProgress.submitted}}:old);
     }catch(error){if(!signal.aborted){const message=(error as Error).message;if(/sign in|not invited|approved profile/i.test(message)){setEvent(null);setRows(blank());setInviteLinks({});setDeliveryEmails({});setError(message);}else if(!e)setError(message);}throw error;}
-  },{scope:id,enabled:!(e?.phase==='complete'&&e.revealed)&&!(e?.workflowVersion===2&&!e.admin&&e.phase==='setup'),intervalMs:preStart||hasOpenFlight?5000:15000});
+  },{scope:id,enabled:!(e?.phase==='complete'&&e.revealed)&&!(e?.workflowVersion===2&&!e.admin&&!e.canArrangeParticipants&&e.phase==='setup'),intervalMs:preStart||hasOpenFlight?5000:15000});
   async function send(c: Command) {
     if (!e) return;
     setBusy(true);
@@ -223,6 +223,7 @@ export default function EventPage({
         )}
       </main>
     );
+  if(e.canArrangeParticipants&&!e.admin&&e.phase==="setup")return <main className="event-main"><EventBrand logoUrl={e.series?.logoUrl} title={e.series?.title??e.title} seriesId={e.series?.id}/><p className="eyebrow">ORGANIZING · PARTICIPATING BLIND</p><h1>{e.title}</h1><p className="notice">Select participants, save the group and send invitations. Your assigned host can accept in parallel. Bottle details and pour sheets stay hidden from you.</p>{error&&<p className="error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}<ParticipantEnrollment key={`${e.tasterCount}:${e.participants.map(p=>p.id).join(',')}`} e={e} send={send} refresh={load} busy={busy} rosterOnly/>{e.rosterInvited&&e.rosterOwnSeatId?<p><a className="button secondary" href={`/event/${id}/welcome`}>My invitation, bottle & drop-off →</a></p>:null}<p><a href="/events">← Events</a></p></main>;
   const recaps = e.groups.filter((flight) => flight.recap);
   if (e.workflowVersion === 2 && !e.admin && e.phase === "setup")
     return <EventWelcome id={id} />;

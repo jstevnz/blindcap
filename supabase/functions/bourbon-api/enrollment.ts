@@ -8,7 +8,7 @@ import {emailPresentation,type EmailPresentation} from "./email-presentation.ts"
 import {invitationBranding} from "./event-branding.ts";
 import {profileName} from "./names.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isEventAdmin, member, rosterCanChange, type Event, type Actor } from "./engine.ts";
+import { canArrangeRoster, isEventAdmin, member, rosterCanChange, type Event, type Actor } from "./engine.ts";
 export type Deliver = (
   to: string,
   subject: string,
@@ -146,7 +146,7 @@ export async function enrollmentAction(
         .eq("invitee_id", a.id)
         .maybeSingle();
     if (error) throw new Error("Unable to verify your invitation.");
-    if (!admin && !["pending", "accepted"].includes(invitation?.status ?? ""))
+    if (!admin && !canArrangeRoster(e,a) && !["pending", "accepted"].includes(invitation?.status ?? ""))
       throw new Error(
         "Sign in with the approved profile invited to this event.",
       );
@@ -168,6 +168,7 @@ export async function enrollmentAction(
     const people=await resultPeople(db,e);
     return {
       preparationProgress:preparationProgress(e,allInvites??[],people),
+      canArrangeParticipants:canArrangeRoster(e,a),
       id: e.id,
       title: e.title,
       eventDetails:e.eventDetails,
@@ -190,7 +191,7 @@ export async function enrollmentAction(
       ready: e.phase !== "setup",
     };
   }
-  if (!isEventAdmin(e, a))
+  if (!isEventAdmin(e,a)&&!(canArrangeRoster(e,a)&&["search","profile","send"].includes(String(input.operation))))
     throw new Error("Only event admins can manage participant enrollment.");
   if (input.operation === "host-accept") {
     if (!rosterCanChange(e) || !e.rosterInvited) throw new Error("Acceptance can only be confirmed before tasting starts.");

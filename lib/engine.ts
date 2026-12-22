@@ -147,8 +147,11 @@ export function member(e: Event, a: Actor) {
 export function isEventAdmin(e: Event, a: Actor) {
   return !isBlindLocked(e,a.id) && (e.ownerId === a.id || !!e.adminIds?.includes(a.id) || !!e.blindUnlockedIds?.includes(a.id) || (e.phase === "complete" && e.revealed && e.createdBy === a.id));
 }
+export function canArrangeRoster(e:Event,a:Actor){
+ return e.workflowVersion===2&&e.phase==="setup"&&isBlindLocked(e,a.id)&&(e.ownerId===a.id||e.createdBy===a.id)&&(e.ownerId!==a.id||!!e.adminIds?.some(id=>id!==a.id&&!isBlindLocked(e,id)));
+}
 export function authorized(e: Event, a: Actor) {
-  return isEventAdmin(e,a) || !!member(e, a);
+  return isEventAdmin(e,a) || canArrangeRoster(e,a) || !!member(e, a);
 }
 export function shuffle<T>(input: T[]): T[] {
   const a = [...input];
@@ -572,7 +575,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
       })),
     });
   } else {
-    assert(admin, "Only the event admin can do that.");
+    assert(admin || canArrangeRoster(e,actor)&&["roster-save","roster-seat","invite-roster"].includes(c.type), "Only the event admin can do that.");
     switch (c.type) {
       case "event-details": {
         const details=eventDetails(c.eventDetails);
@@ -876,11 +879,13 @@ export function snapshot(e: Event, a: Actor) {
     phase: e.phase,
     revealed: e.revealed,
     admin,
+    canArrangeParticipants:canArrangeRoster(e,a),
+    rosterOwnSeatId:canArrangeRoster(e,a)?e.participants.find(p=>p.accountId===a.id)?.id??null:null,
     hostInvitationPending:admin&&!!e.hostInvitations?.some(i=>i.recipientId===a.id&&!i.acceptedAt),
     blindParticipation:isBlindLocked(e,a.id)?"blind" as const:e.blindUnlockedIds?.includes(a.id)?"unlocked" as const:"standard" as const,
     memberInvitations:[] as {participantId:string;status:string}[],
     participantId: p?.id ?? null,
-    participants: admin
+    participants: admin || canArrangeRoster(e,a)
       ? e.participants.map(p=>({...p,name:names[p.id]}))
       : e.participants.map((p) => ({ id: p.id, name: names[p.id] })),
     bottles: (hiddenCups ? e.groups.flatMap(g=>g.bottleIds.map(id=>({id:g.publicIds![id],number:g.cupNumbers![id]}))) : e.bottles.map((b) => {

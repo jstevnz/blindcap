@@ -12,7 +12,7 @@ import {mergePreparationProgress,type PreparationUpdate} from "@/lib/preparation
 import {useEffect,useRef,useState} from "react";
 import {request} from "@/lib/browser";
 import BottleEntryForm,{type BottleInput} from "./BottleEntryForm";
-type Welcome={eventDetails?:import("@/lib/event-details").EventDetails;preparationProgress:Progress;seriesId?:string|null;icebreakerEnabled?:boolean;cupNumbering?:"fixed"|"round";roundFormat?:"head-to-head";scoringVersion?:number;eventType:string;id:string;title:string;phase:string;revision:number;accepted:boolean;participantId:string|null;logoUrl?:string|null;ownBottle:BottleInput|null;winnerAward:string;swillAward:string;admin:boolean;canConfirmDropoff:boolean;bottleDroppedOffAt:string|null};
+type Welcome={canArrangeParticipants?:boolean;eventDetails?:import("@/lib/event-details").EventDetails;preparationProgress:Progress;seriesId?:string|null;icebreakerEnabled?:boolean;cupNumbering?:"fixed"|"round";roundFormat?:"head-to-head";scoringVersion?:number;eventType:string;id:string;title:string;phase:string;revision:number;accepted:boolean;participantId:string|null;logoUrl?:string|null;ownBottle:BottleInput|null;winnerAward:string;swillAward:string;admin:boolean;canConfirmDropoff:boolean;bottleDroppedOffAt:string|null};
 export default function EventWelcome({id}:{id:string}){
  const [data,setData]=useState<Welcome|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
  const mutation=useRef(0);
@@ -35,6 +35,7 @@ export default function EventWelcome({id}:{id:string}){
  {error&&<p className="error" role="alert">{error} <a href="/">Sign in or check your approval status →</a></p>}
  {!data&&!error&&<p role="status">Loading your next step…</p>}
  {data&&<>
+  {data.canArrangeParticipants&&<p><a className="button secondary" href={`/event/${id}?participants=1`}>Manage participants & invitations →</a></p>}
   <PreparationProgress progress={data.preparationProgress}/>
   <EventDetails details={data.eventDetails}/>
   <section className="panel taster-next-step" id="your-next-step"><p className="eyebrow">YOUR NEXT STEP</p><h2>{!data.accepted?'Accept your invitation':!bottleSubmitted?'Submit your bottle':!droppedOff?'Confirm bottle drop-off':'You’re ready—waiting for the host'}</h2><TasterPreparationSteps accepted={data.accepted} bottleSubmitted={bottleSubmitted} bottleDroppedOff={droppedOff}/>

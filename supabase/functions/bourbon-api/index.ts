@@ -1,3 +1,4 @@
+import {canArrangeRoster} from "./engine.ts";
 import {postEventAccess} from "./post-event-access.ts";
 import {eventPostEventAccess} from "./post-event-access-service.ts";
 import {changeBlindAccess} from "./blind-access-service.ts";
@@ -342,6 +343,7 @@ Deno.serve(async (req: Request) => {
     if (!data) return json({ error: "Event not found." }, 404);
     const event = data.state as Event;
     if (event.phase === "setup") { event.scoringVersion = 2; event.cupNumbering = "round"; event.roundFormat="head-to-head"; }
+    if(canArrangeRoster(event,a)&&communityProfile?.status!=="active")return json({error:"Approved membership is required."},403);
     if(input.action === "enrollment") {
       const result=await enrollmentAction(input,db,event,a,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation));
       if(req.headers.has("x-blindcap-email-key"))await notifyPourReady(db,event,(to,subject,text,key)=>send(db,req,to,subject,text,key)).catch(()=>console.error("Pour-sheet notification will be retried."));
@@ -599,12 +601,12 @@ Deno.serve(async (req: Request) => {
       await assertEventCanStart(db,event);
     }
     if(c.type==="roster-save"){
-      if(!isEventAdmin(event,a))throw new Error("Only event admins can save participants.");
+      if(!isEventAdmin(event,a)&&!canArrangeRoster(event,a))throw new Error("Only event admins or the blind organizer can save participants.");
       if(!Array.isArray(c.seats)||c.seats.length!==event.tasterCount)throw new Error("Enter every participant.");
       for(const seat of c.seats){if(seat.accountId){const profile=await getProfile(db,String(seat.accountId));if(profile?.status!=="active")throw new Error("Select an approved member.");Object.assign(seat,profileNames(profile),{email:profile.email});}}
     }
     if(c.type==="roster-seat"){
-      if(!isEventAdmin(event,a))throw new Error("Only event admins can save participants.");
+      if(!isEventAdmin(event,a)&&!canArrangeRoster(event,a))throw new Error("Only event admins or the blind organizer can save participants.");
       if(c.accountId){const profile=await getProfile(db,String(c.accountId));if(profile?.status!=="active")throw new Error("Select an approved member.");Object.assign(c,profileNames(profile),{email:profile.email});}
     }
     if (c.type === "setup") {

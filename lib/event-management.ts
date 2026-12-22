@@ -1,6 +1,6 @@
 import {bottleEligible} from './event-details.ts';
 import { isBlindLocked, canControlBlindAccess } from "./blind-access.ts";
-import { authorized, member, isEventAdmin, eventSize, rosterCanChange, type Actor, type Event } from "./engine";
+import { authorized, member, canArrangeRoster, isEventAdmin, eventSize, rosterCanChange, type Actor, type Event } from "./engine";
 type Membership = { status: string; role: string } | null;
 export function canDeleteEvent(
   ownerId: string,
@@ -32,6 +32,7 @@ export function eventSummary(
     coordinatorId: event.ownerId,
     hostedByMe: event.ownerId === actor.id,
     managing: isEventAdmin(event, actor),
+    canArrangeParticipants:canArrangeRoster(event,actor),
     hostInvitationPending: isEventAdmin(event,actor)&&!!event.hostInvitations?.some(i=>i.recipientId===actor.id&&!i.acceptedAt),
     canResendHostInvite: !!event.hostInvitations?.some(i=>i.invitedBy===actor.id&&!i.acceptedAt&&isEventAdmin(event,{id:i.recipientId,email:""})),
     participating: Boolean(member(event, actor)),
@@ -58,4 +59,4 @@ export function eventSummary(
     revision: event.revision,
   };
 }
-export type EventSummary = Omit<ReturnType<typeof eventSummary>,"hostInvitationPending"|"canResendHostInvite"|"preparation"> & {hostInvitationPending?:boolean;canResendHostInvite?:boolean;preparation?:{bottleSubmitted:boolean;bottleDroppedOff:boolean}|null};
+export type EventSummary = Omit<ReturnType<typeof eventSummary>,"hostInvitationPending"|"canResendHostInvite"|"preparation"|"canArrangeParticipants"> & {canArrangeParticipants?:boolean;hostInvitationPending?:boolean;canResendHostInvite?:boolean;preparation?:{bottleSubmitted:boolean;bottleDroppedOff:boolean}|null};

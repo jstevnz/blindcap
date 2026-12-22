@@ -29,6 +29,7 @@ export default function ParticipantEnrollment({
   send,
   refresh,
   busy,
+  rosterOnly=false,
 }: {
   e: Snapshot & {
     enrollmentProgress?: { confirmed: number; complete: number } | null;
@@ -36,6 +37,7 @@ export default function ParticipantEnrollment({
   send: (c: Command) => Promise<void>;
   refresh: () => Promise<void>;
   busy: boolean;
+  rosterOnly?:boolean;
 }) {
   const initialSeats=()=>Array.from({length:e.tasterCount},(_,slot)=>{const p=e.participants.find((p,i)=>("slot" in p?p.slot:i)===slot) as any;return {firstName:p?.firstName??"",lastName:p?.lastName??"",email:p?.email??"",...(p?.accountId?{accountId:p.accountId}:{})} as Seat;});
   const [seats,setSeats]=useState<Seat[]>(initialSeats),[editing,setEditing]=useState(e.participants.length!==e.tasterCount),[saving,setSaving]=useState(false);
@@ -72,14 +74,14 @@ export default function ParticipantEnrollment({
   const complete = e.preparationProgress?.submitted ?? e.bottles.filter(
       (b) => "name" in b && b.name && b.distillery && b.proof,
     ).length,
-    confirmed = e.enrollmentProgress?.confirmed ?? 0;
+    confirmed = e.enrollmentProgress?.confirmed ?? e.preparationProgress?.accepted ?? 0;
   const simplified = !!e.rosterInvited && confirmed === e.tasterCount && complete === e.tasterCount;
-  const startAction = e.phase === "setup" && e.rosterInvited ? <div className="host-start-action"><p>{e.preparationProgress?.ready ? "Everyone is ready. Review your pours, then begin." : "Confirm every bottle drop-off to enable Start Event."}</p><button type="button" disabled={busy || saving || editing || !e.preparationProgress?.ready || confirmed !== e.tasterCount || complete !== e.tasterCount} onClick={()=>{if(window.confirm("Start the event? Your cup assignments will be kept. You will open the Ice Breaker or Round 1 next."))void send({type:"start"});}}>Start Event →</button></div> : null;
+  const startAction = !rosterOnly && e.phase === "setup" && e.rosterInvited ? <div className="host-start-action"><p>{e.preparationProgress?.ready ? "Everyone is ready. Review your pours, then begin." : "Confirm every bottle drop-off to enable Start Event."}</p><button type="button" disabled={busy || saving || editing || !e.preparationProgress?.ready || confirmed !== e.tasterCount || complete !== e.tasterCount} onClick={()=>{if(window.confirm("Start the event? Your cup assignments will be kept. You will open the Ice Breaker or Round 1 next."))void send({type:"start"});}}>Start Event →</button></div> : null;
   return (
     <>
-      <div id="host-pour-sheets">{startAction}</div>
+      {!rosterOnly&&<div id="host-pour-sheets">{startAction}</div>}
       {e.rosterInvited&&<PreparationProgress progress={e.preparationProgress}/>}
-      {!editing&&!saving&&<HostPreparation event={e} />}
+      {!rosterOnly&&!editing&&!saving&&<HostPreparation event={e} />}
 
       <details className="panel host-prep-tools" open={!simplified || editing}><summary>Participants & invitation tools</summary>
         <p className="eyebrow">1 / SELECT PARTICIPANTS</p>
@@ -89,10 +91,10 @@ export default function ParticipantEnrollment({
           only after selection. Manual participants receive a signup invitation;
           their seat connects after email verification and community approval.
         </p>
-        <RosterContingency event={e} send={send} busy={busy||emailBusy||saving}/>
-        {editing&&e.participants.length>0&&<p className="fine">Withdrawal changes apply to saved participants. Save or cancel any unfinished participant edits before changing the group.</p>}
-        {e.groups.every(g=>g.status==="waiting")&&<WithdrawnPours removed={e.withdrawnPours}/> }
-        <ReplacementPours event={e}/>
+        {!rosterOnly&&<RosterContingency event={e} send={send} busy={busy||emailBusy||saving}/>}
+        {!rosterOnly&&editing&&e.participants.length>0&&<p className="fine">Withdrawal changes apply to saved participants. Save or cancel any unfinished participant edits before changing the group.</p>}
+        {!rosterOnly&&e.groups.every(g=>g.status==="waiting")&&<WithdrawnPours removed={e.withdrawnPours}/> }
+        {!rosterOnly&&<ReplacementPours event={e}/>}
         <div className="setup-grid">{seats.map((seat,slot)=><ParticipantSlot key={slot} slot={slot} seat={seat} onChange={value=>setSeats(rows=>rows.map((r,i)=>i===slot?value:r))} selected={new Set(seats.filter((_,i)=>i!==slot).flatMap(r=>r.accountId?[r.accountId]:[]))} locked={locked} eventId={e.id} busy={busy||emailBusy||saving}/>)}</div>
         <div className="participant-enrollment-actions">
         {e.phase==="setup"&&<div className="participant-save-actions">{editing?<button type="button" disabled={busy||saving||emailBusy||seats.some(s=>!s.firstName.trim()||!s.lastName.trim()||!s.email.trim())} onClick={saveRoster}>{saving?"Saving…":"Save participants"}</button>:<><p role="status">✓ All participants saved</p><button type="button" className="secondary" disabled={busy||emailBusy} onClick={()=>{setSeats(initialSeats());setEditing(true);setNotice("");}}>Edit participants</button></>}</div>}
@@ -121,8 +123,8 @@ export default function ParticipantEnrollment({
           </p>
         )}
       </details>
-      {e.participants.length === e.tasterCount && !editing && !saving && <details className="panel host-prep-tools"><summary>Physical mailing list</summary><PhysicalMailingList id={e.id} /></details>}
-      {e.rosterInvited && (
+      {!rosterOnly&&e.participants.length === e.tasterCount && !editing && !saving && <details className="panel host-prep-tools"><summary>Physical mailing list</summary><PhysicalMailingList id={e.id} /></details>}
+      {!rosterOnly&&e.rosterInvited && (
         <details className="panel host-prep-tools" open={!simplified}><summary>Bottle details & corrections</summary>
           <p className="eyebrow">2 / CONFIRM BOTTLES</p>
           <h2>Participant bottle details</h2>

@@ -219,10 +219,11 @@ export default function Events() {
                 </p>
                 {e.blindParticipation === "blind" && (
                   <p className="notice">
-                    Your event access is limited to your taster seat. Host
+                    {e.canArrangeParticipants?"You can organize participants and invitations while bottle details stay hidden. ":"Your event access is limited to your taster seat. "}Host
                     controls stay locked.
                   </p>
                 )}
+                {e.canArrangeParticipants&&<p><a className="button secondary" href={`/event/${e.id}?participants=1`}>Participants & invitations →</a></p>}
                 {e.blindParticipation === "unlocked" && (
                   <p className="notice">
                     Emergency access enabled. You are no longer marked blind for

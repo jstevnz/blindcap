@@ -17,6 +17,5 @@ export async function changeBlindAccess(db:SupabaseClient,event:Event,a:Actor,pr
  if(error||!saved)throw new Error('The event changed. Refresh Event management and confirm again.');
  let hostEmailWarning:string|undefined;
  if(input.operation==='lock')try{await deliverHostInvitation(db,next,String(input.coordinatorId),deliver);}catch{hostEmailWarning='Blind participation saved. Host email could not be sent; resend it from Event management.';}
- const invited=next.workflowVersion===2&&next.rosterInvited&&next.participants.some(p=>p.accountId===a.id);
- return {saved:true,blindParticipation:input.operation==='lock'?'blind':'unlocked',hostEmailWarning,nextUrl:input.operation==='unlock'?`/event/${event.id}?resume=current`:invited?`/event/${event.id}/welcome`:'/?hostHandoff=complete'};
+ return {saved:true,blindParticipation:input.operation==='lock'?'blind':'unlocked',hostEmailWarning,nextUrl:input.operation==='unlock'?`/event/${event.id}?resume=current`:`/event/${event.id}?participants=1`};
 }

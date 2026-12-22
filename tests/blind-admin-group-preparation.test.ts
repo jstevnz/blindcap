@@ -76,7 +76,7 @@ test('12 tasters including a blind site owner see shared statuses only; assigned
   async function expectBlocked(stage:string){const progress=await checkEveryone(stage);assert.equal(progress.ready,false);await assert.rejects(assertEventCanStart(adapter,e),/Every taster/);}
   // Explicitly test the real handoff, not a pre-populated blind flag.
   await save(addHostInvitation(blindAccessChange(e,jeff,{status:'active',role:'owner'},{operation:'lock',revision:e.revision,title:e.title,confirmed:true,coordinatorId:kim.id},new Date().toISOString()),kim.id,jeff.id,new Date().toISOString()));
-  assert.equal(isEventAdmin(e,jeff),false);assert.equal(isEventAdmin(e,kim),true);assert.throws(()=>snapshot(e,jeff),/not invited/);
+  assert.equal(isEventAdmin(e,jeff),false);assert.equal(isEventAdmin(e,kim),true);assert.equal(snapshot(e,jeff).admin,false);assert.equal(snapshot(e,jeff).canArrangeParticipants,true);
   await save(acceptHostInvitation(e,kim,e.revision,true,new Date().toISOString()));
   await command({type:'icebreaker-config',enabled:true});
   await command({type:'roster-save',seats:tasters.map(p=>({firstName:p.firstName,lastName:p.lastName,email:p.email,accountId:p.id}))});await command({type:'invite-roster'});
