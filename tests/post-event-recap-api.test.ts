@@ -81,3 +81,15 @@ test('only the sent message becomes shared history; private notes, recipients an
  assert.equal(publicRecapSnapshot({...tables.bourbon_recap_campaigns[0],published_at:null}),null);
  assert.equal((await publishedYearRecaps(db,[{...editions[0],year:2025}])).size,0);
 });
+
+test('recap thanks the assigned pouring host without crediting the organizer after restored Reveal access',async()=>{
+ const {db,tables}=fixture();
+ tables.bourbon_profiles.push({id:'kim',role:'member',status:'active',first_name:'Kim',last_name:'Host',full_name:'Kim Host',email:'kim@example.test'});
+ const state=createEvent('owner','Annual Night',2);state.phase='complete';state.revealed=true;state.createdBy='owner';state.adminIds=['kim'];state.hostInvitations=[{recipientId:'kim',invitedBy:'owner',createdAt:'2026-12-01',acceptedAt:'2026-12-02'}];
+ state.participants=[{id:'seat1',name:'Member One',email:'one@example.com',accountId:'member'},{id:'seat2',name:'Owner Admin',email:actor.email,accountId:actor.id}];state.bottles=[{id:'b1',number:1,ownerId:'seat1',name:'Top',proof:100},{id:'b2',number:2,ownerId:'seat2',name:'Other',proof:90}];
+ tables.bourbon_editions[0].event_id='live';tables.bourbon_events.push({id:'live',state});
+ // The organizer deliberately retains ordinary admin rights: that is not hosting credit.
+ const preview=await postEventRecap({operation:'preview',editionId:'edition'},db,actor,req);
+ assert.equal(preview.hostName,'Kim Host');assert.match(preview.message,/A huge thank you to Kim Host for pouring/);assert.doesNotMatch(preview.message,/thank you to Owner|thank-you/);
+ assert.equal(preview.subject,'Annual Night 2025 — Results & Recap');
+});

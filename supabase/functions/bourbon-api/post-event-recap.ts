@@ -2,7 +2,7 @@ import {seriesYearAccess} from "./series-year-access.ts";
 import {nightStoryForRecap} from "./night-notes.ts";
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {randomUUID} from 'node:crypto';
-import {type Actor,type Event,isEventAdmin} from './engine.ts';
+import {type Actor,type Event} from './engine.ts';
 import {profileName} from './names.ts';
 import {rate,send} from './community.ts';
 import {revealedEntries,type HistoryEntry} from './series-shared.ts';
@@ -22,7 +22,10 @@ async function context(db:SupabaseClient,a:Actor,editionId:string){
  const oldEvents=oldIds.length?await db.from('bourbon_events').select('id,state').in('id',oldIds):{data:[],error:null};fail(oldEvents.error);
  const historical=(rows:HistoryEntry[])=>rows.map(r=>({...r,profileId:people.data?.find(p=>p.id===r.personId)?.profile_id??r.profileId}));
  const entries=state?revealedEntries(state):historical(edition.data.historical_entries??[]);if(!entries?.length)throw new Error('Record this year’s results before preparing a recap.');
- const hostIds=state?[...new Set([state.ownerId,...(state.adminIds??[])])].filter(id=>isEventAdmin(state,{id,email:''})):[];
+ // Hosting credit follows the assigned hosts, not restored organizer access after Reveal.
+ const eligibleHostIds=state?[...new Set([state.ownerId,...(state.adminIds??[])])].filter(id=>!state.blindParticipantIds?.includes(id)&&!state.blindUnlockedIds?.includes(id)):[];
+ const invitedHostIds=state?.hostInvitations?.map(invite=>invite.recipientId).filter(id=>eligibleHostIds.includes(id))??[];
+ const hostIds=invitedHostIds.length?[...new Set(invitedHostIds)]:eligibleHostIds;
  const ids=[...new Set(entries.flatMap(r=>r.profileId?[r.profileId]:[]).concat(hostIds))];
  const profiles=ids.length?await db.from('bourbon_profiles').select('id,email,first_name,last_name,full_name,display_name').in('id',ids):{data:[],error:null};fail(profiles.error);
  const prior=(editions.data??[]).map(e=>{const ev=e.event_id?oldEvents.data?.find(x=>x.id===e.event_id)?.state as Event|undefined:undefined;const rows=e.event_id?(ev?revealedEntries(ev):null):historical(e.historical_entries??[]);return {year:e.year,revealed:!!rows,entries:rows};});

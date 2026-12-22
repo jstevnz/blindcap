@@ -16,7 +16,7 @@ export function recapDraft(model:RecapModel){
  const message=[`${model.title} ${model.year} is in the books. The labels came off, the opinions got louder, and the table delivered its verdict.`];
  if(winner)message.push(`${model.winnerAward}: ${winner.name}, with ${winner.bottle}. Congratulations—excellent bottle selection and a full year of completely reasonable bragging rights.`);
  if(last)message.push(`${model.swillAward}: ${last.name}, with ${last.bottle}. Someone had to keep the bottom of the leaderboard from floating away. Wear that medal proudly until the next tasting crowns a new Swill recipient. The comeback starts now.`);
- message.push(`A huge thank-you to ${model.hostName||"our host"} for pouring, keeping the mystery intact, and taking such great care of us. We had one job: taste. You handled everything else.`);
+ message.push(`A huge thank you to ${model.hostName||"our host"} for pouring, keeping the mystery intact, and taking such great care of us. We had one job: taste. You handled everything else.`);
  if(current.overallProof!==null){let line=`This year’s ${rows.length} bottles averaged ${current.overallProof.toFixed(1)} proof.`;if(past.overallProof!==null){const change=current.overallProof-past.overallProof;line+=` Earlier editions averaged ${past.overallProof.toFixed(1)} proof—${Math.abs(change)<0.05?'almost identical':`${Math.abs(change).toFixed(1)} proof ${change>0?'higher':'lower'} this year`}.`;}figures.push(line);}
  const proof=Number(winner?.proof);if(Number.isFinite(proof)&&proof>0){figures.push(`The winning bottle came in at ${proof} proof.${past.winnerProof!==null?` Previous winners averaged ${past.winnerProof.toFixed(1)} proof across ${past.winnerProofCount} recorded winning bottles.`:''} Proof offers a clue, not a crystal ball.`);}
  if(current.mostSubmitted)figures.push(`Most represented distiller this year: ${current.mostSubmitted.name} (${current.mostSubmitted.count} ${current.mostSubmitted.count===1?'bottle':'bottles'}).${past.mostSubmitted?` Historically, ${past.mostSubmitted.name} led submissions with ${past.mostSubmitted.count}.`:''}`);
@@ -29,7 +29,7 @@ export function recapDraft(model:RecapModel){
  if(winner?.distillery){const producer=distilleryLabel(winner.distillery),earlier=past.distilleries.find(d=>d.name===producer),thisYear=current.distilleries.find(d=>d.name===producer);if(earlier&&earlier.ranked>=3&&earlier.finish!==null&&thisYear?.finish!==null&&thisYear?.finish!==undefined)message.push(`${producer} entries finished ahead of ${thisYear.finish.toFixed(1)}% of this year’s field on average, compared with ${earlier.finish.toFixed(1)}% in earlier editions. These averages adjust for each year’s number of bottles.`);}
  if(model.anomalies.length)message.push(`TABLE TALK\n${model.anomalies.map(line=>'- '+line).join('\n')}`);
  message.push('Thanks to everyone who brought a bottle, cast their picks, and made the night. Revisit the full standings and series history below. Until next time: shop wisely, keep it hidden, and trust absolutely nobody’s confident prediction.');
- return {subject:`${model.title} ${model.year}: the verdict is in 🥃`,message:message.join('\n\n')};
+ return {subject:`${model.title} ${model.year} — Results & Recap`,message:message.join('\n\n')};
 }
 export function recapPresentation(model:RecapModel,subject:string,message:string,branding?:EmailBranding):EmailPresentation&{text:string}{
  const rows=recapStandings(model),stats=seriesInsights([{year:model.year,revealed:true,entries:rows}]);
