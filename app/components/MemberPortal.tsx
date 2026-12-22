@@ -262,13 +262,6 @@ export default function MemberPortal({
             ) : <p>{recaps ? "Completed tastings and past years from your event series will appear here." : "Your tasting history is available from History & awards."}</p>}
           </section>
 
-          {owner ? (
-            <section className="portal-card">
-              <h2>Participant directory</h2>
-              <p>Search signups and see who’s approved or awaiting review.</p>
-              <LoadingLink href="/members/directory">Browse all participants →</LoadingLink>
-            </section>
-          ) : (
           <LoadingLink className="portal-card portal-awards-link" href="/events/history">
             <div className="portal-card-heading"><h2>History &amp; Awards</h2><span aria-hidden="true">→</span></div>
             <p>Revisit your bottles, final standings, and awards.</p>
@@ -278,7 +271,6 @@ export default function MemberPortal({
               {awards.reduce((total, award) => total + (award.pepsiMisses ?? 0), 0) > 0 && <div><AwardIcon kind="pepsi-miss" /><span className="portal-award-name">Pepsi Miss Award</span><strong className="portal-award-count">{awards.reduce((total,award)=>total+(award.pepsiMisses ?? 0),0)}</strong></div>}
             </div> : <p className="fine">{awards ? "Your trophy cabinet is ready for your first award." : "View your history and trophy cabinet."}</p>}
           </LoadingLink>
-          )}
           </div>
           <section className="portal-card portal-host">
             <h2>Host a tasting</h2>
@@ -296,6 +288,7 @@ export default function MemberPortal({
             </div>
             <LoadingLink href="/account">My profile & password →</LoadingLink>
           </section>
+          {owner&&<section className="portal-card portal-directory-compact"><div><h2>Participant directory</h2><p>Search signups and see who’s approved or awaiting review.</p></div><LoadingLink href="/members/directory">Browse all participants →</LoadingLink></section>}
         </div>}
       </main>
 
