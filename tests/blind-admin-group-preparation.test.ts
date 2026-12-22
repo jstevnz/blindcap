@@ -16,6 +16,7 @@ import {assertEventCanStart} from '../supabase/functions/bourbon-api/preparation
 import ParticipantEnrollment from '../app/components/ParticipantEnrollment';
 import IcebreakerPanel from '../app/components/IcebreakerPanel';
 import PreparationProgress from '../app/components/PreparationProgress';
+import {hostFocus} from '../lib/host-view';
 
 const jeff:Actor={id:'11111111-1111-4111-8111-111111111111',email:'jeff@example.test'},kim:Actor={id:'22222222-2222-4222-8222-222222222222',email:'kim@example.test'};
 const tasters=[{...jeff,firstName:'Jeff',lastName:'Test'},...Array.from({length:11},(_,i)=>({id:`33333333-3333-4333-8333-${String(i+1).padStart(12,'0')}`,email:`taster${i+1}@example.test`,firstName:`Taster${i+1}`,lastName:'Test'}))];
@@ -58,8 +59,17 @@ test('12 tasters including a blind site owner see shared statuses only; assigned
    if(e.phase==='setup'){
     const html=renderToStaticMarkup(createElement(ParticipantEnrollment,{e:hostView,send:async()=>{},refresh:async()=>{},busy:false}));
     const buttons=[...html.matchAll(/<button[^>]*>Start Event →<\/button>/g)];assert.equal(buttons.length,2,`${stage}: start controls must appear above and below preparation`);for(const button of buttons)assert.equal(button[0].includes('disabled'),!shared.ready,`${stage}: start control readiness incorrect`);
+    assert.ok(html.indexOf('id="host-pour-sheets"') < html.indexOf('Start Event →'));
+    if(html.includes('Your pour sheets are ready'))assert.ok(html.indexOf('Start Event →') < html.indexOf('Your pour sheets are ready'),`${stage}: primary action must precede long pour sheets`);
+    if(shared.accepted===12 && shared.submitted===12){
+     for(const label of ['Participants &amp; invitation tools','Bottle details &amp; corrections']){const tag=html.match(new RegExp(`<details[^>]*><summary>${label}</summary>`));assert.ok(tag);assert.ok(!tag[0].includes('open='));}
+     assert.ok(html.includes('Retry unsent invitations'),'retry remains available inside collapsed tools');
+    }
    }else if(e.icebreaker?.status==='waiting'){
-    const html=renderToStaticMarkup(createElement(IcebreakerPanel,{event:hostView,busy:false,send:async()=>{},refresh:async()=>{}}));const button=html.match(/<button[^>]*>START Ice Breaker<\/button>/);assert.ok(button);assert.equal(button[0].includes('disabled'),!shared.ready);
+    const html=renderToStaticMarkup(createElement(IcebreakerPanel,{event:hostView,busy:false,send:async()=>{},refresh:async()=>{}}));const buttons=[...html.matchAll(/<button[^>]*>START Ice Breaker<\/button>/g)];assert.equal(buttons.length,2);for(const button of buttons)assert.equal(button[0].includes('disabled'),!shared.ready);
+    assert.ok(html.indexOf('START Ice Breaker') < html.indexOf('Taster progress'));
+    assert.ok(html.lastIndexOf('START Ice Breaker') > html.indexOf('Host-only Ice Breaker pour sheet'));
+    assert.equal(hostFocus(hostView),'icebreaker');
    }
    stages.push(stage);return shared;
   }
@@ -75,7 +85,13 @@ test('12 tasters including a blind site owner see shared statuses only; assigned
    await accept(person);await command({type:'bottle-entry',name:`SECRET_BOURBON_${String(i).padStart(2,'0')}`,distillery:`SECRET_DISTILLER_${String(i).padStart(2,'0')}`,proof:100+i/10},await actorFor(person));await command({type:'bottle-dropoff',delivered:true,confirmed:true},await actorFor(person));
   }
   await expectBlocked('11 complete, final taster has not accepted');
-  const last=tasters[11];await accept(last);await expectBlocked('Final taster accepted but has no bottle submission');
+  const last=tasters[11],pendingSeat=e.participants.find(p=>p.accountId===last.id)!;
+  const hostAccept=()=>enrollmentAction({operation:'host-accept',participantId:pendingSeat.id,confirmed:true},adapter,e,kim,async()=>{throw Error('No email');});
+  await assert.rejects(enrollmentAction({operation:'host-accept',participantId:pendingSeat.id,confirmed:true},adapter,e,await actorFor(jeff),async()=>{}),/Only event admins/);
+  await assert.rejects(enrollmentAction({operation:'host-accept',participantId:pendingSeat.id},adapter,e,kim,async()=>{}),/Confirm this participant/);
+  await db.query("update bourbon_profiles set status='pending' where id=$1",[last.id]);await assert.rejects(hostAccept(),/active profile/);await db.query("update bourbon_profiles set status='active' where id=$1",[last.id]);
+  assert.deepEqual(await hostAccept(),{accepted:true});assert.deepEqual(await hostAccept(),{accepted:true});
+  assert.ok((await welcome(last)).accepted);await expectBlocked('Host accepts final participant, bottle submission still required');
   await command({type:'bottle-entry',name:'SECRET_BOURBON_11',distillery:'SECRET_DISTILLER_11',proof:111.1},await actorFor(last));
   await expectBlocked('All accepted and submitted, final physical drop-off pending');
   assert.throws(()=>applyCommand(e,kim,{type:'start'}),/drop-off/);
@@ -84,9 +100,10 @@ test('12 tasters including a blind site owner see shared statuses only; assigned
   // Acceptance alone must remain authoritative even if other checks are already green.
   await db.query("update bourbon_member_invites set status='pending' where event_id=$1 and invitee_id=$2",[e.id,last.id]);await expectBlocked('Acceptance independently pending while bottle and drop-off stay complete');await accept(last);await assertEventCanStart(adapter,e);
   const acceptedRows=await db.query<{participant_id:string;invitee_id:string;status:string}>('select participant_id,invitee_id,status from bourbon_member_invites where event_id=$1',[e.id]);assert.equal(preparationProgress(e,acceptedRows.rows).ready,true);
-  const beforeCups=structuredClone(e.groups[0].cupNumbers);await command({type:'start'});
+  const beforeCups=structuredClone(e.groups[0].cupNumbers);await command({type:'start'});await checkEveryone('Start Event routes directly to Ice Breaker with top and bottom start controls');
   await command({type:'bottle-dropoff',delivered:false,confirmed:true},await actorFor(last));await expectBlocked('Delivery undone on prepared screen blocks actual Ice Breaker start');assert.throws(()=>applyCommand(e,kim,{type:'icebreaker-start'}),/drop-off/);
   await command({type:'bottle-dropoff',delivered:true,confirmed:true},await actorFor(last));await assertEventCanStart(adapter,e);await command({type:'icebreaker-start'});
+  await assert.rejects(hostAccept(),/before tasting starts/);
   assert.equal(e.icebreaker?.status,'open');assert.deepEqual(e.groups[0].cupNumbers,beforeCups);assert.equal((await welcome(jeff)).admin,false);const blindActor=await actorFor(jeff);assert.throws(()=>applyCommand(e,blindActor,{type:'start'}),/admin/);
   await checkEveryone('Ice Breaker started only after all checks; bourbon details remain blind');assert.equal(emailsSent,0);
   await mkdir('work',{recursive:true});

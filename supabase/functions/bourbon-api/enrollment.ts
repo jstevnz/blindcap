@@ -191,6 +191,15 @@ export async function enrollmentAction(
   }
   if (!isEventAdmin(e, a))
     throw new Error("Only event admins can manage participant enrollment.");
+  if (input.operation === "host-accept") {
+    if (!rosterCanChange(e) || !e.rosterInvited) throw new Error("Acceptance can only be confirmed before tasting starts.");
+    if (input.confirmed !== true) throw new Error("Confirm this participant is attending.");
+    const participant = e.participants.find(p=>p.id===input.participantId);
+    if (!participant?.accountId) throw new Error("The participant must first have an approved BlindCap profile.");
+    const {data,error}=await db.rpc("bourbon_accept_member_invite",{p_event:e.id,p_seat:participant.id,p_user:participant.accountId});
+    if(error || !data) throw new Error("Unable to confirm acceptance. Check that this participant has an active profile and a current invitation.");
+    return {accepted:true};
+  }
   if (input.operation === "search") {
     const query = String(input.query ?? "")
       .trim()

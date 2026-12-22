@@ -64,6 +64,11 @@ export default function ParticipantEnrollment({
       setEmailBusy(false);
     }
   }
+  async function confirmAcceptance(participantId:string,name:string){
+    if(!window.confirm(`Confirm that ${name} is attending? This accepts their invitation on their behalf.`))return;
+    setEmailBusy(true);setError("");
+    try{await request(`/api/events/${e.id}/enrollment`,{operation:"host-accept",participantId,confirmed:true});await refresh();setNotice(`Attendance confirmed for ${name}.`);}catch(err){setError((err as Error).message);}finally{setEmailBusy(false);}
+  }
   const complete = e.preparationProgress?.submitted ?? e.bottles.filter(
       (b) => "name" in b && b.name && b.distillery && b.proof,
     ).length,
@@ -124,6 +129,7 @@ export default function ParticipantEnrollment({
             details. You can fill blanks or make corrections before tasting
             starts.
           </p>
+          {e.canAdjustRoster&&<div className="host-acceptance-list"><h3>Invitation acceptance</h3>{e.participants.map(p=>{const accepted=e.preparationProgress?.rows.find(row=>row.participantId===p.id)?.accepted;return <div className="invite-row" key={p.id}><strong>{p.name}</strong>{accepted?<span> · ✓ Accepted</span>:<><span> · Awaiting acceptance </span><button type="button" className="secondary" disabled={busy||emailBusy||!('accountId' in p&&p.accountId)} onClick={()=>confirmAcceptance(p.id,p.name)}>Confirm attending</button></>}</div>;})}<p className="fine">For an approved participant who has confirmed attendance with you but has not accepted in the app.</p></div>}
           {e.participants.map((p) => {
             const b = e.bottles.find(
               (b) => "ownerId" in b && b.ownerId === p.id,
