@@ -78,8 +78,9 @@ export default function ParticipantEnrollment({
   return (
     <>
       <div id="host-pour-sheets">{startAction}</div>
-      {!editing&&!saving&&<HostPreparation event={e} />}
       {e.rosterInvited&&<PreparationProgress progress={e.preparationProgress}/>}
+      {!editing&&!saving&&<HostPreparation event={e} />}
+
       <details className="panel host-prep-tools" open={!simplified || editing}><summary>Participants & invitation tools</summary>
         <p className="eyebrow">1 / SELECT PARTICIPANTS</p>
         <h2>Your invited group</h2>

@@ -57,6 +57,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
       return { cup: group.cupNumbers?.[id] ?? bottle?.number, name: bottle && "name" in bottle ? bottle.name : "Bourbon", owner: bottle && "ownerId" in bottle ? event.participants.find(person => person.id === bottle.ownerId)?.name ?? "" : "" };
     });
     return <div className="host-round-view">
+      {preStart&&<PreparationProgress progress={event.preparationProgress}/>}
       <section className="panel">
         <p className="eyebrow">READY TO BEGIN</p><h2>{title}</h2>
         <h3>Tasters · {event.participants.length}</h3>
@@ -64,7 +65,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
         {event.canAdjustRoster&&<button type="button" className="secondary" onClick={()=>onSection('edit')}>Withdrawals or replacements</button>}
         <details><summary>Event setup & other controls</summary><p>Return to Edit event to review the event team, invitations, and bottle details.</p><button className="secondary" onClick={() => onSection("edit")}>Edit event</button></details>
       </section>
-      {preStart&&<PreparationProgress progress={event.preparationProgress}/>}
+
       <section className="panel pour-sheet">
         <p className="eyebrow">HOST ONLY</p><h2>Pour sheet</h2>
         {stage==="opening"&&<><WithdrawnPours removed={event.withdrawnPours}/><ReplacementPours event={event}/></>}

@@ -35,6 +35,7 @@ export default function EventWelcome({id}:{id:string}){
  {error&&<p className="error" role="alert">{error} <a href="/">Sign in or check your approval status →</a></p>}
  {!data&&!error&&<p role="status">Loading your next step…</p>}
  {data&&<>
+  <PreparationProgress progress={data.preparationProgress}/>
   <EventDetails details={data.eventDetails}/>
   <section className="panel taster-next-step" id="your-next-step"><p className="eyebrow">YOUR NEXT STEP</p><h2>{!data.accepted?'Accept your invitation':!bottleSubmitted?'Submit your bottle':!droppedOff?'Confirm bottle drop-off':'You’re ready—waiting for the host'}</h2><TasterPreparationSteps accepted={data.accepted} bottleSubmitted={bottleSubmitted} bottleDroppedOff={droppedOff}/>
   {!data.accepted&&!data.admin?<><p>Accept your invitation, then tell us which bottle you plan to bring.</p><button disabled={busy} onClick={()=>run(async()=>{await request('/api/community',{operation:'accept',eventId:id,participantId:data.participantId});setNotice('Invitation accepted. Next, submit your bottle below.');})}>Accept invitation</button></>:data.accepted?<p>{!bottleSubmitted?'Enter the bottle name, distillery and proof below.':!droppedOff?'Your bottle details are saved. Deliver your bottle hidden in a bag, then confirm delivery below.':'Your bottle and drop-off are confirmed. Keep this event open; it will take you into the tasting when the host begins.'}</p>:<p>You can manage participant submissions from your host controls.</p>}
@@ -49,7 +50,7 @@ export default function EventWelcome({id}:{id:string}){
     {droppedOff?<><p role="status">Your physical bottle delivery is recorded. You’re ready for the event.</p>{data.canConfirmDropoff&&<button className="secondary" disabled={busy} onClick={()=>confirmDropoff(false)}>Undo drop-off confirmation</button>}</>:<><p className="fine">Only confirm after you have physically delivered the bottle. Saving its details does not confirm delivery.</p><button disabled={busy||!bottleSubmitted||!data.canConfirmDropoff} onClick={()=>confirmDropoff(true)}>{busy?'Saving…':'Confirm bottle drop-off'}</button>{!bottleSubmitted&&<p className="fine">Submit your bottle details first to unlock confirmation.</p>}</>}
    </section>
   </>}
-  <PreparationProgress progress={data.preparationProgress}/>
+
   <section className="panel"><details><summary>About this event & tasting rules</summary><p>Each participant brings one bottle and judges every round, including their own anonymous bottle. Bottle identities stay hidden from other tasters until The Reveal.</p>{data.icebreakerEnabled&&<p>This event includes an Ice Breaker before bourbon Round 1. Your host will introduce the challenge when it begins.</p>}{data.eventType==='bourbon-tasting'&&<>              <details>
                 <summary>Bourbon Tasting rules</summary>
                 {data.scoringVersion === 2 ? <>
