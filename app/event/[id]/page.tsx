@@ -1,4 +1,5 @@
 "use client";
+import ComparisonTable from "@/app/components/ComparisonTable";
 import EventTimer from "@/app/components/EventTimer";
 import PostEventTools from "@/app/components/PostEventTools";
 import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL} from "@/lib/active-event-return";
@@ -830,13 +831,12 @@ export default function EventPage({
                 <p className="eyebrow">THE FULL FIELD</p>
                 <h2>From first sip to final place.</h2>
                 <p className="fine">Each taster’s column shows their rank and tasting score from the bottle’s last competitive round. Decision rounds use score order because tasters chose Another Round or Pass. First choices are highlighted; rankings from different rounds use different field sizes.</p>
-                <div className="table-scroll">
-                  <table className="comparison-matrix">
+                <ComparisonTable tasters={e.revealed ? e.participants.length : 0}>
                     <thead>
                       <tr>
-                        <th>Place</th>
-                        <th>Bourbon / owner</th>
-                        <th>Final score / 100</th>
+                        <th scope="col">Place</th>
+                        <th scope="col">Bourbon / owner</th>
+                        <th scope="col">Final score / 100</th>
                         {e.revealed && e.participants.map(person => <th scope="col" key={person.id}><ResultPerson {...(e.resultPeople[person.id] ?? {name:person.name})} /></th>)}
                       </tr>
                     </thead>
@@ -859,8 +859,7 @@ export default function EventPage({
                         );
                       })}
                     </tbody>
-                  </table>
-                </div>
+                  </ComparisonTable>
               </section>
               <section className="panel">
                 <h2>Your tasting journal</h2>

@@ -109,7 +109,7 @@ test('isolated Yorktown 2026: 12 registered tasters, blind owner, assigned host,
   stages.push({step:'Invitations, acceptance, bottle submission and drop-off',result:'12 unique invitations, one simulated delivery failure recovered without duplicates, 12 acceptances, 12 bourbon acknowledgments and 12 drop-offs; shared progress remains blind.'});
   const edition=(await db.query<{id:string}>('select id from bourbon_editions where event_id=$1',[eventId])).rows[0];
   const notes=emptyNightNotes();notes.happyHour={text:'SIMULATION: Happy Hour with the group.',include:true};notes.dinner={text:'SIMULATION: Thank you to Mark for dinner at Ditka’s.',include:true};notes.other={text:'PRIVATE SIMULATION PLANNING NOTE — do not publish',include:false};await nightNotesAction({operation:'save',editionId:edition.id,revision:0,notes},client,host);
-  await assert.rejects(postEventRecap({operation:'preview',editionId:edition.id},client,host,req),/Reveal/);
+  await assert.rejects(postEventRecap({operation:'preview',editionId:edition.id},client,await actorFor(profiles[0]),req),/Reveal/);
   const cups=structuredClone(e!.groups[0].cupNumbers);Date.now=()=>clock;await command({type:'start'});const eventStart=e!.startedAt;assert.equal(eventStart,clock);
   await command({type:'icebreaker-start'});assert.throws(()=>applyCommand(e!,host,{type:'icebreaker-reveal'}),/Every taster/);
   const iceCups=[...e!.icebreaker!.cups];
@@ -163,12 +163,14 @@ test('isolated Yorktown 2026: 12 registered tasters, blind owner, assigned host,
   assert.equal(await eventPostEventAccess(client,e!,await actorFor(profiles[1]),{status:'active',role:'member'}),null);
   assert.match(renderToStaticMarkup(createElement(PostEventTools,{access:adminAccess})),/Preview &amp; send wrap-up email/);
   const mailBeforePreview=mail.length;
-  const preview=await postEventRecap({operation:'preview',editionId:edition.id},client,host,req);assert.equal(mail.length,mailBeforePreview);assert.equal(preview.recipients.length,12);assert.deepEqual(preview.missing,[]);assert.match(preview.message,/Zoe Simulation Host/);assert.ok(preview.nightStory.includes('Happy Hour'));assert.ok(!preview.nightStory.includes('PRIVATE SIMULATION'));
+  await assert.rejects(postEventRecap({operation:'preview',editionId:edition.id},client,host,req),/Only the site administrator/);
+  await assert.rejects(postEventRecap({operation:'send',editionId:edition.id,confirmed:true},client,host,req),/Only the site administrator/);
+  const preview=await postEventRecap({operation:'preview',editionId:edition.id},client,await actorFor(profiles[0]),req);assert.equal(mail.length,mailBeforePreview);assert.equal(preview.recipients.length,12);assert.deepEqual(preview.missing,[]);assert.match(preview.message,/Zoe Simulation Host/);assert.ok(preview.nightStory.includes('Happy Hour'));assert.ok(!preview.nightStory.includes('PRIVATE SIMULATION'));
   const edited=await postEventRecap({operation:'preview',editionId:edition.id,revision:preview.revision,subject:preview.subject,message:appendNightStory(preview.message,preview.nightStory)},client,await actorFor(profiles[0]),req);assert.equal(mail.length,mailBeforePreview);
-  await assert.rejects(postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision},client,host,req),/confirm/);
+  await assert.rejects(postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision},client,await actorFor(profiles[0]),req),/confirm/);
   const sent=await postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision,confirmed:true},client,await actorFor(profiles[0]),req);assert.equal(sent.status,'sent');assert.equal(sent.deliveries!.length,12);assert.ok(sent.deliveries!.every(d=>d.status==='sent'));
   const closedAccess=await eventPostEventAccess(client,e!,await actorFor(profiles[0]),organizerProfile);assert.equal(new Date(closedAccess!.wrapUpSentAt!).getTime(),new Date(sent.sentAt!).getTime());assert.ok(closedAccess?.wrapUpSentAt);
-  assert.equal(mail.length,mailBeforePreview+12);await postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision,confirmed:true},client,host,req);assert.equal(mail.length,mailBeforePreview+12);
+  assert.equal(mail.length,mailBeforePreview+12);await postEventRecap({operation:'send',editionId:edition.id,revision:edited.revision,confirmed:true},client,await actorFor(profiles[0]),req);assert.equal(mail.length,mailBeforePreview+12);
   const published=(await publishedYearRecaps(client,[{id:edition.id,year:2026,eventId,revealed:true}])).get(edition.id);assert.ok(published);assert.match(published.html,/Happy Hour/);assert.doesNotMatch(JSON.stringify(published),/PRIVATE SIMULATION|@example\.test/);
   for(const m of mail.slice(-12)){assert.match(m.text,/Zoe Simulation Host/);assert.match(m.text,/Earlier editions averaged/);assert.match(m.text,/Happy Hour/);assert.match(m.text,/Swill/);assert.match(m.text,/Thanks to everyone/);assert.ok(m.html&&m.attachments?.length);assert.doesNotMatch(m.text,/PRIVATE SIMULATION/);}
   const participantHistory=await action('personal-history',profiles[0]);assert.ok(participantHistory.seriesHistory.find((y:any)=>y.year===2026).publishedRecap);

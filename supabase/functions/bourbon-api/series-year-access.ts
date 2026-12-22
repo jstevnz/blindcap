@@ -8,5 +8,5 @@ export async function seriesYearAccess(db:SupabaseClient,a:Actor,editionId:strin
  const event=edition.data.event_id?await db.from('bourbon_events').select('state').eq('id',edition.data.event_id).single():{data:null,error:null};if(event.error)throw new Error('This event could not be loaded.');
  const state=event.data?.state as Event|undefined;
  if(!(profile.role==='owner'||series.data.owner_id===a.id||(state&&isEventAdmin(state,a))))throw new Error('Only the site owner, series owner or event admin can manage this year’s private notes and recap.');
- return {edition,series,state};
+ return {edition,series,state,profile};
 }

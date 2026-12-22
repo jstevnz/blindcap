@@ -14,10 +14,10 @@ test('blind site owner gets post-event email controls only after completion and 
  e.revealed=true;const controls=postEventAccess(e,owner,{status:'active',role:'owner'},edition,series);assert.deepEqual(controls,{editionId:'edition',year:2026,title:e.title,canManageNotes:true});assert.equal(isEventAdmin(e,owner),true);assert.deepEqual(e.blindParticipantIds,[owner.id]);
  const html=renderToStaticMarkup(createElement(PostEventTools,{access:controls}));assert.match(html,/Preview &amp; send wrap-up email/);assert.match(html,/blind-participant status stays intact/);assert.match(html,/Private notes/);assert.doesNotMatch(html,/Subject<input|recipients@|<iframe/);
 });
-test('ordinary tasters and inactive accounts never get organizer tools; hosts and series owners retain existing recap access',()=>{
+test('only the active site owner gets close-out tools, not hosts or series owners',()=>{
  const e=createEvent(host.id,'Revealed',3);e.phase='complete';e.revealed=true;
  assert.equal(postEventAccess(e,member,{status:'active',role:'member'},edition,series),null);assert.equal(postEventAccess(e,owner,{status:'suspended',role:'owner'},edition,series),null);
- assert.ok(postEventAccess(e,host,{status:'active',role:'member'},edition,series));assert.ok(postEventAccess(e,owner,{status:'active',role:'member'},edition,series));
+ assert.equal(postEventAccess(e,host,{status:'active',role:'member'},edition,series),null);assert.equal(postEventAccess(e,owner,{status:'active',role:'member'},edition,series),null);
  assert.equal(renderToStaticMarkup(createElement(PostEventTools,{access:null})), '');assert.equal(postEventAccess(e,owner,{status:'active',role:'owner'},null,series),null);
 });
 test('post-reveal access policy is shared with the published backend',async()=>assert.equal(await readFile('lib/post-event-access.ts','utf8'),await readFile('supabase/functions/bourbon-api/post-event-access.ts','utf8')));

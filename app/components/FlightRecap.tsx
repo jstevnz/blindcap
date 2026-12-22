@@ -1,3 +1,4 @@
+import ComparisonTable from "./ComparisonTable";
 import RoundTimer from "./RoundTimer";
 import { comparisonRank } from "@/lib/round-comparison";
 import TasterRankCell from "./TasterRankCell";
@@ -25,7 +26,7 @@ function TasterComparison({ ballot, cups, decisions, people, own = false }: {
     ballot.entries[b.cup].score - ballot.entries[a.cup].score ||
     ballot.entries[a.cup].rank - ballot.entries[b.cup].rank || a.cup - b.cup,
   );
-  return <div className="table-scroll"><table>
+  return <div className="table-scroll"><table className="personal-comparison">
     <caption>{own ? "Your cups" : "Taster’s cups"} · highest score first</caption>
     <thead><tr><th scope="col">{cups.some(cup => cup.bottle) ? "Cup / bourbon / participant" : "Cup"}</th><th scope="col">{own ? "Your score order" : "Taster’s score order"}</th><th scope="col">{decisions ? "Decision" : "Preference rank"}</th><th scope="col">{own ? "Your score" : "Taster’s score"}</th><th scope="col">Group place</th><th scope="col">Group score</th></tr></thead>
     <tbody>{orderedCups.map((cup, index) => {
@@ -68,16 +69,16 @@ export default function FlightRecap({ flight, people, participantId, roundLabel,
         <TasterComparison ballot={ownBallot} cups={cups} decisions={decisions} people={people} own />
       </section>}
       <h4>Overall group order</h4>
-      <div className="table-scroll"><table className={`comparison-matrix${revealed ? "" : " blind-comparison"}`}>
+      <ComparisonTable tasters={recap.rankings.length} blind={!revealed}>
         <caption>{revealed ? "Bottles in final finishing order · each taster’s rank and round score · first choices highlighted" : "Anonymous cups in group order · each taster’s rank and round score · first choices highlighted"}</caption>
-        <thead><tr><th scope="col">Group place</th><th scope="col">Cup</th><th scope="col">Group score</th>{recap.rankings.map(ballot => <th scope="col" key={ballot.participantId}><ResultPerson {...(people[ballot.participantId] ?? {name:ballot.taster})} /></th>)}</tr></thead>
+        <thead><tr><th scope="col">Group place</th><th scope="col">{revealed ? "Cup / bourbon / owner" : "Cup"}</th><th scope="col">Group score</th>{recap.rankings.map(ballot => <th scope="col" key={ballot.participantId}><ResultPerson {...(people[ballot.participantId] ?? {name:ballot.taster})} /></th>)}</tr></thead>
         <tbody>{matrixCups.map(cup => <tr key={cup.cup}>
           <td className="place">{cup.place}{revealed && finalPlace(cup) !== undefined && <small>Final #{finalPlace(cup)}</small>}</td>
           <th scope="row"><CupIdentity cup={cup} people={people} /></th>
           <td><strong>{cup.score.toFixed(2)}</strong></td>
           {recap.rankings.map(ballot => <TasterRankCell key={ballot.participantId} entry={ballot.entries[cup.cup]} entries={ballot.entries} decisions={decisions} />)}
         </tr>)}</tbody>
-      </table></div>
+      </ComparisonTable>
       {splitCups.map(cup => <p key={cup.cup} className="notice"><strong>Split opinions on Cup {cup.cup}.</strong> {decisions ? `${cup.anotherRounds} chose Another Round and ${cup.passes} chose Pass.` : `${cup.first} ranked it first and ${cup.last} ranked it last.`}</p>)}
       {decisions && <p className="fine">Round 1 uses Another Round or Pass, so its # numbers show each taster’s score order, with shared places for equal scores. They are not submitted preference ranks.</p>}
 

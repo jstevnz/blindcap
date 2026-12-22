@@ -2133,3 +2133,48 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .portal-directory-compact p{margin:0}
 .portal-directory-compact>a{flex-shrink:0}
 @media(max-width:600px){.portal-directory-compact{padding:20px}.portal-directory-compact>a{min-height:44px;display:inline-flex;align-items:center}}
+
+/* Consistent, compact final and round comparison reports. */
+.compact-comparison {
+  --place-width: 72px; --bottle-width: 280px; --score-width: 110px; --taster-width: 150px;
+  table-layout: fixed;
+  width: calc(var(--place-width) + var(--bottle-width) + var(--score-width) + var(--taster-count) * var(--taster-width));
+}
+.compact-comparison .comparison-place-col { width: var(--place-width); }
+.compact-comparison .comparison-bottle-col { width: var(--bottle-width); }
+.compact-comparison .comparison-score-col { width: var(--score-width); }
+.compact-comparison .comparison-taster-col { width: var(--taster-width); }
+.compact-comparison td, .compact-comparison th { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.compact-comparison th[scope="row"], .compact-comparison.blind-comparison th[scope="row"] { min-width: 0; max-width: none; }
+.compact-comparison thead th:nth-child(2) { position: sticky; left: 0; z-index: 2; background: #edf4f8; }
+.compact-comparison .revealed-bottle { min-width: 0; max-width: 100%; }
+.compact-comparison th[scope="col"] .result-person { min-width: 0; }
+.comparison-scroll { max-width: 100%; isolation: isolate; }
+.comparison-scroll:focus-visible { outline: 2px solid #ad7733; outline-offset: 3px; }
+.comparison-scroll-hint { display: none; }
+@media (max-width: 700px) {
+  .compact-comparison { --place-width: 46px; --bottle-width: 140px; --score-width: 82px; --taster-width: 96px; }
+  .compact-comparison.blind-comparison { --bottle-width: 70px; }
+  .compact-comparison td, .compact-comparison th { padding: 12px 7px; font-size: 12px; line-height: 1.4; }
+  .compact-comparison thead th { font-size: 10px; letter-spacing: .02em; }
+  .compact-comparison .revealed-bottle, .personal-comparison .revealed-bottle { min-width: 0; gap: 7px; grid-template-columns: minmax(0, 1fr); }
+  .compact-comparison .revealed-bottle-text, .personal-comparison .revealed-bottle-text { gap: 5px; }
+  .compact-comparison .revealed-bottle .profile-avatar, .personal-comparison .revealed-bottle .profile-avatar { width: 32px; height: 32px; font-size: 12px; }
+  .results-dashboard .compact-comparison .revealed-bottle-name, .results-dashboard .compact-comparison .revealed-owner-name, .results-dashboard .compact-comparison .revealed-cup,
+  .compact-comparison .revealed-bottle-name, .compact-comparison .revealed-owner-name, .compact-comparison .revealed-cup { font-size: 13px; line-height: 1.4; }
+  .compact-comparison th[scope="col"] .result-person { gap: 6px; font-size: 12px; line-height: 1.35; }
+  .compact-comparison .result-person .profile-avatar { width: 32px; height: 32px; font-size: 12px; }
+  .compact-comparison small { font-size: 11px; line-height: 1.4; margin-top: 5px; }
+  .compact-comparison .comparison-rank { font-size: 18px; }
+  .comparison-scroll-hint { display: block; font-size: 12px; color: #52655d; margin: 12px 0 8px; }
+  .personal-comparison { table-layout: fixed; min-width: 620px; }
+  .personal-comparison th:first-child { width: 140px; }
+  .personal-comparison td, .personal-comparison th { padding: 12px 8px; white-space: normal; }
+}
+.compact-comparison .final-score-details { min-width: 0; }
+@media (max-width:700px) {
+  .compact-comparison .final-score-details > summary { min-height:44px; display:flex; flex-direction:column; justify-content:center; white-space:normal; }
+  .compact-comparison .final-score-details > summary strong { font-size:1rem; }
+  .compact-comparison .final-score-details > summary span { font-size:11px; }
+  .compact-comparison .final-score-explanation { position:relative; z-index:3; width:220px; min-width:0; max-width:65vw; padding:12px; background:#fff; border:1px solid #c9d8d0; box-shadow:0 4px 16px #18372c20; }
+}

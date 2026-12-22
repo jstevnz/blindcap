@@ -13,7 +13,8 @@ import {Buffer} from 'node:buffer';
 import type {EmailBranding} from './email-presentation.ts';
 const fail=(error:unknown)=>{if(error)throw new Error('Unable to load or save the recap. Refresh and try again.');};
 async function context(db:SupabaseClient,a:Actor,editionId:string){
- const {edition,series,state}=await seriesYearAccess(db,a,editionId);
+ const {edition,series,state,profile}=await seriesYearAccess(db,a,editionId);
+ if(profile.role!=='owner')throw new Error('Only the site administrator can prepare or send close-out emails.');
  if(state&&(state.phase!=='complete'||!state.revealed))throw new Error('Reveal the final results before preparing a recap.');
  const editions=await db.from('bourbon_editions').select('year,event_id,historical_entries').eq('series_id',series.data.id).lt('year',edition.data.year).order('year');fail(editions.error);
  const people=await db.from('bourbon_series_people').select('id,profile_id').eq('series_id',series.data.id);fail(people.error);
