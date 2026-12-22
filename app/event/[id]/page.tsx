@@ -252,7 +252,7 @@ export default function EventPage({
           </p>
 
           <h1>{e.title}</h1>
-          <EventDetails details={e.eventDetails}/>
+          {e.phase === "setup" && <EventDetails details={e.eventDetails}/>}
           {e.series && (
             <p>
               <a href={`/series?id=${e.series.id}`}>
@@ -275,6 +275,11 @@ export default function EventPage({
               : e.phase === "setup" ? "SETUP" : eventRounds(e).find(round => round.id === activeStage)?.label}
         </span>
       </div>
+      {e.admin && (tab === "host" || tab === "results") && <HostRoundMenu event={e} selected={hostSection} revealSelected={tab === "results"} onReveal={() => setTab("results")} onSelect={section => { setHostSection(section); setTab("host"); }} />}
+      {(e.admin && (tab === "preview" || tab === "preview-results" || tab === "taste")) && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "preview-results"} onReveal={() => { if (e.revealed) setTab("preview-results"); }} onSelect={section => { if(section === "icebreaker"){setIcebreakerSelected(true);setTab(tab === "taste" ? "taste":"preview");} else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab(tab === "taste" ? "taste" : "preview"); } }} />}
+      {!e.admin && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
+        if(section === "icebreaker"){setIcebreakerSelected(true);setTab("taste");}else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab("taste"); }
+      }} />}
       <EventTimer timing={e.eventTiming}/>
       {e.blindParticipation === "blind" && (
         <p className="notice">
@@ -293,15 +298,11 @@ export default function EventPage({
         <div><strong>{tab === "taste" ? "My tasting ballot" : "Preview taster view"}</strong><p className="fine">{tab === "taste" ? "Submit scores for your own seat." : "Read-only preview. Bottles stay anonymous until Reveal; you cannot submit a ballot for another taster."}</p></div>
         <button className="secondary" onClick={() => setTab("host")}>Back to hosting</button>
       </section>}
-      {e.admin && (tab === "host" || tab === "results") && <HostRoundMenu event={e} selected={hostSection} revealSelected={tab === "results"} onReveal={() => setTab("results")} onSelect={section => { setHostSection(section); setTab("host"); }} />}
+
       {e.admin && (tab === "host" || tab === "results") && <div className="host-view-links">
         <button className="text-button" onClick={() => { setTasterRound(activeStage); setIcebreakerSelected(!!e.icebreaker && e.icebreaker.status!=="revealed"); setTab("preview"); }}>Preview taster view</button>
         {e.participantId && <button className="text-button" onClick={() => { setTasterRound(activeStage); setIcebreakerSelected(!!e.icebreaker && e.icebreaker.status!=="revealed"); setTab("taste"); }}>My tasting ballot</button>}
       </div>}
-      {(e.admin && (tab === "preview" || tab === "preview-results" || tab === "taste")) && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "preview-results"} onReveal={() => { if (e.revealed) setTab("preview-results"); }} onSelect={section => { if(section === "icebreaker"){setIcebreakerSelected(true);setTab(tab === "taste" ? "taste":"preview");} else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab(tab === "taste" ? "taste" : "preview"); } }} />}
-      {!e.admin && <RoundNavigation event={e} selected={icebreakerSelected ? "icebreaker" : viewedStage} revealSelected={tab === "results"} onReveal={() => { if (e.revealed) setTab("results"); }} onSelect={section => {
-        if(section === "icebreaker"){setIcebreakerSelected(true);setTab("taste");}else if (section !== "edit") { setIcebreakerSelected(false);setTasterRound(section); setTab("taste"); }
-      }} />}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -924,6 +925,7 @@ export default function EventPage({
         </div>
       )}
       <details className="event-directions"><summary>How this event works · rounds &amp; The Reveal</summary><EventSteps plan={e.plan} modern={e.scoringVersion === 2} icebreaker={!!e.icebreaker} /></details>
+      {e.phase !== "setup" && <details className="panel"><summary>Event details · date, location & bottle drop-off</summary><EventDetails details={e.eventDetails}/></details>}
       {confirm && (
         <div className="modal-backdrop">
           <section
