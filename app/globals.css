@@ -2108,3 +2108,9 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .host-start-action button,.host-start-button{min-height:54px;font-size:1.1rem;padding:1rem 1.5rem}
 .host-prep-tools>summary{cursor:pointer;font-weight:600;padding:.35rem 0}
 @media(max-width:600px){.host-start-action button,.host-start-button{width:100%}.host-start-action{gap:.7rem}}
+
+.participant-enrollment-actions{display:grid;justify-items:start;gap:16px;margin-top:24px}
+.participant-save-actions{display:grid;justify-items:start;gap:12px}
+.participant-save-actions p{margin:0}
+.participant-enrollment-actions button{margin:0;max-width:100%;white-space:normal}
+@media(max-width:600px){.participant-enrollment-actions,.participant-save-actions{justify-items:stretch;width:100%}.participant-enrollment-actions button{width:100%}}

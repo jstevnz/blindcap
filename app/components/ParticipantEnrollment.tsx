@@ -94,7 +94,8 @@ export default function ParticipantEnrollment({
         {e.groups.every(g=>g.status==="waiting")&&<WithdrawnPours removed={e.withdrawnPours}/> }
         <ReplacementPours event={e}/>
         <div className="setup-grid">{seats.map((seat,slot)=><ParticipantSlot key={slot} slot={slot} seat={seat} onChange={value=>setSeats(rows=>rows.map((r,i)=>i===slot?value:r))} selected={new Set(seats.filter((_,i)=>i!==slot).flatMap(r=>r.accountId?[r.accountId]:[]))} locked={locked} eventId={e.id} busy={busy||emailBusy||saving}/>)}</div>
-        {e.phase==="setup"&&<div className="actions">{editing?<button type="button" disabled={busy||saving||emailBusy||seats.some(s=>!s.firstName.trim()||!s.lastName.trim()||!s.email.trim())} onClick={saveRoster}>{saving?"Saving…":"Save participants"}</button>:<><p role="status">✓ All participants saved</p><button type="button" className="secondary" disabled={busy||emailBusy} onClick={()=>{setSeats(initialSeats());setEditing(true);setNotice("");}}>Edit participants</button></>}</div>}
+        <div className="participant-enrollment-actions">
+        {e.phase==="setup"&&<div className="participant-save-actions">{editing?<button type="button" disabled={busy||saving||emailBusy||seats.some(s=>!s.firstName.trim()||!s.lastName.trim()||!s.email.trim())} onClick={saveRoster}>{saving?"Saving…":"Save participants"}</button>:<><p role="status">✓ All participants saved</p><button type="button" className="secondary" disabled={busy||emailBusy} onClick={()=>{setSeats(initialSeats());setEditing(true);setNotice("");}}>Edit participants</button></>}</div>}
         {e.phase === "setup" && (
           <button
             disabled={
@@ -112,6 +113,7 @@ export default function ParticipantEnrollment({
                 : "Send email invitations to the group"}
           </button>
         )}
+        </div>
         {notice && <p role="status">{notice}</p>}
         {error && (
           <p role="alert" className="error">
