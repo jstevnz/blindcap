@@ -320,7 +320,7 @@ Deno.serve(async (req: Request) => {
       if(input.icebreaker === true) event.icebreaker=newIcebreaker();
       event.workflowVersion=2;
       event.scoringVersion=2;
-      event.cupNumbering="fixed";
+      event.cupNumbering="round";
       const { error } = await db.from("bourbon_events").insert({
         id: event.id,
         owner_id: a.id,
@@ -341,7 +341,7 @@ Deno.serve(async (req: Request) => {
     if (error) throw new Error("The database could not be reached.");
     if (!data) return json({ error: "Event not found." }, 404);
     const event = data.state as Event;
-    if (event.phase === "setup") { event.scoringVersion = 2; event.cupNumbering = "fixed"; }
+    if (event.phase === "setup") { event.scoringVersion = 2; event.cupNumbering = "round"; }
     if(input.action === "enrollment") {
       const result=await enrollmentAction(input,db,event,a,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation));
       if(req.headers.has("x-blindcap-email-key"))await notifyPourReady(db,event,(to,subject,text,key)=>send(db,req,to,subject,text,key)).catch(()=>console.error("Pour-sheet notification will be retried."));

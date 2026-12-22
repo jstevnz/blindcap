@@ -63,7 +63,7 @@ export type Event = {
   createdBy?: string;
   hostInvitations?: {recipientId:string;invitedBy:string;createdAt:string;acceptedAt?:string}[];
   icebreaker?: IcebreakerState;
-  cupNumbering?: "fixed";
+  cupNumbering?: "fixed" | "round";
   scoringVersion?: 2;
   workflowVersion?: 2;
   rosterInvited?: boolean;
@@ -229,7 +229,7 @@ function resolutionCompare(e: Event, key: string, a: string, b: string) {
 }
 function ensureRunoff(e: Event, key: string, ids: string[], stage: Stage) {
   if (!e.groups.some((g) => g.runoffKey === key && g.status !== "closed")) {
-    const g = group(stage, 0, ids, e.scoringVersion, e.cupNumbering === "fixed" ? normalGroups(e, "opening")[0]?.cupNumbers : undefined);
+    const g = group(stage, 0, ids, e.scoringVersion, e.cupNumbering === "fixed" ? normalGroups(e, "opening")[0]?.cupNumbers : e.cupNumbering === "round" ? normalGroups(e, stage).find(g=>ids.every(id=>g.bottleIds.includes(id)))?.cupNumbers : undefined);
     g.name = "Blind tie-break";
     g.runoffKey = key;
     e.groups.push(g);
@@ -456,7 +456,7 @@ export function preparePours(e: Event) {
   e.preparedCupNumbers=Object.fromEntries(e.bottles.flatMap(b=>Number.isInteger(prior[b.id])&&prior[b.id]>0?[[b.id,prior[b.id]]]:[]));
   // Once pours have been prepared, replacements get a free cup immediately,
   // even while another replacement has not finished their bottle submission.
-  if(e.scoringVersion===2&&e.cupNumbering==="fixed"&&(Object.keys(prior).length>0||e.rosterChanges?.some(change=>change.removed.some(row=>row.cup!==undefined)))){
+  if(e.scoringVersion===2&&(e.cupNumbering==="fixed"||e.cupNumbering==="round")&&(Object.keys(prior).length>0||e.rosterChanges?.some(change=>change.removed.some(row=>row.cup!==undefined)))){
     const used=new Set(Object.values(e.preparedCupNumbers));
     for(const bottle of e.bottles)if(!e.preparedCupNumbers[bottle.id]){let cup=1;while(used.has(cup))cup++;e.preparedCupNumbers[bottle.id]=cup;used.add(cup);}
   }
@@ -466,11 +466,11 @@ export function preparePours(e: Event) {
   if(existing.length===count&&new Set(existing).size===count&&e.bottles.every(b=>existing.includes(b.id)))return false;
   const plan=tournamentPlan(count,e.scoringVersion),ids=shuffle(e.bottles.map(b=>b.id));let offset=0;
   const fixed:Record<string,number>={...e.preparedCupNumbers};
-  if(e.scoringVersion===2&&e.cupNumbering==="fixed"){
+  if(e.scoringVersion===2&&(e.cupNumbering==="fixed"||e.cupNumbering==="round")){
     const used=new Set(Object.values(fixed));
     for(const id of ids)if(!fixed[id]){let cup=1;while(used.has(cup))cup++;fixed[id]=cup;used.add(cup);}
   }
-  const assignments=e.scoringVersion===2&&e.cupNumbering==="fixed"?fixed:undefined;
+  const assignments=e.scoringVersion===2&&(e.cupNumbering==="fixed"||e.cupNumbering==="round")?fixed:undefined;
   e.groups=plan.opening.length?plan.opening.map((size,i)=>{const g=group("opening",i,ids.slice(offset,offset+size),e.scoringVersion,assignments);offset+=size;return g;}):[group("final",0,ids,e.scoringVersion,assignments)];
   e.preparedCupNumbers=Object.assign({},...e.groups.map(g=>g.cupNumbers??{}));
   return true;
@@ -896,8 +896,8 @@ export function snapshot(e: Event, a: Actor) {
       stage: g.stage,
       status: g.status,
       bottleIds: hiddenCups?g.bottleIds.map(id=>g.publicIds![id]):g.bottleIds,
-      cupNumbers:e.workflowVersion===2||e.cupNumbering==="fixed"?Object.fromEntries(g.bottleIds.map(id=>[hiddenCups?g.publicIds![id]:id,g.cupNumbers![id]])):undefined,
-      pourGuide:admin&&(e.workflowVersion===2||e.cupNumbering==="fixed")?g.bottleIds.map(id=>{const b=e.bottles.find(b=>b.id===id)!;return {cup:g.cupNumbers![id],bottleNumber:b.number,name:b.name,owner:names[b.ownerId]??""};}).sort((a,b)=>a.cup-b.cup):undefined,
+      cupNumbers:e.workflowVersion===2||!!e.cupNumbering?Object.fromEntries(g.bottleIds.map(id=>[hiddenCups?g.publicIds![id]:id,g.cupNumbers![id]])):undefined,
+      pourGuide:admin&&(e.workflowVersion===2||!!e.cupNumbering)?g.bottleIds.map(id=>{const b=e.bottles.find(b=>b.id===id)!;return {cup:g.cupNumbers![id],bottleNumber:b.number,name:b.name,owner:names[b.ownerId]??""};}).sort((a,b)=>a.cup-b.cup):undefined,
       recap: g.stage === "final" && !admin && !e.revealed ? null : flightRecap(e, g),
       runoff: !!g.runoffKey,
       submitted: g.ballots.length,

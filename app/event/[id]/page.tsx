@@ -797,8 +797,7 @@ export default function EventPage({
                 results={e.results}
                 owner={ownerForBottle}
                 label={bid => {
-                  const result = e.results?.find(row => row.bottleId === bid);
-                  return result?.cupNumber !== undefined ? `Cup ${result.cupNumber} · ${label(bid)}` : label(bid);
+                  return label(bid);
                 }}
                 winnerAward={e.series?.winnerAward}
                 swillAward={e.series?.swillAward}
@@ -821,7 +820,7 @@ export default function EventPage({
               {myBottle && ownResult && (
                 <section className="panel">
                   <p className="eyebrow">YOUR BOTTLE’S NIGHT</p>
-                  <h2>{e.cupNumbering === "fixed" ? `Cup ${myBottle.number} · ` : ""}{label(myBottle.id)}</h2>
+                  <h2>{label(myBottle.id)}</h2>
                   <p>Place {ownResult.place}</p>
                   <FinalScore result={ownResult} modern={e.scoringVersion === 2} />
                 </section>
@@ -846,7 +845,7 @@ export default function EventPage({
                           <tr key={r.bottleId}>
                             <td className="place">{r.place}</td>
                             <th scope="row">
-                              <RevealedBottle cup={r.cupNumber} bottle={label(r.bottleId)} person={ownerForBottle(r.bottleId) ?? undefined} />
+                              <RevealedBottle bottle={label(r.bottleId)} person={ownerForBottle(r.bottleId) ?? undefined} />
                             </th>
                             <td><FinalScore result={r} modern={e.scoringVersion === 2} /></td>
                             {e.revealed && e.participants.map(person => {

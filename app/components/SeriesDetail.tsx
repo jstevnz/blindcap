@@ -269,7 +269,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
                             <tr key={r.personId ?? i}>
                               <td>{r.place ?? "—"}</td>
                               <td>{r.name}</td>
-                              <td>{r.bottle || "Not recorded"}{r.cupNumber !== undefined && <small>Cup {r.cupNumber}</small>}{r.cups && <small>{Object.entries(r.cups).map(([round, cup]) => `${round === "opening" ? "Round 1" : round === "semifinal" ? "Round 2" : "Championship"}: Cup ${cup}`).join(" · ")}</small>}</td>
+                              <td>{r.bottle || "Not recorded"}</td>
                               <td>{r.distillery || "—"}</td>
                               <td>
                                 {r.proof

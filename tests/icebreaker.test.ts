@@ -7,7 +7,7 @@ import {COLAS} from "../lib/colas";
 
 const host={id:"host",email:"host@example.com"};
 function prepared(count=3) {
- let e=createEvent(host.id,"Bourbon Night with warm-up",count);e.scoringVersion=2;e.workflowVersion=2;e.cupNumbering="fixed";
+ let e=createEvent(host.id,"Bourbon Night with warm-up",count);e.scoringVersion=2;e.workflowVersion=2;e.cupNumbering="round";
  e=applyCommand(e,host,{type:"icebreaker-config",enabled:true});
  for(let i=0;i<count;i++)e=applyCommand(e,host,{type:"roster-seat",slot:i,firstName:i===0?"Steve":"Taster",lastName:i===0?"Barth":String(i),email:`p${i}@example.com`,accountId:randomUUID()});
  for(const p of e.participants)e=applyCommand(e,host,{type:"bottle-entry",participantId:p.id,name:`Bourbon ${p.name}`,distillery:"Distillery",proof:100});

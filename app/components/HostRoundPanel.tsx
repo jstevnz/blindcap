@@ -69,7 +69,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
       <section className="panel pour-sheet">
         <p className="eyebrow">HOST ONLY</p><h2>Pour sheet</h2>
         {stage==="opening"&&<><WithdrawnPours removed={event.withdrawnPours}/><ReplacementPours event={event}/></>}
-        <p>Keep bottles and this sheet hidden. Pour the same bourbon into each matching numbered cup for every taster, using equal pours.</p>
+        <p>{event.cupNumbering === "round" && "Cup numbers are randomized for each round. Use this round’s sheet only; empty or replace earlier pours. "}Keep bottles and this sheet hidden. Pour the same bourbon into each matching numbered cup for every taster, using equal pours.</p>
         <ol>{guide.map(row => <li key={row.cup}><strong>Cup {row.cup}</strong> · {row.name} · {row.owner}</li>)}</ol>
         <p>Serve the numbered cups to everyone, then press START to open scoring.</p>
         <button disabled={busy||(preStart&&!event.preparationProgress?.ready)} onClick={() => send({ type: "open", groupId: group.id })}>START · {roundTitle(event, stage)}</button>
@@ -112,7 +112,7 @@ export default function HostRoundPanel({ event, stage, busy, send, confirm, onSe
         <summary>Private cup guide · {group.bottleIds.length} cups</summary>
         <p>Keep this guide and bottle labels out of sight. Serve every taster the same numbered cups with equal pours.</p>
         <ol>{group.pourGuide.map(row => <li key={row.cup}><strong>Cup {row.cup}</strong> · {row.name} · {row.owner}</li>)}</ol>
-        <p className="fine">{event.cupNumbering === "fixed" ? "Each bottle keeps its Cup # throughout the tasting." : "Use these recorded assignments for this round."}</p>
+        <p className="fine">{event.cupNumbering === "round" ? "New round, new cup assignments. Empty or replace the previous round’s cups, then follow this sheet only. Scores stay with each bourbon; tie-breaks use this round’s cup numbers." : event.cupNumbering === "fixed" ? "Each bottle keeps its Cup # throughout the tasting." : "Use these recorded assignments for this round."}</p>
       </details>}
     </section>
     {group.recap && <FlightRecap flight={group} people={event.resultPeople} participantId={event.participantId} roundLabel={roundTitle(event, group.stage)} />}

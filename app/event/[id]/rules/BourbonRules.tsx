@@ -4,7 +4,7 @@ import { tournamentPlan } from "@/lib/tournament";
 import { roundTitle } from "@/lib/rounds";
 import LegacyBourbonRules from "./LegacyBourbonRules";
 
-type Props = { seriesId?:string|null; seriesTitle?:string; logoUrl?:string|null; eventId: string; title: string; winnerAward: string; swillAward: string; scoringVersion?: number; tasterCount: number; cupNumbering?: "fixed" };
+type Props = { seriesId?:string|null; seriesTitle?:string; logoUrl?:string|null; eventId: string; title: string; winnerAward: string; swillAward: string; scoringVersion?: number; tasterCount: number; cupNumbering?: "fixed" | "round" };
 export default function BourbonRules(props: Props) {
   if (props.scoringVersion !== 2) return <LegacyBourbonRules {...props} />;
   const plan = tournamentPlan(props.tasterCount, 2);
@@ -13,7 +13,7 @@ export default function BourbonRules(props: Props) {
     <p className="eyebrow">BOURBON TASTING RULES</p><h1>Every pour gets a chance.</h1><p>{props.title}</p>
     <section className="panel">
       <h2>The field</h2>
-      <p>Each of the {props.tasterCount} tasters brings one bottle. Everyone tastes every bottle in Round 1, including their own anonymous entry. Each taster has equal influence. {props.cupNumbering === "fixed" ? "The host assigns each bottle a random Cup # once. Advancing bottles and tie-breaks keep that number throughout the tasting, and the private cup guide identifies which cups to serve each round." : "This tasting uses its recorded cup assignments for each round. The host’s private guide and round recaps identify the correct Cup #."}</p>
+      <p>Each of the {props.tasterCount} tasters brings one bottle. Everyone tastes every bottle in Round 1, including their own anonymous entry. Each taster has equal influence. {props.cupNumbering === "fixed" ? "The host assigns each bottle a random Cup # once. Advancing bottles and tie-breaks keep that number throughout the tasting, and the private cup guide identifies which cups to serve each round." : props.cupNumbering === "round" ? "Cup numbers restart at 1 and bottles are randomly reassigned each round. Scores and Round 1 profile ratings stay with the bourbon. Use only the current round’s pour sheet; tie-breaks retain that round’s cup numbers." : "This tasting uses its recorded cup assignments for each round. The host’s private guide and round recaps identify the correct Cup #."}</p>
       <EventSteps plan={plan} />
       <h2>{roundTitle({ plan }, "opening")} · Another Round or Pass</h2>
       <p>Rate aroma, flavor, smoothness and overall enjoyment from 1 to 5. Each rating contributes its number of points, up to five each and 20 in total. Choose Another Round for 80 points or Pass for zero. You may choose Another Round for every bottle, Pass for every bottle, or any combination. Decisions are votes that contribute to the score; total scores determine which bottles advance.</p>

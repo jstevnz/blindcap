@@ -21,7 +21,7 @@ export default function HostFinalStandings({ event, busy, onReveal, onResults }:
         return <li key={row.bottleId}>
           <strong className="host-final-place">#{row.place}</strong>
           <div className="host-final-bottle"><h3>{bottle && "name" in bottle ? bottle.name : "Bourbon"}</h3>
-            <small>{row.cupNumber !== undefined ? `Cup ${row.cupNumber} · ` : ""}{row.place === 1 ? event.series?.winnerAward ?? "Yorktown Tumbler" : row.place === rows.length ? event.series?.swillAward ?? "Swill Award" : ""}</small>
+            <small>{row.place === 1 ? event.series?.winnerAward ?? "Yorktown Tumbler" : row.place === rows.length ? event.series?.swillAward ?? "Swill Award" : ""}</small>
             {person && <div className="host-final-owner"><span>Brought by</span><ResultPerson name={person.name} avatarUrl={"avatarUrl" in person ? person.avatarUrl : null} /></div>}
           </div>
           <div className="host-final-score"><FinalScore result={row} modern={event.scoringVersion === 2} /></div>

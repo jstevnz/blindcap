@@ -8,7 +8,7 @@ import {eventReturn} from '../lib/portal-events';
 import TasterPreparationSteps from '../app/components/TasterPreparationSteps';
 import EventInMotion from '../app/components/EventInMotion';
 const host:Actor={id:'11111111-1111-4111-8111-111111111111',email:'host@example.com'};
-function setup(){let e=createEvent(host.id,'Yorktown Night',3);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='fixed';for(let slot=0;slot<3;slot++)e=applyCommand(e,host,{type:'roster-seat',slot,firstName:`Taster${slot}`,lastName:'Test',email:`t${slot}@example.com`,accountId:`22222222-2222-4222-8222-${String(slot).padStart(12,'0')}`});return applyCommand(e,host,{type:'invite-roster'});}
+function setup(){let e=createEvent(host.id,'Yorktown Night',3);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='round';for(let slot=0;slot<3;slot++)e=applyCommand(e,host,{type:'roster-seat',slot,firstName:`Taster${slot}`,lastName:'Test',email:`t${slot}@example.com`,accountId:`22222222-2222-4222-8222-${String(slot).padStart(12,'0')}`});return applyCommand(e,host,{type:'invite-roster'});}
 function actor(e:ReturnType<typeof setup>,slot=0):Actor{const p=e.participants[slot];return {id:p.accountId!,email:p.email,guestParticipantId:p.id};}
 function details(e:ReturnType<typeof setup>,slot=0){return applyCommand(e,actor(e,slot),{type:'bottle-entry',name:`Bottle ${slot}`,distillery:'Distillery',proof:100});}
 function summary(e:ReturnType<typeof setup>,a=actor(e)){return eventSummary(e,'2026-12-01','Host',a,{status:'active',role:'member'});}

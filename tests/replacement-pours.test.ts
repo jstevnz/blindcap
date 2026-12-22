@@ -6,7 +6,7 @@ import {createEvent,applyCommand,snapshot} from '../lib/engine';
 import {replacementPours} from '../lib/replacement-pours';
 import ReplacementPours from '../app/components/ReplacementPours';
 const host={id:'11111111-1111-4111-8111-111111111111',email:'host@example.com'};
-function prepared(){let e=createEvent(host.id,'Replacement prep',4);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='fixed';for(let slot=0;slot<4;slot++){e=applyCommand(e,host,{type:'roster-seat',slot,firstName:'Taster',lastName:String(slot),email:`t${slot}@example.com`,accountId:`22222222-2222-4222-8222-${String(slot).padStart(12,'0')}`});e=applyCommand(e,host,{type:'bottle-entry',participantId:e.participants.find(p=>p.slot===slot)!.id,name:`Original ${slot}`,distillery:'Test',proof:100});}return e;}
+function prepared(){let e=createEvent(host.id,'Replacement prep',4);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='round';for(let slot=0;slot<4;slot++){e=applyCommand(e,host,{type:'roster-seat',slot,firstName:'Taster',lastName:String(slot),email:`t${slot}@example.com`,accountId:`22222222-2222-4222-8222-${String(slot).padStart(12,'0')}`});e=applyCommand(e,host,{type:'bottle-entry',participantId:e.participants.find(p=>p.slot===slot)!.id,name:`Original ${slot}`,distillery:'Test',proof:100});}return e;}
 test('replacement gets its actual free cup as soon as its bottle is submitted, without waiting for other replacements or moving existing cups',()=>{
  let e=prepared();const before={...e.groups[0].cupNumbers},removed=e.participants.slice(0,2);
  e=applyCommand(e,host,{type:'roster-adjust',participantIds:removed.map(p=>p.id),mode:'replace',confirmed:true});

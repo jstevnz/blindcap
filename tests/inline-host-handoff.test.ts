@@ -23,7 +23,7 @@ test('setup-screen co-admin → saved three-taster roster → explicit inline bl
   const people=['Jeff Stevens','Zoe Host','Roxy Stevens','Tester McTesty'].map((name,i)=>({id:randomUUID(),email:`inline${i}@example.test`,name}));const [jeff,zoe,roxy,tester]=people;
   for(const [i,p] of people.entries()){await sql.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[p.id,p.email]);await sql.query("insert into bourbon_profiles(id,username,display_name,email,status,role,first_name,last_name,full_name) values($1,$2,$3,$4,'active',$5,$6,$7,$3)",[p.id,`inline${i}`,p.name,p.email,i===0?'owner':'member',p.name.split(' ')[0],p.name.split(' ').slice(1).join(' ')]);}
   const db=simulationClient(sql),membership=(await db.from('bourbon_profiles').select('*').eq('id',jeff.id).single()).data as any;
-  let e=createEvent(jeff.id,'Three-person test',3);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='fixed';
+  let e=createEvent(jeff.id,'Three-person test',3);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='round';
   await sql.query('insert into bourbon_events(id,owner_id,state,revision) values($1,$2,$3,$4)',[e.id,jeff.id,JSON.stringify(e),e.revision]);
   const id=e.id;async function reload(){e=(await sql.query<{state:Event}>('select state from bourbon_events where id=$1',[id])).rows[0].state;}
   async function persist(next:Event){const result=await sql.query<{saved:boolean}>('select save_bourbon_enrollment_event($1,$2,$3,$4) as saved',[id,e.revision,JSON.stringify(next),next.participants.map(p=>p.email)]);assert.equal(result.rows[0].saved,true);await reload();}

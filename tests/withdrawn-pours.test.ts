@@ -5,7 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import WithdrawnPours from '../app/components/WithdrawnPours';
 import {createEvent,applyCommand,snapshot} from '../lib/engine';
 const host={id:'11111111-1111-4111-8111-111111111111',email:'host@example.com'};
-function prepared(){let e=createEvent(host.id,'Ready pours',4);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='fixed';for(let slot=0;slot<4;slot++){e=applyCommand(e,host,{type:'roster-seat',slot,firstName:'Taster',lastName:String(slot),email:`t${slot}@example.com`,accountId:`22222222-2222-4222-8222-${String(slot).padStart(12,'0')}`});e=applyCommand(e,host,{type:'bottle-entry',participantId:e.participants[slot].id,name:`Bourbon ${slot}`,distillery:'Test',proof:100});}return e;}
+function prepared(){let e=createEvent(host.id,'Ready pours',4);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='round';for(let slot=0;slot<4;slot++){e=applyCommand(e,host,{type:'roster-seat',slot,firstName:'Taster',lastName:String(slot),email:`t${slot}@example.com`,accountId:`22222222-2222-4222-8222-${String(slot).padStart(12,'0')}`});e=applyCommand(e,host,{type:'bottle-entry',participantId:e.participants[slot].id,name:`Bourbon ${slot}`,distillery:'Test',proof:100});}return e;}
 test('host-only withdrawal details record actual prepared cups across successive changes, including an incomplete replacement roster',()=>{
  let e=prepared();const original=structuredClone(e),first=e.participants[0],second=e.participants[1];const cup=(id:string)=>{const bottle=original.bottles.find(b=>b.ownerId===id)!;return original.groups[0].cupNumbers![bottle.id];};
  assert.equal(snapshot(e,host).rosterCupNumbers?.[first.id],cup(first.id));

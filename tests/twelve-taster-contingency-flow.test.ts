@@ -21,7 +21,7 @@ test('12 accepted tasters → three withdrawals → one replacement → all roun
    await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,email]);
    await db.query("insert into bourbon_profiles(id,username,display_name,email,status,first_name,last_name) values($1,$2,$3,$4,'active',$3,'Test')",[id,`testperson${n}`,n===13?'Replacement':`Taster ${n}`,email]);
   }
-  let e=createEvent(host.id,'Isolated 12-taster contingency verification',12);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='fixed';e.icebreaker=newIcebreaker();
+  let e=createEvent(host.id,'Isolated 12-taster contingency verification',12);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='round';e.icebreaker=newIcebreaker();
   await db.query('insert into bourbon_events(id,owner_id,state,revision) values($1,$2,$3,$4)',[e.id,host.id,JSON.stringify(e),e.revision]);
   async function save(next:Event){const result=await db.query<{saved:boolean}>('select save_bourbon_enrollment_event($1,$2,$3,$4) as saved',[e.id,e.revision,JSON.stringify(next),next.participants.map(p=>p.email)]);assert.equal(result.rows[0].saved,true);e=(await db.query<{state:Event}>('select state from bourbon_events where id=$1',[e.id])).rows[0].state;}
   async function command(c:Parameters<typeof applyCommand>[2],actor=host){await save(applyCommand(e,actor,c));}
@@ -88,7 +88,7 @@ test('12 accepted tasters → three withdrawals → one replacement → all roun
   assert.equal(completedRounds,3);assert.equal(e.revealed,false);await command({type:'reveal'});
   const final=snapshot(e,host).results!;assert.equal(final.length,10);assert.deepEqual(final.map(r=>r.place),Array.from({length:10},(_,i)=>i+1));assert.ok(final.every(r=>r.score>=0&&r.score<=100));
   await verifySurvivors('After final reveal');
-  for(const group of e.groups)for(const bottleId of group.bottleIds)assert.equal(group.cupNumbers![bottleId],e.groups[0].cupNumbers![bottleId]);
+  for(const group of e.groups.filter(g=>!g.runoffKey))if(group.stage!=="opening")assert.deepEqual(Object.values(group.cupNumbers!).sort((a,b)=>a-b),Array.from({length:group.bottleIds.length},(_,i)=>i+1));
   const report={scenario:'12 tasters, 3 withdrawals (2 removed + 1 replacement seat), 1 replacement, 10 final tasters',database:'isolated PGlite using existing production SQL migrations',originalSurvivorsVerified:9,checks:['accepted invitation rows and email-sent markers unchanged','guest/access grants unchanged for survivors; removed for withdrawn tasters','participant IDs, profile IDs and bottle submissions unchanged','all surviving Cup #s unchanged through final reveal','replacement gets fresh pending invitation, accepts and submits a new bottle','replacement assigned a freed Cup # with refill instructions','Ice Breaker and three bourbon rounds complete with 10 submissions each','final places 1–10; all final scores within 0–100'],survivorCups:survivors.map(p=>{const bottle=baseline.bottles.find(b=>b.ownerId===p.id)!;return {taster:p.name,cupBefore:baselineCups[bottle.id],cupAfter:snapshot(e,host).rosterCupNumbers![p.id]};}),replacement:{name:replacement.name,bottle:'Replacement Bourbon',cup:replacementCup},liveDataChanged:false,realEmailsSent:0};
   await mkdir('work',{recursive:true});
   await writeFile('work/twelve-taster-contingency-report.json',JSON.stringify(report,null,2)+'\n');

@@ -33,7 +33,7 @@ test('12 tasters including a blind site owner see shared statuses only; assigned
    await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[p.id,p.email]);
    await db.query("insert into bourbon_profiles(id,username,display_name,email,status,role,first_name,last_name) values($1,$2,$3,$4,'active',$5,$3,'Test')",[p.id,`blindtest${i}`,p.firstName,p.email,p.id===jeff.id?'owner':'member']);
   }
-  let e=createEvent(jeff.id,'Isolated blind-admin preparation test',12);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='fixed';
+  let e=createEvent(jeff.id,'Isolated blind-admin preparation test',12);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='round';
   await db.query('insert into bourbon_events(id,owner_id,state,revision) values($1,$2,$3,$4)',[e.id,jeff.id,JSON.stringify(e),0]);
   async function reload(){e=(await db.query<{state:Event}>('select state from bourbon_events where id=$1',[e.id])).rows[0].state;}
   async function save(next:Event){const result=await db.query<{saved:boolean}>('select save_bourbon_enrollment_event($1,$2,$3,$4) as saved',[e.id,e.revision,JSON.stringify(next),next.participants.map(p=>p.email)]);assert.equal(result.rows[0].saved,true);await reload();}

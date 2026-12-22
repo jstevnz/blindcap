@@ -339,7 +339,7 @@ export async function seriesAction(
     );
     Object.assign(event,sealSeriesCreator(event,a.id,input.blindConfirmed,new Date().toISOString()));
     if(input.icebreaker === true)event.icebreaker=newIcebreaker();
-    event.workflowVersion=2;event.scoringVersion=2;event.cupNumbering="fixed";
+    event.workflowVersion=2;event.scoringVersion=2;event.cupNumbering="round";
     const { error } = await db.rpc("bourbon_create_edition", {
       p_series: s.id,
       p_year: year,

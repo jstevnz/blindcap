@@ -32,7 +32,7 @@ test('accepted invitation → saved bottle → physical drop-off updates the ren
    await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[p.accountId,p.email]);
    await db.query("insert into bourbon_profiles(id,username,display_name,email,status,first_name,last_name) values($1,$2,$3,$4,'active',$3,'Test')",[p.accountId,`flowtest${i}`,p.firstName,p.email]);
   }
-  let e=createEvent(host.id,'Isolated taster preparation test',3);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='fixed';
+  let e=createEvent(host.id,'Isolated taster preparation test',3);e.workflowVersion=2;e.scoringVersion=2;e.cupNumbering='round';
   await db.query('insert into bourbon_events(id,owner_id,state,revision) values($1,$2,$3,$4)',[e.id,host.id,JSON.stringify(e),e.revision]);
   async function reload(){e=(await db.query<{state:Event}>('select state from bourbon_events where id=$1',[e.id])).rows[0].state;}
   async function actorFor(i:number):Promise<Actor>{const p=people[i],grant=(await db.query<{participant_id:string}>('select participant_id from bourbon_guest_access where event_id=$1 and auth_user_id=$2',[e.id,p.accountId])).rows[0];return {id:p.accountId,email:p.email,...(grant?{guestParticipantId:grant.participant_id}:{})};}
