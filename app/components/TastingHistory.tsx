@@ -70,7 +70,7 @@ export default function TastingHistory() {
           <details><summary>Series stats & preferences</summary><SeriesInsights seriesName={series.title} editions={series.years.map(year=>({year:year.year,revealed:true,timings:year.timings,eventTiming:year.eventTiming,entries:year.entries}))}/></details>
           {[...series.years].sort((a,b)=>b.year-a.year).map(h=><details key={h.year} className="history-series-year">
             <summary>{h.year} · {h.host ? h.participating ? "Hosted & participated" : "Hosted" : h.participating ? "Participated" : "Series history"}</summary>
-            <p><a href={`/events?series=${h.seriesId}&year=${h.year}`}>Open {h.year} in the series →</a></p>
+            <p><a href={`/events?series=${h.seriesId}&year=${h.year}`}>Open {h.year} in the series →</a> · <a href={`/events?series=${h.seriesId}&photos=${h.year}#series-photos`}>Photos →</a></p>
             {h.own?<p><strong>Your bottle: {h.own.bottle || "Not recorded"}</strong></p>:<p className="fine">{h.host?"You hosted this event and did not taste. This is the event summary.":"You did not participate in this year. These are the series results."}</p>}
             {h.own?.award&&<p>Your award: {h.own.award==="winner"?h.winnerAward:h.swillAward}</p>}
             {h.publishedRecap&&<PublishedRecap recap={h.publishedRecap} title={`${h.title} ${h.year}`} />}

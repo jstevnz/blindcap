@@ -1,4 +1,5 @@
 "use client";
+import SeriesPhotos from "./SeriesPhotos";
 import {eventDetailsFromForm} from "@/lib/event-details";
 import {activeSeriesEditions,seriesEventReturn} from "@/lib/series-navigation";
 import SeriesStory from "./SeriesStory";
@@ -184,7 +185,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
       {notice&&<p role="status" className="notice">{notice}</p>}
       {!detail?<BlindcapLoading label="Loading series…"/>:<>
         <SeriesSummary title={detail.title} editions={detail.editions}/>
-        <nav className="series-dashboard-nav" aria-label="Series sections"><a href="#series-years">Through the years</a><a href="#series-insights">Series stats</a><a href="#series-leaderboard">Leaderboard</a>{detail.originStory?.trim()&&<a href="#series-event-history">Event history</a>}{hasAdmin&&<button className="secondary" type="button" onClick={openAdmin}>Admin & editing</button>}</nav>
+        <nav className="series-dashboard-nav" aria-label="Series sections"><a href="#series-years">Through the years</a><a href="#series-insights">Series stats</a><a href="#series-leaderboard">Leaderboard</a><a href="#series-photos">Photos</a>{detail.originStory?.trim()&&<a href="#series-event-history">Event history</a>}{hasAdmin&&<button className="secondary" type="button" onClick={openAdmin}>Admin & editing</button>}</nav>
         {activeEditions.length>0&&<div className="series-active-events">{activeEditions.map(edition=>{const resume=seriesEventReturn(edition);return <section className="series-card series-active-event" key={edition.id} aria-label={`Active event: ${edition.eventTitle}`}><p className="eyebrow">● Active event · {edition.year}</p><h2>{edition.eventTitle}</h2><p>{resume.status}. Pick up where you left off.</p><a className="button" href={resume.href}>{resume.action} →</a></section>;})}</div>}
         <div className="series-dashboard-grid"><LatestSeriesHonors seriesId={detail.id} editions={detail.editions} winnerAward={detail.winnerAward} swillAward={detail.swillAward}/>
           <section className="series-card" id="series-leaderboard">
@@ -215,6 +216,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
           </section>
         </div>
         <SeriesStory story={detail.originStory}/>
+        <SeriesPhotos seriesId={detail.id} title={detail.title} years={detail.editions.map(e=>e.year)}/>
         <div id="series-insights"><SeriesInsights editions={detail.editions} seriesName={detail.title}/></div>
           <section className="series-years" id="series-years">
             <div className="series-section-heading"><div><p className="eyebrow">YOUR COLLECTION OF NIGHTS</p><h2>Through the years</h2><p>Open a year for its bottles, final standings and shared recap.</p></div>
@@ -240,7 +242,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
               )
               .map((edition) => (
                 <article className="edition series-year-card" key={edition.id} id={`series-year-${edition.year}`}>
-                  <div className="series-year-heading"><h3>{edition.year}</h3><span className="series-year-state">{edition.revealed ? "Results recorded" : edition.phase === "setup" ? "Getting ready" : edition.phase === "complete" ? "Waiting for The Reveal" : "Tasting in progress"}</span></div>
+                  <div className="series-year-heading"><h3>{edition.year}</h3><a href={`?series=${detail.id}&photos=${edition.year}#series-photos`}>Photos →</a><span className="series-year-state">{edition.revealed ? "Results recorded" : edition.phase === "setup" ? "Getting ready" : edition.phase === "complete" ? "Waiting for The Reveal" : "Tasting in progress"}</span></div>
                   {edition.eventId&&<EventDetails details={edition.eventDetails}/>}
                   <p className="fine">{edition.source === "Historical entry" ? "Historical record" : "BlindCap tasting"}{!edition.revealed && " · Bottle identities remain hidden"}</p>
                   {edition.canOpen && edition.eventId && (

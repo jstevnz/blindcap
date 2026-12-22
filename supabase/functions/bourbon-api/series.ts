@@ -1,3 +1,4 @@
+import {seriesPhotos} from "./series-photos.ts";
 import {eventTiming} from "./event-timing.ts";
 import {sealSeriesCreator} from "./host-invitation.ts";
 import {deliverHostInvitation} from "./host-invitation-service.ts";
@@ -255,6 +256,7 @@ export async function seriesAction(
   const s = visible.find((s) => s.id === input.seriesId);
   if (!s) throw new Error("You are not invited to this event series.");
   if (input.operation === "detail") return await detail(s);
+  if (input.operation === "photos") return await seriesPhotos(db,s.id,input);
   if (!manage(s))
     throw new Error(
       "Only the series creator or site owner can manage its history and editions.",
