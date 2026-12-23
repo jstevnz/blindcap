@@ -1,5 +1,6 @@
 "use client";
 import ComparisonTable from "@/app/components/ComparisonTable";
+import HostRevealSheet from "@/app/components/HostRevealSheet";
 import EventTimer from "@/app/components/EventTimer";
 import PostEventTools from "@/app/components/PostEventTools";
 import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL} from "@/lib/active-event-return";
@@ -789,10 +790,7 @@ export default function EventPage({
           ) : (
             <>
               {!e.revealed && (
-                <section className="panel">
-                  <p className="notice">Private host preview. Tasters cannot see these results until you reveal.</p>
-                  <button disabled={busy} onClick={() => setConfirm({ type: "reveal" })}>Reveal bottles & rankings to tasters</button>
-                </section>
+                <HostRevealSheet event={e} busy={busy} onReveal={() => setConfirm({type:"reveal"})}/>
               )}
               <Awards
                 seriesId={e.series?.id}

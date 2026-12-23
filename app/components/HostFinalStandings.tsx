@@ -1,5 +1,6 @@
 "use client";
 import type { Snapshot } from "@/lib/engine";
+import HostRevealSheet from "./HostRevealSheet";
 import FinalScore from "./FinalScore";
 import ResultPerson from "./ResultPerson";
 
@@ -8,7 +9,7 @@ export default function HostFinalStandings({ event, busy, onReveal, onResults }:
 }) {
   if (!event.admin || event.phase !== "complete" || !event.results) return null;
   const rows = [...event.results].sort((a, b) => a.place - b.place || b.score - a.score);
-  return <section className="panel host-final-standings" aria-labelledby="host-final-heading">
+  return <><HostRevealSheet event={event} busy={busy} onReveal={onReveal}/><details className="panel host-final-standings" open={event.revealed?true:undefined}><summary>{event.revealed?"Full final rankings":"Full final rankings · host reference"}</summary><section aria-labelledby="host-final-heading">
     <p className="eyebrow">{event.revealed ? "FINAL RESULTS" : "PRIVATE HOST PREVIEW"}</p>
     <h2 id="host-final-heading">Final rankings · all {rows.length} bourbons</h2>
     <p>{event.revealed ? "The full field, from first place to last." : "Host only. Announce the results when ready, then choose Reveal to show tasters."}</p>
@@ -29,8 +30,7 @@ export default function HostFinalStandings({ event, busy, onReveal, onResults }:
       })}
     </ol>
     <div className="actions">
-      {!event.revealed && <button disabled={busy} onClick={onReveal}>Reveal bottles & rankings to tasters</button>}
       <button className="secondary" onClick={onResults}>View round-by-round details</button>
     </div>
-  </section>;
+  </section></details></>;
 }

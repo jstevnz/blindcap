@@ -2178,3 +2178,23 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
   .compact-comparison .final-score-details > summary span { font-size:11px; }
   .compact-comparison .final-score-explanation { position:relative; z-index:3; width:220px; min-width:0; max-width:65vw; padding:12px; background:#fff; border:1px solid #c9d8d0; box-shadow:0 4px 16px #18372c20; }
 }
+
+.host-reveal-sheet { background:#fff; color:#18372c; }
+.reveal-announcements { list-style:none; padding:0; margin:24px 0; display:grid; gap:14px; }
+.reveal-announcements > li { padding:20px; border:1px solid #dce5df; border-radius:14px; background:#f8faf8; }
+.reveal-announcements .eyebrow { margin:0 0 12px; }
+.reveal-announcements .revealed-bottle { min-width:0; max-width:100%; }
+.reveal-announcement-award.swill { border-color:#b9a88c; background:#faf5ed; }
+.reveal-announcement-award.winner { border:2px solid #bc8a32; background:#fff9e8; }
+.reveal-award-identity { display:flex; align-items:center; gap:18px; }
+.reveal-award-identity > .cabinet-icon { flex:0 0 70px; width:70px; height:88px; margin:0; }
+.reveal-award-identity > .revealed-bottle { flex:1; }
+.reveal-sheet-publish { padding-top:20px; border-top:1px solid #dce5df; }
+.host-final-standings > summary { cursor:pointer; font-weight:700; }
+@media(max-width:520px){
+ .reveal-announcements > li { padding:16px 12px; }
+ .reveal-award-identity { align-items:flex-start; gap:10px; }
+ .reveal-award-identity > .cabinet-icon { flex-basis:48px; width:48px; height:64px; }
+ .reveal-announcements .revealed-bottle.has-person { grid-template-columns:minmax(0,1fr); }
+ .reveal-sheet-publish button { width:100%; white-space:normal; }
+}
