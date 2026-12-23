@@ -321,7 +321,7 @@ Deno.serve(async (req: Request) => {
       if(input.icebreaker === true) event.icebreaker=newIcebreaker();
       event.workflowVersion=2;
       event.scoringVersion=2;
-      event.cupNumbering="round";event.roundFormat="head-to-head";
+      event.cupNumbering="round";event.roundFormat="three-round";
       const { error } = await db.from("bourbon_events").insert({
         id: event.id,
         owner_id: a.id,
@@ -342,7 +342,7 @@ Deno.serve(async (req: Request) => {
     if (error) throw new Error("The database could not be reached.");
     if (!data) return json({ error: "Event not found." }, 404);
     const event = data.state as Event;
-    if (event.phase === "setup") { event.scoringVersion = 2; event.cupNumbering = "round"; event.roundFormat="head-to-head"; }
+    if (event.phase === "setup") { event.scoringVersion = 2; event.cupNumbering = "round"; event.roundFormat="three-round"; }
     if(canArrangeRoster(event,a)&&communityProfile?.status!=="active")return json({error:"Approved membership is required."},403);
     if(input.action === "enrollment") {
       const result=await enrollmentAction(input,db,event,a,(to,subject,text,key,presentation)=>send(db,req,to,subject,text,key,presentation));

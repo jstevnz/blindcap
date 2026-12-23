@@ -39,7 +39,7 @@ const names=['Jeff Stevens','Steve Barth','Mark Fink','Brad Wagner','Nick Tarbuk
 const details={date:'2026-12-27',location:'4405 Yorktown Dr., McDonald, PA 15057',dropOffBefore:'2026-12-24',bourbonOnly:true};
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 
-test('isolated Yorktown 2026: 12 registered tasters, blind owner, assigned host, all communications, Ice Breaker, 12→6→3→2, reveal, awards, edited recap and cleanup',async()=>{
+test('isolated Yorktown 2026: 12 registered tasters, blind owner, assigned host, all communications, Ice Breaker, 12→6→3, reveal, awards, edited recap and cleanup',async()=>{
  const db=new PGlite(),originalFetch=globalThis.fetch;
  const mail:{to:string;subject:string;text:string;html?:string;key:string;status:number;attachments?:any[]}[]=[],stages:{step:string;result:string}[]=[];
  const profiles=names.map((name,i)=>({id:randomUUID(),email:`simulation${i+1}@example.test`,name})),creator:Actor=profiles[0],host={id:randomUUID(),email:'simulation-host@example.test',name:'Zoe Simulation Host'};
@@ -143,7 +143,7 @@ test('isolated Yorktown 2026: 12 registered tasters, blind owner, assigned host,
    }
    await command({type:g.stage==='final'?'finish':'advance'});
   }
-  Date.now=realNow;assert.equal(e!.startedAt,eventStart);assert.equal(e!.revealedAt,undefined);assert.deepEqual(roundCounts,[12,6,3,2]);await checkBlinds();assert.deepEqual(e!.groups[0].cupNumbers,cups);
+  Date.now=realNow;assert.equal(e!.startedAt,eventStart);assert.equal(e!.revealedAt,undefined);assert.deepEqual(roundCounts,[12,6,3]);await checkBlinds();assert.deepEqual(e!.groups[0].cupNumbers,cups);
   const hostView=snapshot(e!,host);assert.equal(hostView.results?.length,12);assert.ok(hostView.results!.every(r=>r.score>=0&&r.score<=100));assert.deepEqual(hostView.results!.map(r=>r.place),Array.from({length:12},(_,i)=>i+1));
   const hostHtml=renderToStaticMarkup(createElement(HostFinalStandings,{event:hostView,busy:false,onReveal:()=>{},onResults:()=>{}}));assert.match(hostHtml,/PRIVATE HOST PREVIEW/);assert.match(hostHtml,/all 12 bourbons/);
   assert.equal(snapshot(e!,await actorFor(profiles[0])).results,null);assert.equal(historyFor(e!,await actorFor(profiles[0])),null);clock+=60000;Date.now=()=>clock;await command({type:'reveal'});Date.now=realNow;assert.equal(e!.revealedAt,clock);const overall=eventTiming(e!)!;assert.equal(eventElapsedSeconds(overall,clock+600000),Math.floor((clock-eventStart!)/1000));
@@ -151,12 +151,12 @@ test('isolated Yorktown 2026: 12 registered tasters, blind owner, assigned host,
   for(const g of e!.groups.filter(g=>!g.runoffKey))assert.deepEqual(Object.values(g.cupNumbers!).sort((a,b)=>a-b),Array.from({length:g.bottleIds.length},(_,i)=>i+1));
   assert.equal(e!.cupNumbering,"round");assert.ok(hostView.results!.every(r=>r.cupNumber===undefined));
   for(const p of profiles){const v=snapshot(e!,await actorFor(p));assert.equal(v.results!.length,12);assert.ok(v.groups.find(g=>g.stage==='final')!.recap);const history=await action('personal-history',p);const own=history.records.find((r:any)=>r.year===2026);assert.ok(own);assert.equal(own.own.profileId,p.id);const awards=await action('achievements',p);assert.equal(awards.awards.filter((r:any)=>r.year===2026&&r.kind==='winner').length,Number(own.own.award==='winner'));assert.equal(awards.awards.filter((r:any)=>r.year===2026&&r.kind==='swill').length,Number(own.own.award==='swill'));}
-  for(const p of profiles){const journal=historyFor(e!,await actorFor(p))!;assert.equal(journal.ballots.length,4);const personal=tasteProfile([journal]);assert.equal(personal.tastings,1);assert.equal(personal.rounds,4);assert.equal(personal.bottles.length,12);assert.equal(personal.bottles.reduce((sum,b)=>sum+b.observations,0),23);assert.ok(personal.proof!>=90&&personal.proof!<=112);}
+  for(const p of profiles){const journal=historyFor(e!,await actorFor(p))!;assert.equal(journal.ballots.length,3);const personal=tasteProfile([journal]);assert.equal(personal.tastings,1);assert.equal(personal.rounds,3);assert.equal(personal.bottles.length,12);assert.equal(personal.bottles.reduce((sum,b)=>sum+b.observations,0),21);assert.ok(personal.proof!>=90&&personal.proof!<=112);}
   const hostJournal=historyFor(e!,host)!;assert.equal(hostJournal.participating,false);assert.equal(tasteProfile([hostJournal]).tastings,0);
   const steveAwards=await action('achievements',profiles[1]);assert.equal(steveAwards.awards.filter((a:any)=>a.kind==='pepsi-miss'&&a.year===2026).length,1);
   const standingsHtml=renderToStaticMarkup(createElement(HistoryStandings,{entries:year.entries,seriesId,winnerAward:'The Yorktown Tumbler',swillAward:'The Swill Award'}));assert.match(standingsHtml,/SIMULATION Bourbon/);
-  const timings=recordedRoundTimings(e!);assert.equal(timings.length,5);assert.ok(timings.every(t=>t.timing.timedCount===12&&t.timing.averageSeconds!>0));
-  stages.push({step:'Bourbon rounds and final reveal',result:'12 → 6 → 3 → 2 pours, all 12 tasters each round; duplicate ranks rejected; edits replace ballots while open and are rejected after close; final comparisons hidden until Reveal; qualification-tie branch resolved by a blind runoff; round-local cup permutations preserved; 1–12 standings and trophy cases verified; each taste profile uses all four rounds.'});
+  const timings=recordedRoundTimings(e!);assert.equal(timings.length,4);assert.ok(timings.every(t=>t.timing.timedCount===12&&t.timing.averageSeconds!>0));
+  stages.push({step:'Bourbon rounds and final reveal',result:'12 → 6 → 3 pours, all 12 tasters each round; duplicate ranks rejected; edits replace ballots while open and are rejected after close; final comparisons hidden until Reveal; qualification-tie branch resolved by a blind runoff; round-local cup permutations preserved; 1–12 standings and trophy cases verified; each taste profile uses all three rounds.'});
   const organizerProfile={status:'active',role:'owner'};
   const adminAccess=postEventAccess(e!,await actorFor(profiles[0]),organizerProfile,{id:edition.id,year:2026},{owner_id:creator.id});assert.ok(adminAccess);assert.equal(snapshot(e!,await actorFor(profiles[0])).admin,true);assert.equal(historyFor(e!,await actorFor(profiles[0]))?.host,false);
   assert.deepEqual(await eventPostEventAccess(client,e!,await actorFor(profiles[0]),organizerProfile),adminAccess);

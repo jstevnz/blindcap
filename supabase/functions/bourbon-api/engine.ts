@@ -65,7 +65,7 @@ export type Event = {
   hostInvitations?: {recipientId:string;invitedBy:string;createdAt:string;acceptedAt?:string}[];
   icebreaker?: IcebreakerState;
   cupNumbering?: "fixed" | "round";
-  roundFormat?: "head-to-head";
+  roundFormat?: "head-to-head" | "three-round";
   scoringVersion?: 2;
   workflowVersion?: 2;
   rosterInvited?: boolean;
@@ -161,7 +161,7 @@ export function shuffle<T>(input: T[]): T[] {
   }
   return a;
 }
-function group(stage: Stage, index: number, ids: string[], scoringVersion?: 2, fixedCups?: Record<string, number>, roundFormat?:"head-to-head"): Group {
+function group(stage: Stage, index: number, ids: string[], scoringVersion?: 2, fixedCups?: Record<string, number>, roundFormat?:"head-to-head"|"three-round"): Group {
   const order=shuffle(ids);
   return {
     scoringVersion,
@@ -896,7 +896,7 @@ export function snapshot(e: Event, a: Actor) {
       id: g.id,
       scoringVersion:g.scoringVersion,
       decisionRound:isDecisionRound(g),
-      threeBottleRanking:e.roundFormat==="head-to-head"&&!g.runoffKey&&g.stage!=="opening"&&g.stage!=="final"&&g.bottleIds.length===3,
+      threeBottleRanking:!!e.roundFormat&&!g.runoffKey&&g.stage!=="opening"&&g.stage!=="final"&&g.bottleIds.length===3,
       timing:roundTiming(g,e.participants.length),
       name: g.name,
       stage: g.stage,

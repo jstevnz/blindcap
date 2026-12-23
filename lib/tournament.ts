@@ -2,8 +2,8 @@ export type Stage = "opening" | "semifinal" | "contender" | "final";
 export function validCount(n: number) {
   return Number.isInteger(n) && n >= 2 && n <= 16;
 }
-export type TournamentPlan={opening:number[];semifinal:number[];contender?:number[];roundFormat?:"head-to-head";final:number;openingQualifiers:number;weights:{opening:number;semifinal:number;final:number}};
-export function tournamentPlan(n: number, scoringVersion?: number, roundFormat?:"head-to-head"):TournamentPlan {
+export type TournamentPlan={opening:number[];semifinal:number[];contender?:number[];roundFormat?:"head-to-head"|"three-round";final:number;openingQualifiers:number;weights:{opening:number;semifinal:number;final:number}};
+export function tournamentPlan(n: number, scoringVersion?: number, roundFormat?:"head-to-head"|"three-round"):TournamentPlan {
   if (!validCount(n))
     throw new Error("Choose a whole number of tasters from 2 to 16.");
   if(scoringVersion===2&&roundFormat==="head-to-head"){
@@ -14,6 +14,7 @@ export function tournamentPlan(n: number, scoringVersion?: number, roundFormat?:
     const qualifiers = Math.max(2, Math.ceil(n / 2));
     const semifinal = n > 4 ? [qualifiers] : [];
     return {
+      ...(roundFormat?{roundFormat}:{}),
       opening: [n],
       semifinal,
       final: semifinal.length ? Math.max(2, Math.ceil(qualifiers / 2)) : 2,
