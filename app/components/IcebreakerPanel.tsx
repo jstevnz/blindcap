@@ -1,4 +1,5 @@
 "use client";
+import AwardIcon from "./AwardIcon";
 import PreparationProgress from "./PreparationProgress";
 import RoundTimer from "./RoundTimer";
 import {useEffect,useRef,useState} from "react";
@@ -20,7 +21,15 @@ export default function IcebreakerPanel({event,busy,send,refresh,onContinue,prev
  const person=(id:string)=>event.resultPeople[id] ?? {name:event.participants.find(p=>p.id===id)?.name ?? "Taster"};
  const steve=event.participants.find(p=>(event.resultPeople[p.id]?.fullName ?? person(p.id).name).trim().replace(/\s+/g," ").toLowerCase()==="steve barth");
  const steveResult=ice.results?.find(row=>row.participantId===steve?.id);
+ const pepsiPick=steveResult?.picks.find(pick=>pick.actual==="Pepsi");
  return <div className="icebreaker-panel">
+ {revealed && steve && pepsiPick && <aside className={`pepsi-miss-announcement${pepsiPick.correct?" pepsi-check-success":""}`} role="status" aria-live="polite" aria-atomic="true" aria-labelledby="pepsi-check-heading">
+   {pepsiPick.correct?<span className="pepsi-check-mark" role="img" aria-label="Pepsi identified correctly">✓</span>:<AwardIcon kind="pepsi-miss"/>}
+   <div><p className="eyebrow">{pepsiPick.correct?"THE PEPSI CHECK":"THE “PEPSI MISS” AWARD"}</p><h2 id="pepsi-check-heading">{pepsiPick.correct?"Congrats, Steve—you can keep your job!":"Steve Barth missed Pepsi!"}</h2>
+   {pepsiPick.correct?<p>Pepsi identified correctly. Crisis averted.</p>:<><p>He works for Pepsi. Tonight, Pepsi worked undercover.</p>
+   <p>Steve called the Pepsi cup <strong>{pepsiPick.selected}</strong>. A new addition to the trophy case—and a story for next year.</p></>}
+   <ResultPerson {...person(steve.id)}/></div>
+ </aside>}
   {ice.status==="waiting"&&<PreparationProgress progress={event.preparationProgress}/>}
  {admin && ice.status==="waiting" && <div className="host-start-action"><p>Serve the three cups, then open the challenge for everyone.</p><button type="button" disabled={busy||event.phase==="setup"||(event.workflowVersion===2&&!event.preparationProgress?.ready)} onClick={()=>send({type:"icebreaker-start"})}>START Ice Breaker</button></div>}
  <section className="panel"><p className="eyebrow">ICE BREAKER</p><h2>{ice.status === "waiting" && !admin ? "A surprise before Round 1" : "Ice Breaker"}</h2>
