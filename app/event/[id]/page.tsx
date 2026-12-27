@@ -1,6 +1,7 @@
 "use client";
 import ComparisonTable from "@/app/components/ComparisonTable";
 import HostRevealSheet from "@/app/components/HostRevealSheet";
+import TasterPace from "@/app/components/TasterPace";
 import EventTimer from "@/app/components/EventTimer";
 import PostEventTools from "@/app/components/PostEventTools";
 import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL} from "@/lib/active-event-return";
@@ -802,6 +803,7 @@ export default function EventPage({
                 winnerAward={e.series?.winnerAward}
                 swillAward={e.series?.swillAward}
               />
+              {e.revealed&&<TasterPace rows={e.tasterPace} people={e.resultPeople}/>}
               <section className="panel">
                 <h2>The bottles</h2>
                 <ul className="bottle-reveal-list">

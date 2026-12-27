@@ -1,8 +1,9 @@
+import {paceRecap,type TasterPace} from "./taster-pace.ts";
 import {seriesAwardArtwork} from "./award-art";
 import {seriesInsights,distilleryLabel,type InsightEdition,type InsightEntry} from './series-insights';
 import {emailBody,escapeEmail,type EmailBranding,type EmailPresentation} from './email-presentation';
 export type RecapEntry=InsightEntry&{email?:string|null};
-export type RecapModel={seriesId:string;title:string;year:number;winnerAward:string;swillAward:string;hostName:string;entries:RecapEntry[];prior:InsightEdition[];anomalies:string[]};
+export type RecapModel={tasterPace?:TasterPace[];seriesId:string;title:string;year:number;winnerAward:string;swillAward:string;hostName:string;entries:RecapEntry[];prior:InsightEdition[];anomalies:string[]};
 export function recapRecipients(entries:RecapEntry[]){
  const seen=new Set<string>();const recipients:{name:string;email:string}[]=[],missing:string[]=[];
  for(const row of entries){const email=(row.email??'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){missing.push(row.name);continue;}if(!seen.has(email)){recipients.push({name:row.name,email});seen.add(email);}}
@@ -27,6 +28,7 @@ export function recapDraft(model:RecapModel){
  for(const row of rows){const key=row.bottle.trim().toLowerCase().replace(/’/g,"'")+'|'+(row.distillery?distilleryLabel(row.distillery):'');const matches=duplicates.get(key)??[];matches.push(row);duplicates.set(key,matches);}
  for(const matches of [...duplicates.values()].filter(x=>x.length>1).slice(0,2))message.push(`${matches.length} entries of ${matches[0].bottle} reached the table.${matches.every(r=>Number(r.place)>0)?` Their final places: ${matches.map(r=>r.place).join(', ')}.`:''} Same label, separate entries, plenty to discuss.`);
  if(winner?.distillery){const producer=distilleryLabel(winner.distillery),earlier=past.distilleries.find(d=>d.name===producer),thisYear=current.distilleries.find(d=>d.name===producer);if(earlier&&earlier.ranked>=3&&earlier.finish!==null&&thisYear?.finish!==null&&thisYear?.finish!==undefined)message.push(`${producer} entries finished ahead of ${thisYear.finish.toFixed(1)}% of this year’s field on average, compared with ${earlier.finish.toFixed(1)}% in earlier editions. These averages adjust for each year’s number of bottles.`);}
+ const pace=paceRecap(model.tasterPace??[]);if(pace)message.push(pace);
  if(model.anomalies.length)message.push(`TABLE TALK\n${model.anomalies.map(line=>'- '+line).join('\n')}`);
  message.push('Thanks to everyone who brought a bottle, cast their picks, and made the night. Revisit the full standings and series history below. Until next time: shop wisely, keep it hidden, and trust absolutely nobody’s confident prediction.');
  return {subject:`${model.title} ${model.year} — Results & Recap`,message:message.join('\n\n')};

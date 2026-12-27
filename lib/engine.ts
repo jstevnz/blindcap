@@ -1,3 +1,4 @@
+import {tasterPace} from "./taster-pace.ts";
 import {eventTiming} from "./event-timing.ts";
 import {bottleEligible,eventDetails} from "./event-details.ts";
 import {tastingHasStarted,type PreparationProgress} from "./preparation-progress.ts";
@@ -855,6 +856,7 @@ export function snapshot(e: Event, a: Actor) {
   return {
     id: e.id,
     eventTiming:eventTiming(e),
+    tasterPace:tasterPace(e),
     postEvent:null as import("./post-event-access.ts").PostEventAccess|null,
     icebreaker: icebreakerView(e,admin,p?.id),
     workflowVersion:e.workflowVersion,

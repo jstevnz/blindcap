@@ -12,6 +12,7 @@ type History = Omit<TasteHistory, "results"> & {
   id: string;
   title: string;
   eventTiming?:import("@/lib/event-timing").EventTiming|null;
+  tasterPace?:import("@/lib/taster-pace").TasterPace[];
   timings?:import("@/lib/round-timing").RecordedRoundTiming[];
   host: boolean;
   participating: boolean;
@@ -107,7 +108,7 @@ export default function TastingHistory() {
                 { label: "Swill Award", row: h.results.find(r => r.place === h.results.length) },
               ].map(({ label, row }) => row && <p key={label}><strong>{label}: {row.ownerName}</strong><br />{row.bottleName}</p>)}
             </div>
-            <SeriesRoundTimings editions={[{year:0,revealed:true,timings:h.timings,eventTiming:h.eventTiming}]} hideYear/>
+            <SeriesRoundTimings editions={[{year:0,revealed:true,timings:h.timings,tasterPace:h.tasterPace,eventTiming:h.eventTiming}]} hideYear/>
             <h3>Final participant & bottle rankings</h3>
             <HistoryStandings entries={h.results.map(r=>({id:r.bottleId,name:r.ownerName,bottle:r.bottleName,proof:r.proof,place:r.place,score:r.score,mine:h.bottle?.result?.bottleId===r.bottleId,award:r.place===1?"winner":r.place===h.results.length?"swill":undefined}))}/>
             <p className="fine">Individual preferences and the group’s rankings are preserved with this event’s full results.</p>

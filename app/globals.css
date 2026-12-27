@@ -2210,3 +2210,9 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .pepsi-check-success { background:#edf8ef; border-color:#3b7955; }
 .pepsi-check-mark { display:grid; place-items:center; flex:0 0 88px; width:88px; height:88px; border-radius:50%; background:#236344; color:#fff; font-size:48px; font-weight:700; }
 @media(max-width:520px){ .pepsi-check-mark { flex-basis:auto; width:70px; height:70px; font-size:38px; } }
+
+.pace-highlights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:18px 0; }
+.pace-highlights > div { display:flex; flex-direction:column; gap:8px; padding:18px; border:1px solid #d3dfd7; border-radius:12px; background:#f4faf6; }
+.pace-highlights strong { overflow-wrap:anywhere; font-size:1.15rem; }
+.taster-pace td,.taster-pace th { white-space:normal; min-width:100px; }
+@media(max-width:520px){.pace-highlights {grid-template-columns:minmax(0,1fr);} .taster-pace td,.taster-pace th {padding:12px 8px;}}

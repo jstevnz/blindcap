@@ -1,3 +1,4 @@
+import {tasterPace} from "./taster-pace.ts";
 import {seriesYearAccess} from "./series-year-access.ts";
 import {nightStoryForRecap} from "./night-notes.ts";
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -31,7 +32,7 @@ async function context(db:SupabaseClient,a:Actor,editionId:string){
  const prior=(editions.data??[]).map(e=>{const ev=e.event_id?oldEvents.data?.find(x=>x.id===e.event_id)?.state as Event|undefined:undefined;const rows=e.event_id?(ev?revealedEntries(ev):null):historical(e.historical_entries??[]);return {year:e.year,revealed:!!rows,entries:rows};});
  const anomalies:string[]=[];
  if(state)for(const g of state.groups.filter(g=>g.stage==='final'&&g.status==='closed'&&!g.runoffKey))for(const id of g.bottleIds){const first=g.ballots.filter(b=>b.entries.find(e=>e.bottleId===id)?.rank===1).length,last=g.ballots.filter(b=>b.entries.find(e=>e.bottleId===id)?.rank===g.bottleIds.length).length;if(first&&last){const bottle=state.bottles.find(b=>b.id===id);anomalies.push(`${bottle?.name??'A finalist'} split the table in the championship: ${first} ranked it first and ${last} ranked it last. Same pour, very different opinions.`);}}
- const model:RecapModel={seriesId:series.data.id,title:series.data.title,year:edition.data.year,winnerAward:series.data.winner_award,swillAward:series.data.swill_award,hostName:hostIds.flatMap(id=>{const p=profiles.data?.find(p=>p.id===id);return p?[profileName(p)]:[];}).join(' and '),entries:entries.map(r=>{const p=profiles.data?.find(p=>p.id===r.profileId);return {...r,name:p?profileName(p):r.name,email:r.profileId?(p?.email??null):null};}),prior,anomalies};
+ const model:RecapModel={tasterPace:state?tasterPace(state).map(row=>({...row,name:profileName(profiles.data?.find(p=>p.id===row.profileId)??{full_name:row.name})})):[],seriesId:series.data.id,title:series.data.title,year:edition.data.year,winnerAward:series.data.winner_award,swillAward:series.data.swill_award,hostName:hostIds.flatMap(id=>{const p=profiles.data?.find(p=>p.id===id);return p?[profileName(p)]:[];}).join(' and '),entries:entries.map(r=>{const p=profiles.data?.find(p=>p.id===r.profileId);return {...r,name:p?profileName(p):r.name,email:r.profileId?(p?.email??null):null};}),prior,anomalies};
  // Associate guests by stable person id; never match duplicate bottle names.
  if(state)for(const row of model.entries)if(!row.profileId){const seat=state.participants.find(p=>row.personId===`guest:${state.id}:${p.id}`);row.email=seat?.invitationEmail??seat?.email??null;}
  const recipients=recapRecipients(model.entries);

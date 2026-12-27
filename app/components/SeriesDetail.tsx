@@ -33,6 +33,7 @@ type Entry = {
 type Edition = {
   eventTiming?:import("@/lib/event-timing").EventTiming|null;
   eventDetails?:import("@/lib/event-details").EventDetails;
+  tasterPace?:import("@/lib/taster-pace").TasterPace[];
   timings?:import("@/lib/round-timing").RecordedRoundTiming[];
   id: string;
   year: number;

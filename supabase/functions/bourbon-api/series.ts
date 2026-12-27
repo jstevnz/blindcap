@@ -1,3 +1,4 @@
+import {tasterPace} from "./taster-pace.ts";
 import {seriesPhotos} from "./series-photos.ts";
 import {eventTiming} from "./event-timing.ts";
 import {sealSeriesCreator} from "./host-invitation.ts";
@@ -166,6 +167,7 @@ export async function seriesAction(
         phase: ev?.phase ?? "complete",
         revealed: ev ? ev.revealed : true,
         timings:ev?.revealed ? recordedRoundTimings(ev) : [],
+        tasterPace:ev?tasterPace(ev):[],
         eventTiming:ev?.revealed?eventTiming(ev):null,
         entries:entries?.map(entry=>({...entry,name:canonical.get(entry.profileId ?? "") ?? entry.name,...(ev && entry.profileId && missedPepsi(ev,entry.profileId,canonical.get(entry.profileId) ?? entry.name)?{pepsiMiss:true}:{})})) ?? null,
       };
@@ -186,7 +188,7 @@ export async function seriesAction(
       const involved=d.editions.some(edition=>edition.host || edition.participating);
       for(const edition of d.editions){
         const own=edition.entries?.find(r=>r.profileId===a.id);
-        if(involved && edition.revealed && edition.entries)seriesHistory.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own:own??null,participating:!!own,host:edition.host,canOpen:edition.canOpen,timings:edition.timings,eventTiming:edition.eventTiming,publishedRecap:edition.publishedRecap,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
+        if(involved && edition.revealed && edition.entries)seriesHistory.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own:own??null,participating:!!own,host:edition.host,canOpen:edition.canOpen,timings:edition.timings,tasterPace:edition.tasterPace,eventTiming:edition.eventTiming,publishedRecap:edition.publishedRecap,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
         if(own)records.push({seriesId:series.id,title:series.title,logoUrl:d.logoUrl,year:edition.year,eventId:edition.eventId,own,entries:edition.entries,winnerAward:series.winner_award,swillAward:series.swill_award});
       }
     }

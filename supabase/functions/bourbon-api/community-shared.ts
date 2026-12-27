@@ -1,3 +1,4 @@
+import {tasterPace} from "./taster-pace.ts";
 import {eventTiming} from "./event-timing.ts";
 import {recordedRoundTimings} from "./round-timing.ts";
 import {profileName,eventNames} from "./names.ts";
@@ -96,6 +97,7 @@ export function historyFor(e: Event, a: Actor) {
     title: e.title,
     host: s.admin && !e.blindParticipantIds?.includes(a.id),
     timings:recordedRoundTimings(e),
+    tasterPace:tasterPace(e),
     eventTiming:eventTiming(e),
     participating: Boolean(s.participantId),
     participants: e.participants.map(p=>({id:p.id,name:names[p.id]})),
