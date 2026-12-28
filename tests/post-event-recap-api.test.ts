@@ -92,6 +92,7 @@ test('recap thanks the assigned pouring host without crediting the organizer aft
  const preview=await postEventRecap({operation:'preview',editionId:'edition'},db,actor,req);
  assert.equal(preview.hostName,'Kim Host');assert.ok(preview.recipients.some((r:any)=>r.email==='kim@example.test'));
  const campaign=tables.bourbon_recap_campaigns[0];campaign.subject='Personal subject';campaign.message='My carefully edited 2026 night story';campaign.recipients=campaign.recipients.filter((r:any)=>r.email!=='kim@example.test');const source=JSON.parse(campaign.source);source.recipients.recipients=campaign.recipients;campaign.source=JSON.stringify(source);
+ const reorder=(v:any):any=>Array.isArray(v)?v.map(reorder):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).reverse().map(([k,x])=>[k,reorder(x)])):v;campaign.model=reorder(campaign.model);
  const refreshed=await postEventRecap({operation:'preview',editionId:'edition'},db,actor,req);assert.equal(refreshed.subject,'Personal subject');assert.equal(refreshed.message,'My carefully edited 2026 night story');assert.ok(refreshed.recipients.some((r:any)=>r.email==='kim@example.test'));
 assert.match(preview.message,/A huge thank you to Kim Host for pouring/);assert.doesNotMatch(preview.message,/thank you to Owner|thank-you/);
  assert.equal(preview.subject,'Annual Night 2025 — Results & Recap');

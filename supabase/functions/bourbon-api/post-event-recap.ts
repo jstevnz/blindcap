@@ -43,6 +43,7 @@ async function branding(db:SupabaseClient,ctx:Awaited<ReturnType<typeof context>
  const base={title:`${ctx.model.title} ${ctx.model.year}`};if(!ctx.series.logo_path)return base;
  try{const {data,error}=await db.storage.from(logoBucket).download(ctx.series.logo_path);if(error||!data||data.size>1048576)return base;const bytes=new Uint8Array(await data.arrayBuffer());if(![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))return base;return {...base,logo:{filename:'event-logo.png',content:Buffer.from(bytes).toString('base64'),content_type:'image/png',content_id:'recap-event-logo'}};}catch{return base;}
 }
+const stableModel=(value:unknown)=>JSON.stringify(value,(_key,entry)=>entry&&typeof entry==='object'&&!Array.isArray(entry)?Object.fromEntries(Object.entries(entry).sort(([a],[b])=>a.localeCompare(b))):entry);
 function edited(value:unknown,fallback:string,max:number){if(value===undefined)return fallback;if(typeof value!=='string'||!value.trim()||value.length>max)throw new Error(`Enter 1–${max} characters.`);return value.trim();}
 export async function postEventRecap(input:Record<string,any>,db:SupabaseClient,a:Actor,req:Request){
  if(!['preview','send'].includes(input.operation)||typeof input.editionId!=='string')throw new Error('Choose a series year and recap action.');
@@ -53,7 +54,7 @@ export async function postEventRecap(input:Record<string,any>,db:SupabaseClient,
   if(!campaign){const draft=recapDraft(ctx.model);const created=await db.from('bourbon_recap_campaigns').insert({id:randomUUID(),edition_id:input.editionId,created_by:a.id,subject:draft.subject,message:draft.message,model:ctx.model,source:ctx.source,recipients:ctx.recipients.recipients,missing:ctx.recipients.missing}).select('*').single();fail(created.error);campaign=created.data;}
   else if(campaign.status==='draft'&&(input.subject!==undefined||campaign.source!==ctx.source)){
    if(input.subject!==undefined&&input.revision!==campaign.revision)throw new Error('This draft changed. Reopen the preview before editing.');
-   const sameModel=JSON.stringify(campaign.model)===JSON.stringify(ctx.model);
+   const sameModel=stableModel(campaign.model)===stableModel(ctx.model);
    const draft=recapDraft(ctx.model);const updated=await db.from('bourbon_recap_campaigns').update({subject:edited(input.subject,sameModel?campaign.subject:draft.subject,200),message:edited(input.message,sameModel?campaign.message:draft.message,16000),model:ctx.model,source:ctx.source,recipients:ctx.recipients.recipients,missing:ctx.recipients.missing,revision:campaign.revision+1}).eq('id',campaign.id).eq('status','draft').eq('revision',campaign.revision).select('*').maybeSingle();fail(updated.error);if(!updated.data)throw new Error('The recap changed. Reopen its preview.');campaign=updated.data;
   }
  }else{
