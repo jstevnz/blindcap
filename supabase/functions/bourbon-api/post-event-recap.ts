@@ -35,7 +35,7 @@ async function context(db:SupabaseClient,a:Actor,editionId:string){
  const model:RecapModel={tasterPace:state?tasterPace(state).map(row=>({...row,name:profileName(profiles.data?.find(p=>p.id===row.profileId)??{full_name:row.name})})):[],seriesId:series.data.id,title:series.data.title,year:edition.data.year,winnerAward:series.data.winner_award,swillAward:series.data.swill_award,hostName:hostIds.flatMap(id=>{const p=profiles.data?.find(p=>p.id===id);return p?[profileName(p)]:[];}).join(' and '),entries:entries.map(r=>{const p=profiles.data?.find(p=>p.id===r.profileId);return {...r,name:p?profileName(p):r.name,email:r.profileId?(p?.email??null):null};}),prior,anomalies};
  // Associate guests by stable person id; never match duplicate bottle names.
  if(state)for(const row of model.entries)if(!row.profileId){const seat=state.participants.find(p=>row.personId===`guest:${state.id}:${p.id}`);row.email=seat?.invitationEmail??seat?.email??null;}
- const recipients=recapRecipients(model.entries);
+ const recipients=recapRecipients([...model.entries,...hostIds.map(id=>{const p=profiles.data?.find(p=>p.id===id);return {name:p?profileName(p):'Assigned host',email:p?.email??null,bottle:''};})]);
  return {model,recipients,series:series.data,event:state,source:JSON.stringify({model,recipients,revision:edition.data.revision,eventRevision:state?.revision})};
 }
 async function branding(db:SupabaseClient,ctx:Awaited<ReturnType<typeof context>>):Promise<EmailBranding>{
@@ -53,7 +53,8 @@ export async function postEventRecap(input:Record<string,any>,db:SupabaseClient,
   if(!campaign){const draft=recapDraft(ctx.model);const created=await db.from('bourbon_recap_campaigns').insert({id:randomUUID(),edition_id:input.editionId,created_by:a.id,subject:draft.subject,message:draft.message,model:ctx.model,source:ctx.source,recipients:ctx.recipients.recipients,missing:ctx.recipients.missing}).select('*').single();fail(created.error);campaign=created.data;}
   else if(campaign.status==='draft'&&(input.subject!==undefined||campaign.source!==ctx.source)){
    if(input.subject!==undefined&&input.revision!==campaign.revision)throw new Error('This draft changed. Reopen the preview before editing.');
-   const draft=recapDraft(ctx.model);const updated=await db.from('bourbon_recap_campaigns').update({subject:edited(input.subject,campaign.source===ctx.source?campaign.subject:draft.subject,200),message:edited(input.message,campaign.source===ctx.source?campaign.message:draft.message,16000),model:ctx.model,source:ctx.source,recipients:ctx.recipients.recipients,missing:ctx.recipients.missing,revision:campaign.revision+1}).eq('id',campaign.id).eq('status','draft').eq('revision',campaign.revision).select('*').maybeSingle();fail(updated.error);if(!updated.data)throw new Error('The recap changed. Reopen its preview.');campaign=updated.data;
+   const sameModel=JSON.stringify(campaign.model)===JSON.stringify(ctx.model);
+   const draft=recapDraft(ctx.model);const updated=await db.from('bourbon_recap_campaigns').update({subject:edited(input.subject,sameModel?campaign.subject:draft.subject,200),message:edited(input.message,sameModel?campaign.message:draft.message,16000),model:ctx.model,source:ctx.source,recipients:ctx.recipients.recipients,missing:ctx.recipients.missing,revision:campaign.revision+1}).eq('id',campaign.id).eq('status','draft').eq('revision',campaign.revision).select('*').maybeSingle();fail(updated.error);if(!updated.data)throw new Error('The recap changed. Reopen its preview.');campaign=updated.data;
   }
  }else{
   if(!campaign||input.confirmed!==true||input.revision!==campaign.revision)throw new Error('Preview the saved recap and confirm sending first.');
