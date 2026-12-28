@@ -1,12 +1,12 @@
 import {parse} from 'exifr';
 import {photoDate,resizedPhoto} from './photo-metadata';
+import {decodePhoto} from './photo-decode';
 export type PreparedPhoto={full:Blob;thumbnail:Blob;capturedAt:string|null;preview:string;originalBytes:number};
 export async function photoCaptureTime(file:File){
  try{const tags=await parse(file,{pick:['DateTimeOriginal','CreateDate','DateTime'],reviveValues:false});for(const key of ['DateTimeOriginal','CreateDate','DateTime'])if(tags?.[key]){try{return photoDate(tags[key]);}catch{}}}catch{}return null;
 }
 export async function preparePhoto(file:File):Promise<PreparedPhoto>{
- const capturedAt=await photoCaptureTime(file);let image:ImageBitmap;
- try{image=await createImageBitmap(file,{imageOrientation:'from-image'});}catch{throw new Error('Your browser could not read this photo. Try a JPEG, PNG or WebP version, especially for HEIC/HEIF images.');}
+ const capturedAt=await photoCaptureTime(file),image=await decodePhoto(file);
  try{
   async function converted(longest:number,quality:number,maxBytes:number){
    const size=resizedPhoto(image.width,image.height,longest),canvas=document.createElement('canvas');canvas.width=size.width;canvas.height=size.height;

@@ -1,0 +1,8 @@
+Blindcap HEIC photo decoding uses the unmodified heic-to 1.6.7 package by Hopper Gee, licensed under LGPL-3.0.
+License: /licenses/heic-to-LICENSE.txt
+Corresponding source, bundled decoder, and build instructions:
+https://github.com/hoppergee/heic-to
+https://registry.npmjs.org/heic-to/-/heic-to-1.6.7.tgz
+Underlying libheif source: https://github.com/strukturag/libheif
+Underlying libde265 source: https://github.com/strukturag/libde265
+The module is loaded separately on demand and can be replaced by editing lib/photo-decode.ts and rebuilding the application.

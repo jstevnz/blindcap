@@ -30,6 +30,7 @@ const config: NextConfig = {
               [
                 "default-src 'self'",
                 "script-src 'self' 'unsafe-inline'",
+                "worker-src 'self' blob:",
                 "style-src 'self' 'unsafe-inline'",
                 `img-src ${imageSources.join(" ")}`,
                 "connect-src 'self' https://*.supabase.co wss://*.supabase.co",

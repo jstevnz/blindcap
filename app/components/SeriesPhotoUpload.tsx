@@ -18,9 +18,9 @@ export default function SeriesPhotoUpload({seriesId,years,onUploaded}:{seriesId:
   }catch(e){patch(item.id,{status:'error',error:(e as Error).message});}
 
  }}finally{setBusy(false);if(saved)onUploaded();}}
- return <details className="photo-upload"><summary>Add photos</summary><p>Choose photos from your phone or computer. We resize them before uploading. Check the event year and camera date so the gallery tells the night in order.</p>
+ return <details className="photo-upload"><summary>Add photos</summary><p>Choose photos from your phone or computer, including iPhone HEIC photos. We convert and resize them before uploading. Check the event year and camera date so the gallery tells the night in order.</p>
  {!choices.length?<p>Create a year in this series before adding photos.</p>:<label>Choose photos<input type="file" accept="image/*,.heic,.heif" multiple disabled={busy||preparing} onChange={e=>{void choose(Array.from(e.target.files??[]));e.target.value='';}}/></label>}
- {preparing&&<p role="status">Preparing your photos… Large images are resized on your device.</p>}{error&&<p className="error" role="alert">{error}</p>}
+ {preparing&&<p role="status">Preparing your photos… HEIC conversion and resizing happen on your device. Large photos may take a little longer.</p>}{error&&<p className="error" role="alert">{error}</p>}
  <div className="photo-upload-queue">{items.map(item=><article key={item.id} className="photo-upload-item"><img src={item.photo.preview} alt={`Preview of ${item.name}`}/><div><strong>{item.name}</strong><p className="fine">{Math.round(item.photo.originalBytes/1024)} KB → {Math.round((item.photo.full.size+item.photo.thumbnail.size)/1024)} KB including thumbnail</p>
  <label>Event year<select value={item.year} disabled={busy||item.status==='saved'} onChange={e=>patch(item.id,{year:e.target.value})}>{choices.map(year=><option key={year} value={year}>{year}</option>)}</select></label>
  <label>Photo date &amp; time<input type="datetime-local" step="1" min="1900-01-01T00:00:00" max="2200-12-31T23:59:59" value={item.capturedAt} disabled={busy||item.status==='saved'} onChange={e=>patch(item.id,{capturedAt:e.target.value,source:e.target.value?'manual':'unknown'})}/></label>
