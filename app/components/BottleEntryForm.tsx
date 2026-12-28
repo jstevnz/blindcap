@@ -1,4 +1,5 @@
 "use client";
+import DistilleryPicker from "./DistilleryPicker";
 import {bourbonOnlyCopy} from "@/lib/event-details";
 import { useState } from "react";
 export type BottleInput = {
@@ -39,15 +40,7 @@ export default function BottleEntryForm({
           onChange={(e) => setBottle({ ...b, bourbonConfirmed:false, name: e.target.value })}
         />
       </label>
-      <label>
-        Distillery
-        <input
-          required
-          maxLength={150}
-          value={b.distillery}
-          onChange={(e) => setBottle({ ...b, bourbonConfirmed:false, distillery: e.target.value })}
-        />
-      </label>
+      <DistilleryPicker value={b.distillery} disabled={busy} onChange={distillery=>setBottle({...b,bourbonConfirmed:false,distillery})}/>
       <label>
         Proof
         <input

@@ -1,3 +1,4 @@
+import {distilleryLabel} from "./distilleries.ts";
 import {eventDetailsCopy} from "./event-details.ts";
 import {preparationProgress} from "./preparation-progress.ts";
 import {resultPeople} from "./photos.ts";
@@ -186,7 +187,7 @@ export async function enrollmentAction(
       canConfirmDropoff:rosterCanChange(e),
       bottleDroppedOffAt:invitation?.status==='accepted'?seat?.bottleDroppedOffAt??null:null,
       ownBottle: b
-        ? { name: b.name, bourbonConfirmed:b.bourbonConfirmed, distillery: b.distillery ?? "", proof: b.proof ?? "" }
+        ? { name: b.name, bourbonConfirmed:b.bourbonConfirmed, distillery: b.distillery?distilleryLabel(b.distillery):"", proof: b.proof ?? "" }
         : null,
       ready: e.phase !== "setup",
     };

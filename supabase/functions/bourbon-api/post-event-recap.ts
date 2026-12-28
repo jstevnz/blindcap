@@ -1,3 +1,4 @@
+import {distilleryLabel} from "./distilleries.ts";
 import {tasterPace} from "./taster-pace.ts";
 import {seriesYearAccess} from "./series-year-access.ts";
 import {nightStoryForRecap} from "./night-notes.ts";
@@ -21,7 +22,7 @@ async function context(db:SupabaseClient,a:Actor,editionId:string){
  const people=await db.from('bourbon_series_people').select('id,profile_id').eq('series_id',series.data.id);fail(people.error);
  const oldIds=(editions.data??[]).flatMap(e=>e.event_id?[e.event_id]:[]);
  const oldEvents=oldIds.length?await db.from('bourbon_events').select('id,state').in('id',oldIds):{data:[],error:null};fail(oldEvents.error);
- const historical=(rows:HistoryEntry[])=>rows.map(r=>({...r,profileId:people.data?.find(p=>p.id===r.personId)?.profile_id??r.profileId}));
+ const historical=(rows:HistoryEntry[])=>rows.map(r=>({...r,...(r.distillery?{distillery:distilleryLabel(r.distillery)}:{}),profileId:people.data?.find(p=>p.id===r.personId)?.profile_id??r.profileId}));
  const entries=state?revealedEntries(state):historical(edition.data.historical_entries??[]);if(!entries?.length)throw new Error('Record this year’s results before preparing a recap.');
  // Hosting credit follows the assigned hosts, not restored organizer access after Reveal.
  const eligibleHostIds=state?[...new Set([state.ownerId,...(state.adminIds??[])])].filter(id=>!state.blindParticipantIds?.includes(id)&&!state.blindUnlockedIds?.includes(id)):[];

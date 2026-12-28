@@ -1,0 +1,9 @@
+# Standard distillery and producer labels
+
+Use one shared browser/backend catalog and approved alias matcher. Woodford maps to Woodford Reserve; James B. Beam Distilling Co./Company maps to James B. Beam; Louisville Distilling Co./Company and Angels Envy map to Angel’s Envy; Old Van Winkle Distillery, Van Winkle and Pappy Van Winkle producer labels map to Buffalo Trace. Daryl Proof remains its own label. Existing Willett misspellings and sourced-brand aliases remain supported. Distinct sourced brands and parent-company brands are not automatically collapsed.
+
+Participant and host bottle-entry forms use a searchable standard-name list. Recognized abbreviations show their standard saved name. An explicit Not listed path permits a new producer with a note that the host can review it in bottle details. Unknown producers stay separate; no unreviewed name is silently added to the shared list.
+
+Future bottle submissions save standard labels server-side and retain the entered abbreviation in distilleryEntered when applicable. Equivalent spelling changes do not clear physical drop-off confirmations. Existing stored entries are left untouched for audit; event snapshots, personal history, historical series rows, statistics, taste profiles and future recap contexts normalize their labels when read. Bottle names, proof, ballots, placement, awards and event permissions are unchanged. Previously sent/published recap emails remain as sent.
+
+Validation: 406 tests and website/backend TypeScript checks pass, covering explicit aliases, Daryl separation, unknown names, prototype-like inputs, existing-data aggregation, immutable reads, original-input retention, drop-off preservation, standard/custom picker rendering, and the full event/recap workflow. No existing event or historical record is rewritten. No real email sent during testing. Browser/device visual inspection was not available.

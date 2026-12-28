@@ -1,3 +1,4 @@
+import {distilleryLabel} from "./distilleries.ts";
 import {publicSeriesLeaderboard} from "./series-leaderboard.ts";
 import {isSteveBarth} from "./icebreaker-awards.ts";
 import { results, type Event } from "./engine.ts";
@@ -15,8 +16,8 @@ export type HistoryEntry = {
   award?: "winner" | "swill";
 };
 export function bottleDetails(input: Record<string, unknown>) {
-  const distillery = String(input.distillery ?? "").trim();
-  if (distillery.length > 150)
+  const entered = String(input.distillery ?? "").trim(),distillery=distilleryLabel(entered);
+  if (entered.length > 150)
     throw new Error("Keep distillery under 150 characters.");
   const raw = input.proof;
   if (

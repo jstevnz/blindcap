@@ -1,13 +1,7 @@
+import {distilleryLabel} from "./distilleries.ts";
+export {distilleryLabel} from "./distilleries.ts";
 export type InsightEntry={name:string;personId?:string;profileId?:string;bottle:string;distillery?:string;proof?:number|string;place?:number|string;award?:string};
 export type InsightEdition={tasterPace?:import("./taster-pace.ts").TasterPace[];eventTiming?:import("./event-timing.ts").EventTiming|null;timings?:import("./round-timing.ts").RecordedRoundTiming[];year:number;revealed:boolean;entries:InsightEntry[]|null};
-const aliases:Record<string,string>={
- 'wilett':'Willett','willet':'Willett','willett':'Willett','buffalo trace':'Buffalo Trace',
- 'wild turkey':'Wild Turkey','heaven hill':'Heaven Hill','woodford reserve':'Woodford Reserve',
- "james b. beam":'James B. Beam',"angel's envy":"Angel’s Envy",'louisville distilling company':'Angel’s Envy',
- 'penelope bourbon / mgp':'Penelope / MGP','nashville barrel company / mgp':'Nashville Barrel Company',
- 'nashville barrel company':'Nashville Barrel Company',
-};
-export function distilleryLabel(value:string){const trimmed=value.trim().replace(/\s+/g,' ');return aliases[trimmed.toLowerCase().replace(/[’]/g,"'")]??trimmed;}
 const average=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
 export function seriesInsights(editions:InsightEdition[]){
  const completed=editions.filter(e=>e.revealed&&e.entries?.length);

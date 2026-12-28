@@ -1,3 +1,4 @@
+import {distilleryLabel} from "./distilleries.ts";
 import {tasterPace} from "./taster-pace.ts";
 import {eventTiming} from "./event-timing.ts";
 import {recordedRoundTimings} from "./round-timing.ts";
@@ -103,7 +104,7 @@ export function historyFor(e: Event, a: Actor) {
     participants: e.participants.map(p=>({id:p.id,name:names[p.id]})),
     results: (s.results ?? []).map(r=>{
       const bottle=e.bottles.find(b=>b.id===r.bottleId);
-      return {...r,bottleName:bottle?.name ?? "Unknown bottle",distillery:bottle?.distillery,proof:bottle?.proof,ownerName:names[bottle?.ownerId ?? ""] ?? "Participant"};
+      return {...r,bottleName:bottle?.name ?? "Unknown bottle",distillery:bottle?.distillery?distilleryLabel(bottle.distillery):undefined,proof:bottle?.proof,ownerName:names[bottle?.ownerId ?? ""] ?? "Participant"};
     }),
     bottle: ownBottle
       ? {
@@ -136,5 +137,5 @@ export function currentParticipation(e:Event,a:Actor){
   const seat=member(e,a);
   if((!seat&&!isEventAdmin(e,a)) || (e.phase==="complete"&&e.revealed))return null;
   const bottle=e.bottles.find(b=>b.ownerId===seat?.id);
-  return {id:e.id,title:e.title,phase:e.phase,host:isEventAdmin(e,a),participating:!!seat,ownBottle:bottle?{name:bottle.name,distillery:bottle.distillery,proof:bottle.proof}:null};
+  return {id:e.id,title:e.title,phase:e.phase,host:isEventAdmin(e,a),participating:!!seat,ownBottle:bottle?{name:bottle.name,distillery:bottle.distillery?distilleryLabel(bottle.distillery):undefined,proof:bottle.proof}:null};
 }

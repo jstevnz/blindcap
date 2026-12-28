@@ -1,3 +1,4 @@
+import {distilleryLabel} from "./distilleries.ts";
 import {tasterPace} from "./taster-pace.ts";
 import {eventTiming} from "./event-timing.ts";
 import {bottleEligible,eventDetails} from "./event-details.ts";
@@ -22,6 +23,7 @@ export type Participant = {
   accountId?: string;
 };
 export type Bottle = {
+  distilleryEntered?:string;
   bourbonConfirmed?:boolean;
   id: string;
   number: number;
@@ -500,13 +502,13 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
     assert(e.workflowVersion===2&&(e.phase==="setup"||(admin&&e.groups.length>0&&e.groups.every(g=>g.status==="waiting"))),"Bottle details lock when tasting begins.");
     const seat=admin?e.participants.find(p=>p.id===c.participantId):member(e,actor);
     assert(seat && (admin||!c.participantId||c.participantId===seat.id),"You can edit only your own bottle.");
-    const name=String(c.name??"").trim(),distillery=String(c.distillery??"").trim(),proof=Number(c.proof);
-    assert(name.length>0&&name.length<=150&&distillery.length>0&&distillery.length<=150&&Number.isFinite(proof)&&proof>0&&proof<=200,"Enter bottle name, distillery and proof (greater than 0 and no more than 200).");
+    const name=String(c.name??"").trim(),distilleryEntered=String(c.distillery??"").trim(),distillery=distilleryLabel(distilleryEntered),proof=Number(c.proof);
+    assert(name.length>0&&name.length<=150&&distillery.length>0&&distilleryEntered.length<=150&&Number.isFinite(proof)&&proof>0&&proof<=200,"Enter bottle name, distillery and proof (greater than 0 and no more than 200).");
     assert(!e.eventDetails?.bourbonOnly||c.bourbonConfirmed===true,"Confirm that your bottle is bourbon. Rye whiskey and other whiskey styles are not eligible for this event.");
     const previous=e.bottles.find(b=>b.ownerId===seat.id);
-    if(previous&&(previous.name!==name||previous.distillery!==distillery||previous.proof!==proof))delete seat.bottleDroppedOffAt;
+    if(previous&&(previous.name!==name||distilleryLabel(previous.distillery??"")!==distillery||previous.proof!==proof))delete seat.bottleDroppedOffAt;
     e.bottles=e.bottles.filter(b=>b.ownerId!==seat.id);
-    e.bottles.push({id:previous?.id??randomUUID(),ownerId:seat.id,number:(seat.slot??e.participants.indexOf(seat))+1,name,distillery,proof,...(e.eventDetails?.bourbonOnly?{bourbonConfirmed:true}:{})});
+    e.bottles.push({id:previous?.id??randomUUID(),ownerId:seat.id,number:(seat.slot??e.participants.indexOf(seat))+1,name,distillery,proof,...(distilleryEntered!==distillery?{distilleryEntered}:previous&&distilleryLabel(previous.distillery??"")===distillery&&(previous.distilleryEntered||previous.distillery!==distillery)?{distilleryEntered:previous.distilleryEntered??previous.distillery}:{}),...(e.eventDetails?.bourbonOnly?{bourbonConfirmed:true}:{})});
     preparePours(e);e.revision++;return e;
   }
 
@@ -687,7 +689,7 @@ export function applyCommand(original: Event, actor: Actor, c: Command): Event {
           id: randomUUID(),
           number: i + 1,
           name: b.name.trim(),
-          ...(b.distillery?.trim() ? {distillery:b.distillery.trim()} : {}),
+          ...(b.distillery?.trim() ? {distillery:distilleryLabel(b.distillery),...(b.distillery.trim()!==distilleryLabel(b.distillery)?{distilleryEntered:b.distillery.trim()}:{})} : {}),
           ...(b.proof !== undefined && b.proof !== "" ? {proof:Number(b.proof)} : {}),
           ownerId: e.participants[b.ownerIndex].id,
         }));
@@ -892,7 +894,7 @@ export function snapshot(e: Event, a: Actor) {
       : e.participants.map((p) => ({ id: p.id, name: names[p.id] })),
     bottles: (hiddenCups ? e.groups.flatMap(g=>g.bottleIds.map(id=>({id:g.publicIds![id],number:g.cupNumbers![id]}))) : e.bottles.map((b) => {
       const number = initialCups?.[b.id] ?? b.number;
-      return admin || e.revealed ? { ...b, number } : { id: b.id, number };
+      return admin || e.revealed ? { ...b, ...(b.distillery?{distillery:distilleryLabel(b.distillery)}:{}), number } : { id: b.id, number };
     })) as (Bottle | Pick<Bottle,"id"|"number">)[],
     groups: e.groups.map((g) => ({
       id: g.id,

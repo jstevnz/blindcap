@@ -1,3 +1,4 @@
+import {distilleryLabel} from "./distilleries.ts";
 import {photoUploadAction,deleteSeriesPhoto} from "./photo-uploads.ts";
 import {tasterPace} from "./taster-pace.ts";
 import {seriesPhotos} from "./series-photos.ts";
@@ -171,7 +172,7 @@ export async function seriesAction(
         timings:ev?.revealed ? recordedRoundTimings(ev) : [],
         tasterPace:ev?tasterPace(ev):[],
         eventTiming:ev?.revealed?eventTiming(ev):null,
-        entries:entries?.map(entry=>({...entry,name:canonical.get(entry.profileId ?? "") ?? entry.name,...(ev && entry.profileId && missedPepsi(ev,entry.profileId,canonical.get(entry.profileId) ?? entry.name)?{pepsiMiss:true}:{})})) ?? null,
+        entries:entries?.map(entry=>({...entry,...(entry.distillery?{distillery:distilleryLabel(entry.distillery)}:{}),name:canonical.get(entry.profileId ?? "") ?? entry.name,...(ev && entry.profileId && missedPepsi(ev,entry.profileId,canonical.get(entry.profileId) ?? entry.name)?{pepsiMiss:true}:{})})) ?? null,
       };
     });
     const published=await publishedYearRecaps(db,rows);
