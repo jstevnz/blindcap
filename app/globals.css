@@ -2216,3 +2216,12 @@ main.series-dashboard { max-width:1240px; padding-top:30px; }
 .pace-highlights strong { overflow-wrap:anywhere; font-size:1.15rem; }
 .taster-pace td,.taster-pace th { white-space:normal; min-width:100px; }
 @media(max-width:520px){.pace-highlights {grid-template-columns:minmax(0,1fr);} .taster-pace td,.taster-pace th {padding:12px 8px;}}
+
+.photo-upload { padding:20px; margin:16px 0 24px; border:1px solid #d4ded6; border-radius:14px; background:#fffdf8; }
+.photo-upload summary { cursor:pointer; font-weight:700; font-size:1.1rem; }
+.photo-upload-queue { display:grid; gap:20px; margin:20px 0; }
+.photo-upload-item { display:grid; grid-template-columns:140px minmax(0,1fr); gap:20px; padding:16px; border:1px solid #dde5df; border-radius:12px; }
+.photo-upload-item > img { width:140px; max-height:180px; object-fit:contain; border-radius:8px; }
+.photo-upload-item strong { overflow-wrap:anywhere; }
+.photo-upload label { display:block; margin:12px 0; }
+@media(max-width:520px){ .photo-upload {padding:16px 12px;} .photo-upload-item {grid-template-columns:minmax(0,1fr);padding:12px;gap:10px;} .photo-upload input,.photo-upload select {width:100%;font-size:16px;min-width:0;} .photo-upload button {width:100%;} }

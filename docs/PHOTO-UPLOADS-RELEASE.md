@@ -1,0 +1,13 @@
+# Private member photo uploads and chronological galleries
+
+Approved members with existing access to a series can upload photos from its Photos section. Pending or unrelated accounts cannot mint upload tokens or publish metadata. Uploaders can remove their own photos; series/site administrators can remove any series photo. Existing series authorization and private storage remain intact.
+
+The browser reads DateTimeOriginal (then CreateDate/DateTime) using pinned exifr 7.1.3 before converting pixels. Files are oriented by the browser, resized without upscaling to at most 1600px on the longest side, and compressed to WebP. A separate at-most-400px WebP thumbnail is created. Only prepared variants go to private Storage through scoped signed upload URLs. The gallery uses thumbnails; the viewer uses the full variant. Original files and GPS metadata are not uploaded.
+
+Before upload, members review the event year, local camera date/time and optional caption. Missing dates stay unknown unless entered manually; file modification time is never invented as capture time. Capture timestamps preserve local wall-clock time rather than applying an unknown timezone. The event-year album is independent of the capture year, so an after-midnight photo can remain in the same event. Newest year albums come first, with capture time ascending within each year, unknown dates last and stable tie-breaking. HEIC/HEIF is readable only where the browser can decode it; otherwise the uploader receives a clear request for a JPEG/PNG/WebP version.
+
+The backend checks uploader/series-scoped paths, an existing edition year, dates and captions, actual WebP dimensions, consistent thumbnail proportions, file sizes, and absence of EXIF/XMP/animation chunks before publishing. Retried uploads reuse their paths, and save is idempotent. Photo and thumbnail access uses hour-long private signed read URLs. CSP permits only the app’s private photo bucket paths in addition to existing image sources.
+
+Database change: add thumbnail path, capture date/source, uploader and resized dimensions to the existing photo table, with a chronological album index. Existing photo rows and prior JPG/PNG links remain supported. No membership, event, ballot, scoring or email data changes.
+
+Validation: 399 tests pass, including genuine JPEG EXIF extraction, browser canvas preparation with controlled APIs, private member upload/save, midnight sorting, absent/bad metadata, cross-series/cross-profile/pending-user denials, retry/cancel behavior, deletion permissions, schema migration and private table/bucket access. Website and Edge TypeScript checks pass. Actual phone/browser visual inspection and HEIC decoding were not exercised. No real personal photos were uploaded during testing.

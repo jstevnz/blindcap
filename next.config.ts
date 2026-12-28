@@ -9,6 +9,7 @@ const config: NextConfig = {
       imageSources.push(
         `${storageOrigin}/storage/v1/object/sign/blindcap-avatars/`,
         `${storageOrigin}/storage/v1/object/sign/blindcap-series-logos/`,
+        `${storageOrigin}/storage/v1/object/sign/bourbon-series-photos/`,
       );
     }
 

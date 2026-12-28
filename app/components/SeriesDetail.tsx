@@ -61,6 +61,7 @@ type Series = {
   winnerAward: string;
   swillAward: string;
   canManage: boolean;
+  canUploadPhotos?:boolean;
 };
 type Detail = Series & {
   editions: Edition[];
@@ -217,7 +218,7 @@ export default function SeriesPage({initialDetail}:{initialDetail?:Detail}) {
           </section>
         </div>
         <SeriesStory story={detail.originStory}/>
-        <SeriesPhotos seriesId={detail.id} title={detail.title} years={detail.editions.map(e=>e.year)}/>
+        <SeriesPhotos canUpload={detail.canUploadPhotos} seriesId={detail.id} title={detail.title} years={detail.editions.map(e=>e.year)}/>
         <div id="series-insights"><SeriesInsights editions={detail.editions} seriesName={detail.title}/></div>
           <section className="series-years" id="series-years">
             <div className="series-section-heading"><div><p className="eyebrow">YOUR COLLECTION OF NIGHTS</p><h2>Through the years</h2><p>Open a year for its bottles, final standings and shared recap.</p></div>

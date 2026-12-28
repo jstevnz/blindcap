@@ -1,3 +1,4 @@
+import {photoUploadAction,deleteSeriesPhoto} from "./photo-uploads.ts";
 import {tasterPace} from "./taster-pace.ts";
 import {seriesPhotos} from "./series-photos.ts";
 import {eventTiming} from "./event-timing.ts";
@@ -88,6 +89,7 @@ export async function seriesAction(
     winnerAward: s.winner_award,
     swillAward: s.swill_award,
     canManage: manage(s),
+    canUploadPhotos:active,
     plannedEditions:manage(s) ? s.planned_editions ?? {} : undefined,
   });
   if (input.operation === "list")
@@ -258,7 +260,9 @@ export async function seriesAction(
   const s = visible.find((s) => s.id === input.seriesId);
   if (!s) throw new Error("You are not invited to this event series.");
   if (input.operation === "detail") return await detail(s);
-  if (input.operation === "photos") return await seriesPhotos(db,s.id,input);
+  if (input.operation === "photos") return await seriesPhotos(db,s.id,input,{actorId:a.id,manage:manage(s)});
+  if(input.operation==="photo-delete"){if(!active)throw new Error("Approved membership is required.");return await deleteSeriesPhoto(db,s.id,a.id,manage(s),input.photoId);}
+  if(["photo-upload","photo-save","photo-cancel"].includes(input.operation)){if(!active)throw new Error("Approved membership is required to upload photos.");return await photoUploadAction(db,s.id,a.id,input);}
   if (!manage(s))
     throw new Error(
       "Only the series creator or site owner can manage its history and editions.",
