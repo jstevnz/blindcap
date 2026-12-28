@@ -22,3 +22,19 @@ test('all Pass decisions with valid profiles remain usable and a malformed Round
  assert.equal(tasteProfile([e]).tastings,1);assert.ok(Math.abs(tasteProfile([e]).proof!-290/3)<1e-9);
  e.ballots[0].entries[0].aroma=10;assert.equal(tasteProfile([e]).tastings,0);
 });
+test('equal calculated preferences use personal championship order before group order or alphabetical names',()=>{
+ const e=event();e.results=e.results.map((r,i)=>({...r,bottleName:['Zulu','Alpha','Middle'][i],distillery:['Zulu distiller','Alpha distiller','Middle distiller'][i],place:[3,1,2][i]}));
+ e.ballots=[{stage:'opening',entries:[{bottleId:'a',rank:3},{bottleId:'b',rank:1},{bottleId:'c',rank:2}]},{stage:'final',entries:[{bottleId:'a',rank:1},{bottleId:'b',rank:3},{bottleId:'c',rank:2}]}];
+ const p=tasteProfile([e]);assert.ok(p.bottles.every(b=>b.average===.5));assert.deepEqual(p.bottles.map(b=>b.name),['Zulu','Middle','Alpha']);assert.equal(p.producers[0].name,'Zulu distiller');assert.equal(p.favoriteBottles.length,1);
+});
+test('when tied bottles have no championship ranks, group finishing order breaks the tie for every taster',()=>{
+ const e=event();e.results=e.results.map((r,i)=>({...r,bottleName:['Alpha','Zulu','Middle'][i],distillery:['Alpha distiller','Zulu distiller','Middle distiller'][i],place:[2,1,3][i]}));
+ e.ballots=[{stage:'opening',entries:e.results.map(r=>({bottleId:r.bottleId,rank:0,anotherRound:true,aroma:4,flavor:4,smoothness:4,enjoyment:4}))}];
+ const p=tasteProfile([e]);assert.equal(p.bottles[0].name,'Zulu');assert.equal(p.producers[0].name,'Zulu distiller');assert.equal(p.favoriteProducers.length,1);
+ const noFinish={...e,results:e.results.map(({place,...r})=>r)};const unresolved=tasteProfile([noFinish]);assert.equal(unresolved.favoriteBottles.length,3);assert.equal(unresolved.favoriteProducers.length,3);
+ assert.equal(p.proof,unresolved.proof);assert.equal(p.tastings,unresolved.tastings);assert.equal(p.rounds,unresolved.rounds);
+});
+test('a better group placement never overrides a higher calculated personal preference; historical group results alone add none',()=>{
+ const e=event();e.results=e.results.map((r,i)=>({...r,place:[3,1,2][i]}));e.ballots=[{stage:'opening',entries:e.results.map((r,i)=>({bottleId:r.bottleId,rank:0,anotherRound:true,aroma:i?4:5,flavor:i?4:5,smoothness:i?4:5,enjoyment:i?4:5}))}];
+ assert.equal(tasteProfile([e]).bottles[0].name,'Favorite');assert.equal(tasteProfile([{...e,ballots:[]}]).tastings,0);
+});
