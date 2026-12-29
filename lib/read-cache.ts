@@ -15,8 +15,8 @@ export function createReadCache(now:()=>number=Date.now){
 export function readCacheTTL(url:string,data?:unknown){
  const op=(data as {operation?:string}|undefined)?.operation;
  if(url==='/api/events/catalog')return 2000;
- if(url==='/api/history'&&!data)return 60000;
- if(url==='/api/series'&&['achievements','personal-history'].includes(op??''))return 60000;
+ if(url==='/api/history'&&!data)return 900000;
+ if(url==='/api/series'&&['achievements','personal-history'].includes(op??''))return 900000;
  if(url==='/api/community'&&op==='invitations'&&(data as {notify?:boolean}).notify===false)return 2000;
  return 0;
 }

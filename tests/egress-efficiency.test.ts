@@ -11,8 +11,8 @@ test('pre-event updates slow down, live tasting stays at five seconds, revealed 
  assert.equal(eventRefreshInterval({phase:'setup'}),60000);
  assert.equal(eventRefreshInterval({phase:'setup',icebreaker:{status:'open'}}),5000);
  for(const phase of ['opening','semifinal','final','complete'])assert.equal(eventRefreshInterval({phase,revealed:false}),5000);
- assert.equal(eventRefreshInterval({phase:'complete',revealed:true}),300000);
- assert.equal(catalogRefreshInterval([]),300000);
+ assert.equal(eventRefreshInterval({phase:'complete',revealed:true}),0);
+ assert.equal(catalogRefreshInterval([]),0);
  assert.equal(catalogRefreshInterval([{phase:'setup',canOpen:true}]),60000);
  assert.equal(catalogRefreshInterval([{phase:'opening',canOpen:false},{phase:'setup',canOpen:true}]),60000);
  assert.equal(catalogRefreshInterval([{phase:'opening',canOpen:true},{phase:'setup',canOpen:true}]),5000);
@@ -29,7 +29,7 @@ test('simultaneous reads coalesce, completed history is reused, invalidation and
  assert.equal(await cache.read('alice:catalog',2000,async()=> 'new'),'new');
  await assert.rejects(cache.read('failed',1000,async()=>{throw Error('temporary');}));
  assert.equal(await cache.read('failed',1000,async()=> 'recovered'),'recovered');
- assert.equal(readCacheTTL('/api/history'),60000);assert.equal(readCacheTTL('/api/community',{operation:'accept'}),0);assert.equal(readCacheTTL('/api/events/secret'),0);
+ assert.equal(readCacheTTL('/api/history'),900000);assert.equal(readCacheTTL('/api/community',{operation:'accept'}),0);assert.equal(readCacheTTL('/api/events/secret'),0);
 });
 
 test('compact server-only catalog preserves all summary permissions/progress while removing bottle identities and ranking payloads',async()=>{

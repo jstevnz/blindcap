@@ -1,6 +1,7 @@
 export const LIVE_REFRESH_MS=5000;
 export const PRE_EVENT_REFRESH_MS=60000;
-export const IDLE_REFRESH_MS=300000;
+// Zero disables interval polling; initial, resume and local-change checks remain active.
+export const IDLE_REFRESH_MS=0;
 export function eventRefreshInterval(event?:{phase?:string;revealed?:boolean;startedAt?:number;icebreaker?:{status:string}}|null){
  if(!event)return PRE_EVENT_REFRESH_MS;
  if(event.phase==='complete'&&event.revealed)return IDLE_REFRESH_MS;

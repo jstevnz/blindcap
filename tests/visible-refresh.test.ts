@@ -27,3 +27,20 @@ test('local changes trigger an immediate refresh and lightweight status merges p
 test('a hung mobile request is aborted and the next automatic check can retry',async()=>{
  const d=device();let calls=0,aborted=0;const stop=startVisibleRefresh({environment:d.environment,refresh:async signal=>{calls++;await new Promise<void>((_,reject)=>signal.addEventListener('abort',()=>{aborted++;reject(Error('cancelled'));},{once:true}));}});d.tick();await settle();assert.equal(aborted,1);assert.equal(d.timerCount(),1);d.tick();assert.equal(calls,2);stop();await settle();assert.equal(aborted,2);
 });
+
+test('off-season has no interval traffic but resumes discovery on focus and switches to live polling after detection',async()=>{
+ const d=device();let calls=0,delay=0;
+ const stop=startVisibleRefresh({environment:d.environment,intervalMs:()=>delay,signals:['saved'],refresh:async()=>{calls++;}});
+ await settle();assert.equal(calls,1);assert.equal(d.timerCount(),0);
+ for(let i=0;i<5;i++){d.tick();await settle();}assert.equal(calls,1);
+ d.win.dispatchEvent(new Event('focus'));await settle();assert.equal(calls,2);assert.equal(d.timerCount(),0);
+ delay=5000;d.win.dispatchEvent(new Event('saved'));await settle();assert.equal(calls,3);assert.equal(d.timerCount(),1);
+ d.tick();await settle();assert.equal(calls,4);
+ delay=0;d.tick();await settle();assert.equal(calls,5);assert.equal(d.timerCount(),0);
+ d.hide();d.show();await settle();assert.equal(calls,6);assert.equal(d.timerCount(),0);stop();
+});
+
+test('initial discovery of a new event immediately schedules its pre-event checks, then live updates and stops at reveal',async()=>{
+ const d=device();let delay=0,calls=0;const stop=startVisibleRefresh({environment:d.environment,intervalMs:()=>delay,refresh:async()=>{calls++;delay=calls===1?60000:calls===2?5000:0;}});
+ await settle();assert.equal(d.timerCount(),1);assert.equal(calls,1);d.tick();await settle();assert.equal(calls,2);assert.equal(d.timerCount(),1);d.tick();await settle();assert.equal(calls,3);assert.equal(d.timerCount(),0);stop();
+});

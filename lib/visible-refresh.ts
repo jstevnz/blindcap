@@ -4,7 +4,7 @@ export function startVisibleRefresh({refresh,environment:env,intervalMs=5000,imm
  let stopped=false,pending=false,queued=false,timer:unknown,requestTimer:unknown,controller:AbortController|undefined;
  const available=()=>!stopped&&env.document.visibilityState==='visible'&&env.online();
  const clear=()=>{if(timer!==undefined){env.clearTimer(timer);timer=undefined;}};
- const schedule=()=>{clear();if(available())timer=env.setTimer(()=>{timer=undefined;void run('interval');},typeof intervalMs==='function'?intervalMs():intervalMs);};
+ const schedule=()=>{clear();const delay=typeof intervalMs==='function'?intervalMs():intervalMs;if(available()&&delay>0&&Number.isFinite(delay))timer=env.setTimer(()=>{timer=undefined;void run('interval');},delay);};
  async function run(reason:RefreshReason){clear();if(!available())return;if(pending){queued=true;return;}pending=true;const current=new AbortController();controller=current;requestTimer=env.setTimer(()=>current.abort(),20000);try{await refresh(current.signal,reason);}catch{/* Retry after transient failures; retain the last verified view. */}finally{if(requestTimer!==undefined){env.clearTimer(requestTimer);requestTimer=undefined;}pending=false;if(available()){if(queued){queued=false;void run('resume');}else schedule();}}}
  const resume=()=>{if(available())void run('resume');else{clear();controller?.abort();}};
  const changed=()=>{void run('change');};
