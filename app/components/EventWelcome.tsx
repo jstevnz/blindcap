@@ -26,7 +26,7 @@ export default function EventWelcome({id}:{id:string}){
   if(status.revision>data.revision||status.phase!==data.phase||status.accepted!==data.accepted)await load(signal,generation);
   else setData(old=>old?{...old,preparationProgress:mergePreparationProgress(old.preparationProgress,status.preparationProgress)}:old);
   }catch(error){if(!signal.aborted){const message=(error as Error).message;if(/sign in|not invited|approved profile/i.test(message)){setData(null);setError(message);}else if(!data)setError(message);}throw error;}
- },{scope:id});
+ },{scope:id,intervalMs:60000});
  useEffect(()=>{if(data?.accepted&&!data.canConfirmDropoff&&data.phase!=='setup')location.replace(`/event/${id}?resume=current`);},[data?.accepted,data?.canConfirmDropoff,data?.phase,id]);
  async function run(f:()=>Promise<void>){setBusy(true);mutation.current++;setError('');try{await f();await load();window.dispatchEvent(new Event(EVENT_PREPARATION_SIGNAL));}catch(e){setError((e as Error).message);await load().catch(()=>{});}finally{mutation.current++;setBusy(false);}}
  const bottleSubmitted=!!(data?.ownBottle?.name&&data.ownBottle.distillery&&data.ownBottle.proof&&bottleEligible(data.eventDetails,data.ownBottle)),droppedOff=!!data?.bottleDroppedOffAt;

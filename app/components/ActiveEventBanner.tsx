@@ -1,8 +1,9 @@
 "use client";
+import {catalogRefreshInterval} from '@/lib/refresh-policy';
 import {startVisibleRefresh} from "@/lib/visible-refresh";
 import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
-import {browser,configured} from '@/lib/browser';
+import {browser,configured,request} from '@/lib/browser';
 import type {EventSummary} from '@/lib/event-management';
 import {eventReturn} from '@/lib/portal-events';
 import {EVENT_PRESENCE_SIGNAL,EVENT_RESUME_SIGNAL,EVENT_PREPARATION_SIGNAL,eventIdFromPath,mergeEventPresence,presenceFromUnknown,selectActiveReturn,activeEventsForViewer,type EventPresence} from '@/lib/active-event-return';
@@ -13,6 +14,7 @@ export function ActiveEventNotice({event,events,onSelect,onResume}:{event:EventS
 }
 export default function ActiveEventBanner(){
  const pathname=usePathname(),[userId,setUserId]=useState<string|null>(null),[catalog,setCatalog]=useState<{userId:string|null;events:EventSummary[]}>({userId:null,events:[]}),[preferred,setPreferred]=useState('');
+ const catalogRef=useRef<EventSummary[]>([]);catalogRef.current=catalog.events;
  const root=useRef<HTMLElement|null>(null),latest=useRef(new Map<string,EventPresence>()),presenceOwner=useRef<string|null>(null);
  useEffect(()=>{if(!configured)return;const client=browser();const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{setUserId(session?.user.id??null);if(!session)setCatalog({userId:null,events:[]});});return()=>subscription.unsubscribe();},[]);
  useEffect(()=>{
@@ -20,9 +22,9 @@ export default function ActiveEventBanner(){
   if(!userId)return;
   try{setPreferred(sessionStorage.getItem(`blindcap:active-event:${userId}`)??'');}catch{}
   let active=true,pending=false;const controller=new AbortController();
-  async function refresh(signal?:AbortSignal){if(!active||pending||document.visibilityState!=='visible')return;pending=true;try{const response=await fetch('/api/events/catalog',{cache:'no-store',signal:signal??controller.signal});if(!active||signal?.aborted)return;if(response.status===401||response.status===403){setCatalog({userId,events:[]});return;}if(!response.ok)return;const data=await response.json();if(active&&!signal?.aborted&&Array.isArray(data.events))setCatalog({userId,events:mergeEventPresence(data.events,latest.current)});}catch{/* Keep the last verified event during a temporary connection failure. */}finally{pending=false;}}
+  async function refresh(signal?:AbortSignal){if(!active||pending||document.visibilityState!=='visible')return;pending=true;try{const data=await request('/api/events/catalog');if(!active||signal?.aborted||controller.signal.aborted)return;if(active&&!signal?.aborted&&Array.isArray(data.events))setCatalog({userId,events:mergeEventPresence(data.events,latest.current)});}catch(error){if(active&&!signal?.aborted&&/sign in|suspended|pending administrator|membership profile/i.test((error as Error).message)){setCatalog({userId,events:[]});latest.current.clear();}/* Retain the last verified event only during temporary connection failures. */}finally{pending=false;}}
   function updatePresence(event:Event){const presence=presenceFromUnknown((event as CustomEvent).detail);if(!presence)return;const previous=latest.current.get(presence.id);if(previous&&previous.revision>presence.revision)return;latest.current.set(presence.id,presence);setCatalog(old=>old.userId===userId?{...old,events:mergeEventPresence(old.events,latest.current)}:old);}
-  const stop=startVisibleRefresh({refresh:async(signal)=>{await refresh(signal);},intervalMs:5000,signals:[EVENT_PREPARATION_SIGNAL],environment:{window,document,online:()=>navigator.onLine!==false,setTimer:(fn,ms)=>window.setTimeout(fn,ms),clearTimer:id=>window.clearTimeout(id as number)}});window.addEventListener(EVENT_PRESENCE_SIGNAL,updatePresence);
+  const stop=startVisibleRefresh({refresh:async(signal)=>{await refresh(signal);},intervalMs:()=>catalogRefreshInterval(catalogRef.current),signals:[EVENT_PREPARATION_SIGNAL],environment:{window,document,online:()=>navigator.onLine!==false,setTimer:(fn,ms)=>window.setTimeout(fn,ms),clearTimer:id=>window.clearTimeout(id as number)}});window.addEventListener(EVENT_PRESENCE_SIGNAL,updatePresence);
   return()=>{active=false;stop();controller.abort();window.removeEventListener(EVENT_PRESENCE_SIGNAL,updatePresence);};
  },[userId,pathname]);
  const events=activeEventsForViewer(userId,catalog.userId,catalog.events);

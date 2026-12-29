@@ -1,3 +1,4 @@
+import {signedImage,invalidateSignedImage} from './signed-image-cache.ts';
 import {eventNames} from "./names.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getProfile, rate } from "./community.ts";
@@ -5,10 +6,7 @@ import type { Actor, Event, Snapshot } from "./engine.ts";
 const bucket = "blindcap-avatars";
 export async function avatarUrl(db: SupabaseClient, path?: string | null) {
   if (!path) return null;
-  const { data, error } = await db.storage
-    .from(bucket)
-    .createSignedUrl(path, 3600);
-  return error ? null : data.signedUrl;
+  return signedImage(db,bucket,path);
 }
 export async function photoAction(
   input: Record<string, unknown>,
@@ -41,6 +39,7 @@ export async function photoAction(
       .update({ avatar_path: path })
       .eq("id", a.id);
     if (save) throw new Error("Unable to save your photo.");
+    invalidateSignedImage(db,bucket,path);
     return { avatarUrl: await avatarUrl(db, path) };
   }
   if (input.operation === "photo-remove") {
@@ -51,6 +50,7 @@ export async function photoAction(
       .update({ avatar_path: null })
       .eq("id", a.id);
     if (save) throw new Error("Unable to remove your photo.");
+    invalidateSignedImage(db,bucket,path);
     return { removed: true };
   }
   throw new Error("Unknown photo action.");

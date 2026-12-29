@@ -84,7 +84,7 @@ globalThis.fetch = async (input, init) => {
   let rows: Record<string, unknown>[] =
     table === "bourbon_profiles"
       ? profiles
-      : table === "bourbon_events"
+      : (table === "bourbon_events" || table === "bourbon_event_catalog")
         ? events
         : [];
   const or = u.searchParams.get("or");

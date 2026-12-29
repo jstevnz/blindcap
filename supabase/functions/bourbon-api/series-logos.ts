@@ -1,13 +1,11 @@
+import {signedImage} from './signed-image-cache.ts';
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { rate } from "./community.ts";
 export const logoBucket = "blindcap-series-logos";
 export async function seriesLogoUrl(db: SupabaseClient, path?: string | null) {
   if (!path) return null;
-  const { data, error } = await db.storage
-    .from(logoBucket)
-    .createSignedUrl(path, 3600);
-  return error ? null : data.signedUrl;
+  return signedImage(db,logoBucket,path,600000);
 }
 export function logoPath(
   seriesId: string,

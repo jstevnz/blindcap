@@ -151,7 +151,7 @@ export default function EventPage({
     if(status.revision<e.revision)return;
     setEvent(old=>old&&old.revision===status.revision?{...old,preparationProgress:mergePreparationProgress(old.preparationProgress,status.preparationProgress),enrollmentProgress:{confirmed:status.preparationProgress.accepted,complete:status.preparationProgress.submitted}}:old);
     }catch(error){if(!signal.aborted){const message=(error as Error).message;if(/sign in|not invited|approved profile/i.test(message)){setEvent(null);setRows(blank());setInviteLinks({});setDeliveryEmails({});setError(message);}else if(!e)setError(message);}throw error;}
-  },{scope:id,enabled:!(e?.phase==='complete'&&e.revealed)&&!(e?.workflowVersion===2&&!e.admin&&!e.canArrangeParticipants&&e.phase==='setup'),intervalMs:preStart||hasOpenFlight?5000:15000});
+  },{scope:id,enabled:!(e?.phase==='complete'&&e.revealed)&&!(e?.workflowVersion===2&&!e.admin&&!e.canArrangeParticipants&&e.phase==='setup'),intervalMs:preStart&&!e?.eventTiming?60000:5000});
   async function send(c: Command) {
     if (!e) return;
     setBusy(true);

@@ -1,4 +1,5 @@
 "use client";
+import {catalogRefreshInterval} from '@/lib/refresh-policy';
 import {portalRecentReveals,portalHistoryAccessKey,type AnnualRecap} from "@/lib/portal-recent-reveals";
 import {useLiveRefresh} from "./useLiveRefresh";
 import {singleWinnerSeries,singleAwardSeries,seriesAwardArtwork} from "@/lib/award-art";
@@ -112,14 +113,13 @@ export default function MemberPortal({
     }
     window.addEventListener("focus",refreshSummaries);
     document.addEventListener("visibilitychange",refreshSummaries);
-    const timer=window.setInterval(refreshEvents,30000);
     window.addEventListener("focus",refreshEvents);
     document.addEventListener("visibilitychange",refreshEvents);
-    return () => { active = false;window.removeEventListener("focus",refreshSummaries);document.removeEventListener("visibilitychange",refreshSummaries);window.clearInterval(timer);window.removeEventListener("focus",refreshEvents);document.removeEventListener("visibilitychange",refreshEvents); };
+    return () => { active = false;window.removeEventListener("focus",refreshSummaries);document.removeEventListener("visibilitychange",refreshSummaries);window.removeEventListener("focus",refreshEvents);document.removeEventListener("visibilitychange",refreshEvents); };
   }, []);
 
   useLiveRefresh(async(signal)=>{
-    const [catalog,invited]=await Promise.allSettled([request('/api/events/catalog',undefined,{signal}),request('/api/community',{operation:'invitations',includeLogo:true,notify:false},{signal})]);
+    const [catalog,invited]=await Promise.allSettled([request('/api/events/catalog'),request('/api/community',{operation:'invitations',includeLogo:true,notify:false})]);
     if(signal.aborted)return;
     const accessChanged=catalog.status==='fulfilled'&&portalHistoryAccessKey(catalog.value.events)!==portalHistoryAccessKey(events??[]);
     if(catalog.status==='fulfilled')setEvents(catalog.value.events);if(invited.status==='fulfilled')setInvitations(invited.value.invitations);
@@ -127,7 +127,7 @@ export default function MemberPortal({
       const [annual,history,achievements]=await Promise.allSettled([request('/api/series',{operation:'personal-history'},{signal}),request('/api/history',undefined,{signal}),request('/api/series',{operation:'achievements'},{signal})]);
       if(signal.aborted)return;if(annual.status==='fulfilled')setHistoricalRecaps(annual.value.seriesHistory??annual.value.records);if(history.status==='fulfilled')setRecaps(history.value.events.filter((e:Recap)=>e.participating||e.host));if(achievements.status==='fulfilled')setAwards(achievements.value.achievements.filter((a:Award)=>a.wins>0||a.swills>0||(a.pepsiMisses??0)>0));
     }
-  },{enabled:!loading});
+  },{enabled:!loading,intervalMs:catalogRefreshInterval(events??[]),immediate:false});
 
   const winnerIconSeries=singleWinnerSeries(awards??[]),swillIconSeries=singleAwardSeries(awards??[],"swill");
   const winnerArt=seriesAwardArtwork("winner",winnerIconSeries),swillArt=seriesAwardArtwork("swill",swillIconSeries);

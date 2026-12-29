@@ -178,20 +178,21 @@ Deno.serve(async (req: Request) => {
         403,
       );
     if (["list", "history", "catalog"].includes(input.action)) {
+      const eventTable=input.action === "catalog"?"bourbon_event_catalog":"bourbon_events";
       const [owned, invited, guest] = await Promise.all([
         input.action === "catalog" &&
         communityProfile?.status === "active" &&
         communityProfile.role === "owner"
           ? db
-              .from("bourbon_events")
+              .from(eventTable)
               .select("id,state,created_at")
               .order("created_at", { ascending: false })
           : db
-              .from("bourbon_events")
+              .from(eventTable)
               .select("id,state,created_at")
               .or(`owner_id.eq.${a.id},admin_ids.cs.{${a.id}},state->>createdBy.eq.${a.id}`),
         db
-          .from("bourbon_events")
+          .from(eventTable)
           .select("id,state,created_at")
           .contains("member_emails", [a.email]),
         db
@@ -203,7 +204,7 @@ Deno.serve(async (req: Request) => {
         throw new Error("The database could not be reached.");
       const guestEvents = guest.data?.length
         ? await db
-            .from("bourbon_events")
+            .from(eventTable)
             .select("id,state,created_at")
             .in(
               "id",
